@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07110d">
+<title>Economic Calendar | BLACKSWAN TRADING ACADEMY</title>
+<meta name="description" content="Global economic calendar with market-moving events and figures displayed in Indian Standard Time.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07110d;--panel:#10241a;--green:#b7f34a;--text:#f4f8f1;--muted:#a7b5a9;--line:rgba(183,243,74,.18)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;line-height:1.6}
+.wrap{width:min(1180px,calc(100% - 36px));margin:auto}
+.nav{background:rgba(7,17,13,.96);border-bottom:1px solid var(--line)}
+.navin{height:74px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:11px;font:800 16px Manrope;letter-spacing:.04em}.mark{width:40px;height:40px;border:1px solid var(--green);border-radius:12px;display:grid;place-items:center;color:var(--green)}
+.brand small{display:block;color:var(--muted);font:500 10px 'DM Sans';letter-spacing:.16em}
+.back{color:var(--green);font-size:13px;font-weight:700}
+main{padding:55px 0 80px}.eyebrow{color:var(--green);font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-weight:700}
+h1{font:800 clamp(34px,5vw,54px)/1.12 Manrope;letter-spacing:-.045em;margin:10px 0}
+.intro{color:var(--muted);max-width:760px;margin:0 0 28px}
+.panel{background:linear-gradient(145deg,#10241a,#0b1811);border:1px solid var(--line);border-radius:20px;padding:18px;overflow:hidden}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.filters,.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button,select{border:1px solid rgba(183,243,74,.22);background:#0a160f;color:var(--text);border-radius:9px;padding:10px 13px;font:600 12px 'DM Sans',sans-serif;cursor:pointer}
+button:hover{border-color:var(--green)}button.active{background:var(--green);color:#101b0b;border-color:var(--green)}button:disabled{opacity:.5;cursor:wait}
+.note{color:#c4d1c3;background:rgba(183,243,74,.07);border:1px solid rgba(183,243,74,.15);border-radius:10px;padding:11px 13px;font-size:12px;margin-bottom:12px}
+.status{font-size:12px;color:var(--muted);padding:7px 2px}.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:780px;font-size:12px}
+th{text-align:left;color:var(--green);font-weight:700;padding:12px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:13px 10px;border-bottom:1px solid rgba(255,255,255,.07);color:#e5ece3;vertical-align:middle}
+tbody tr:hover{background:rgba(183,243,74,.045)}.date{font-weight:700;white-space:nowrap}.time{display:block;color:var(--muted);font-size:11px}.currency{font-weight:800;color:var(--green)}
+.impact{display:inline-block;border-radius:999px;padding:4px 8px;font-size:10px;font-weight:800;text-transform:uppercase}
+.high{background:rgba(255,91,91,.15);color:#ff8585}.medium{background:rgba(255,190,75,.15);color:#ffc66b}.low{background:rgba(140,190,255,.14);color:#9bcaff}.holiday{background:rgba(190,190,190,.15);color:#d1d1d1}
+.empty{text-align:center;color:var(--muted);padding:30px!important}.credit{font-size:11px;color:var(--muted);padding-top:14px}.credit a{color:var(--green);text-decoration:underline}
+footer{border-top:1px solid var(--line);padding:22px 0;color:var(--muted);font-size:12px}
+@media(max-width:700px){main{padding:38px 0 58px}.panel{padding:12px}.toolbar{align-items:flex-start}.actions{width:100%}#cal-range{flex:1}.navin{height:66px}}
+</style>
+</head>
+<body>
+<header class="nav"><div class="wrap navin"><a class="brand" href="index.html"><span class="mark">B</span><span>BLACKSWAN<small>TRADING ACADEMY · AMRAVATI</small></span></a><a class="back" href="index.html">← Back to Home</a></div></header>
+<main class="wrap">
+<div class="eyebrow">BLACKSWAN market tools</div>
+<h1>Economic Calendar</h1>
+<p class="intro">Follow upcoming global economic releases, central-bank decisions, inflation data and employment reports. All event times are converted to Indian Standard Time (IST).</p>
+<div class="panel">
+<div class="toolbar"><div class="filters" role="group" aria-label="Filter events by impact">
+<button class="filter active" data-impact="all" type="button">All events</button><button class="filter" data-impact="high" type="button">High impact</button><button class="filter" data-impact="medium" type="button">Medium</button><button class="filter" data-impact="low" type="button">Low</button>
+</div><div class="actions"><select id="cal-range" aria-label="Calendar date range"><option value="1">Today</option><option value="7" selected>Next 7 days</option><option value="30">Next 30 days</option></select><button id="cal-refresh" type="button">↻ Refresh</button></div></div>
+<div class="note">Global coverage: USD · EUR · GBP · JPY · AUD · NZD · CAD · CHF · CNY. India (INR) economic releases are not included in this free data feed yet.</div>
+<div id="cal-status" class="status" role="status" aria-live="polite">Loading economic events…</div>
+<div class="table-wrap"><table><thead><tr><th>Date / IST</th><th>Currency</th><th>Impact</th><th>Event</th><th>Actual</th><th>Forecast</th><th>Previous</th></tr></thead><tbody id="cal-events"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody></table></div>
+<div class="credit">Calendar data by <a href="https://showmytrades.com/tools/economic-calendar" target="_blank" rel="noopener">ShowMyTrades</a>. Events and figures may be revised or rescheduled. For information only, not trading advice.</div>
+</div>
+</main>
+<footer><div class="wrap">© <span id="year"></span> BLACKSWAN TRADING ACADEMY · Amravati</div></footer>
+<script>
+(function(){
+ const endpoint='https://showmytrades.com/api/public/calendar/v1';
+ const body=document.getElementById('cal-events'),status=document.getElementById('cal-status'),range=document.getElementById('cal-range'),refresh=document.getElementById('cal-refresh');
+ let events=[],impact='all',loaded=false;
+ document.getElementById('year').textContent=new Date().getFullYear();
+ function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});}
+ function dateIST(v){return new Date(v).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric'});}
+ function timeIST(v){return new Date(v).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true});}
+ function render(){
+  const now=Date.now(),end=now+Number(range.value||7)*86400000;
+  const rows=events.filter(function(e){const t=new Date(e.time).getTime();return Number.isFinite(t)&&t>=now-21600000&&t<=end&&(impact==='all'||e.impact===impact);}).sort(function(a,b){return new Date(a.time)-new Date(b.time);});
+  if(!rows.length){body.innerHTML='<tr><td colspan="7" class="empty">No events found for this filter and date range.</td></tr>';return;}
+  body.innerHTML=rows.map(function(e){const level=['high','medium','low','holiday'].includes(e.impact)?e.impact:'low';return '<tr><td><span class="date">'+dateIST(e.time)+'</span><span class="time">'+timeIST(e.time)+' IST</span></td><td><span class="currency">'+esc(e.currency)+'</span></td><td><span class="impact '+level+'">'+esc(level)+'</span></td><td>'+esc(e.title)+(e.status==='tentative'?' <span class="time">Tentative schedule</span>':'')+'</td><td>'+esc(e.actual||'—')+'</td><td>'+esc(e.forecast||'—')+'</td><td>'+esc(e.previous||'—')+'</td></tr>';}).join('');
+ }
+ async function load(){
+  refresh.disabled=true;status.textContent=loaded?'Refreshing calendar…':'Loading economic events…';
+  try{const res=await fetch(endpoint+'?impact=all&days=30&format=json',{headers:{'Accept':'application/json'},cache:'no-store'});if(!res.ok)throw new Error('HTTP '+res.status);const data=await res.json();events=Array.isArray(data.events)?data.events:[];loaded=true;status.textContent=events.length+' events loaded · Data refreshes approximately every 15 minutes.';render();}
+  catch(err){status.textContent='Calendar could not load right now. Please check your connection and try Refresh.';if(!loaded)body.innerHTML='<tr><td colspan="7" class="empty">Unable to load events at the moment.</td></tr>';}
+  finally{refresh.disabled=false;}
+ }
+ document.querySelectorAll('.filter').forEach(function(btn){btn.addEventListener('click',function(){impact=btn.dataset.impact||'all';document.querySelectorAll('.filter').forEach(function(x){x.classList.toggle('active',x===btn);});render();});});
+ range.addEventListener('change',render);refresh.addEventListener('click',load);load();window.setInterval(load,900000);
+})();
+</script>
+</body></html>
