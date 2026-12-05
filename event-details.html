@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07110d"><title>Economic Event Details | BLACKSWAN</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07110d;--panel:#10241a;--green:#b7f34a;--text:#f4f8f1;--muted:#a7b5a9;--line:rgba(183,243,74,.18)}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px 'DM Sans',sans-serif;line-height:1.6}.wrap{width:min(980px,calc(100% - 36px));margin:auto}.nav{border-bottom:1px solid var(--line)}.navin{height:72px;display:flex;justify-content:space-between;align-items:center}.brand{font:800 16px Manrope;color:var(--text);text-decoration:none}.brand small{display:block;font:500 10px 'DM Sans';letter-spacing:.15em;color:var(--muted)}.back{color:var(--green);font-weight:700;text-decoration:none}main{padding:48px 0 75px}.eyebrow{color:var(--green);font-size:12px;letter-spacing:.18em;text-transform:uppercase;font-weight:700}h1{font:800 clamp(30px,5vw,46px)/1.15 Manrope;margin:10px 0 8px;letter-spacing:-.04em}.sub{color:var(--muted);margin:0 0 24px}.panel{background:linear-gradient(145deg,#10241a,#0b1811);border:1px solid var(--line);border-radius:18px;padding:22px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.item{background:#09170f;border:1px solid rgba(255,255,255,.07);border-radius:11px;padding:13px}.label{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em}.value{display:block;font-weight:700;margin-top:4px;overflow-wrap:anywhere}.note{color:#c4d1c3;background:rgba(183,243,74,.07);border:1px solid rgba(183,243,74,.15);border-radius:10px;padding:12px 14px;font-size:12px}.status{color:var(--muted);font-size:13px}.change{border-top:1px solid rgba(255,255,255,.08);padding:15px 0}.change:first-child{border-top:0}.tag{display:inline-block;padding:3px 8px;border-radius:20px;background:rgba(183,243,74,.12);color:var(--green);font-size:10px;font-weight:800;text-transform:uppercase}footer{border-top:1px solid var(--line);padding:20px 0;color:var(--muted);font-size:12px}@media(max-width:650px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:15px}}
+</style></head><body>
+<header class="nav"><div class="wrap navin"><a class="brand" href="index.html">BLACKSWAN<small>TRADING ACADEMY · AMRAVATI</small></a><a class="back" href="calendar.html">← Economic Calendar</a></div></header>
+<main class="wrap"><div class="eyebrow">BLACKSWAN market tools</div><h1 id="event-title">Economic Event Details</h1><p class="sub" id="event-sub">Detailed event information and schedule history.</p>
+<section class="panel"><h2>Event information</h2><div class="grid" id="event-grid"></div></section>
+<section class="panel"><h2>Previous date & schedule changes</h2><div class="status" id="changes-status">Checking the change history…</div><div id="changes-list"></div></section>
+<p class="note">Data note: the calendar provider supplies the current event values and schedule-change records for up to 30 days. It does not provide a full archive of past forecast/actual revisions. “Previous” below is the previous published figure, not the previous event date.</p>
+<div class="status">Calendar data by <a href="https://showmytrades.com/tools/economic-calendar" target="_blank" rel="noopener" style="color:var(--green)">ShowMyTrades</a>. Information only, not trading advice.</div>
+</main><footer><div class="wrap">© <span id="year"></span> BLACKSWAN TRADING ACADEMY · Amravati</div></footer>
+<script>
+(function(){
+ const p=new URLSearchParams(location.search),get=k=>p.get(k)||'—',id=p.get('id')||'';
+ const title=get('title'),time=get('time'),moved=get('moved_from');
+ const grid=document.getElementById('event-grid'),changes=document.getElementById('changes-list'),status=document.getElementById('changes-status');
+ document.getElementById('year').textContent=new Date().getFullYear();
+ function esc(v){return String(v==null?'—':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+ function date(v){if(!v||v==='—')return '—';const d=new Date(v);return isNaN(d)?v:d.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'full',timeStyle:'short'})+' IST';}
+ document.getElementById('event-title').textContent=title==='—'?'Economic Event Details':title;
+ document.getElementById('event-sub').textContent=get('currency')+' · '+get('impact').toUpperCase()+' impact · '+date(time);
+ const items=[['Currency',get('currency')],['Impact',get('impact')],['Release date / time (IST)',date(time)],['Actual',get('actual')],['Forecast',get('forecast')],['Previous figure',get('previous')],['Schedule status',get('status')],['Previous scheduled date',date(moved)],['Reference period',get('period')],['Date confidence',get('confidence')],['Event ID',id]];
+ grid.innerHTML=items.map(x=>'<div class="item"><span class="label">'+esc(x[0])+'</span><span class="value">'+esc(x[1])+'</span></div>').join('');
+ async function loadChanges(){
+  if(!id){status.textContent='Event identifier is not available for this entry.';return;}
+  try{const since=Math.floor(Date.now()/1000)-30*86400;const url='https://showmytrades.com/api/public/calendar/v1/changes?since='+since+'&format=json';const r=await fetch(url,{headers:{Accept:'application/json'},cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const data=await r.json();const list=(data.changes||[]).filter(x=>x.id===id).sort((a,b)=>new Date(a.changed_at)-new Date(b.changed_at));if(!list.length){status.textContent='No schedule changes recorded for this event in the available last-30-day change history.';return;}status.textContent=list.length+' schedule change(s) found in the available history.';changes.innerHTML=list.map(x=>'<div class="change"><span class="tag">'+esc(x.change)+'</span><p><b>Changed on:</b> '+esc(date(x.changed_at))+'</p><p><b>New scheduled date:</b> '+esc(date(x.time))+'</p><p><b>Previous scheduled date:</b> '+esc(date(x.moved_from))+'</p><p><b>Currency / impact:</b> '+esc(x.currency)+' / '+esc(x.impact)+'</p></div>').join('');}
+  catch(e){status.textContent='Could not retrieve schedule changes right now. Please refresh this page later.';}
+ }
+ loadChanges();
+})();
+</script></body></html>
