@@ -3,7 +3,15 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#07110d;--panel:#10241a;--green:#b7f34a;--text:#f4f8f1;--muted:#a7b5a9;--line:rgba(183,243,74,.18)}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px 'DM Sans',sans-serif;line-height:1.6}.wrap{width:min(980px,calc(100% - 36px));margin:auto}.nav{border-bottom:1px solid var(--line)}.navin{height:72px;display:flex;justify-content:space-between;align-items:center}.brand{font:800 16px Manrope;color:var(--text);text-decoration:none}.brand small{display:block;font:500 10px 'DM Sans';letter-spacing:.15em;color:var(--muted)}.back{color:var(--green);font-weight:700;text-decoration:none}main{padding:48px 0 75px}.eyebrow{color:var(--green);font-size:12px;letter-spacing:.18em;text-transform:uppercase;font-weight:700}h1{font:800 clamp(30px,5vw,46px)/1.15 Manrope;margin:10px 0 8px;letter-spacing:-.04em}.sub{color:var(--muted);margin:0 0 24px}.panel{background:linear-gradient(145deg,#10241a,#0b1811);border:1px solid var(--line);border-radius:18px;padding:22px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.item{background:#09170f;border:1px solid rgba(255,255,255,.07);border-radius:11px;padding:13px}.label{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em}.value{display:block;font-weight:700;margin-top:4px;overflow-wrap:anywhere}.note{color:#c4d1c3;background:rgba(183,243,74,.07);border:1px solid rgba(183,243,74,.15);border-radius:10px;padding:12px 14px;font-size:12px}.status{color:var(--muted);font-size:13px}.change{border-top:1px solid rgba(255,255,255,.08);padding:15px 0}.change:first-child{border-top:0}.tag{display:inline-block;padding:3px 8px;border-radius:20px;background:rgba(183,243,74,.12);color:var(--green);font-size:10px;font-weight:800;text-transform:uppercase}footer{border-top:1px solid var(--line);padding:20px 0;color:var(--muted);font-size:12px}@media(max-width:650px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:15px}}
-</style></head><body>
+</style><!-- Website tracking -->
+<script>
+window.AisensyConfig = { baseUrl: 'https://backend.aisensy.com' };
+!function(a,i,s,e){a.Aisensy=a.Aisensy||{q:[],init:function(){this.q.push(['init'].concat([].slice.call(arguments)))},track:function(){this.q.push(['track'].concat([].slice.call(arguments)))}};
+var d=i.createElement(s);d.async=1;d.src=e;var f=i.getElementsByTagName(s)[0];f.parentNode.insertBefore(d,f);
+}(window,document,'script','https://d1fviw7lxswn81.cloudfront.net/system/aisensy.min.js');
+Aisensy.init('SIG-x76WSKldNU');
+</script>
+</head><body>
 <header class="nav"><div class="wrap navin"><a class="brand" href="index.html">BLACKSWAN<small>TRADING ACADEMY · AMRAVATI</small></a><a class="back" href="calendar.html">← Economic Calendar</a></div></header>
 <main class="wrap"><div class="eyebrow">BLACKSWAN market tools</div><h1 id="event-title">Economic Event Details</h1><p class="sub" id="event-sub">Detailed event information and schedule history.</p>
 <section class="panel"><h2>Event information</h2><div class="grid" id="event-grid"></div></section>
