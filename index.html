@@ -29,7 +29,9 @@
     .testimonial .stars{font-size:17px}
     .testimonial blockquote{margin:14px 0 12px;font:600 17px/1.5 Manrope;color:var(--text)}
     .testimonial small{color:var(--muted);font-size:12px}
-    .market-section{position:fixed;right:18px;top:96px;width:min(440px,calc(100vw - 36px));max-height:calc(100vh - 116px);overflow-y:auto;z-index:18;padding:0;background:rgba(7,17,13,.97);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.45)}\n    .market-section .wrap{width:100%;padding:16px}.market-section .sectionhead{margin-bottom:14px}.market-section .sectionhead h2{font-size:25px;margin:5px 0}.market-section .sectionhead p{font-size:12px;line-height:1.45}.market-section .card{padding:10px!important}.market-section .tradingview-widget-container{min-height:520px!important}.market-section .tradingview-widget-container iframe{max-height:520px}\n
+    .market-section{position:fixed;right:18px;top:96px;width:min(440px,calc(100vw - 36px));max-height:calc(100vh - 116px);overflow-y:auto;z-index:18;padding:0;background:rgba(7,17,13,.97);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+    .market-section .wrap{width:100%;padding:16px}.market-section .sectionhead{margin-bottom:14px}.market-section .sectionhead h2{font-size:25px;margin:5px 0}.market-section .sectionhead p{font-size:12px;line-height:1.45}.market-section .card{padding:10px!important}.market-section .tradingview-widget-container{min-height:520px!important}.market-section .tradingview-widget-container iframe{max-height:520px}
+
 .calendar-section{padding:78px 0}.calendar-panel{background:linear-gradient(145deg,#10241a,#0b1811);border:1px solid var(--line);border-radius:20px;padding:18px;overflow:hidden}
 .calendar-toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}.calendar-filters,.calendar-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .cal-filter,.cal-refresh,#cal-range{border:1px solid rgba(183,243,74,.22);background:#0a160f;color:var(--text);border-radius:9px;padding:9px 12px;font:600 12px 'DM Sans',sans-serif;cursor:pointer}.cal-filter.active{background:var(--green);color:#101b0b;border-color:var(--green)}
@@ -129,6 +131,59 @@ Aisensy.init('SIG-x76WSKldNU');
  range.addEventListener('change',render);refresh.addEventListener('click',load);load();window.setInterval(load,900000);
 })();
 </script>
+
+<script>
+(function(){
+ const grid=document.getElementById('news-grid'),status=document.getElementById('news-status'),refresh=document.getElementById('news-refresh');
+ if(!grid||!status||!refresh)return;
+ const feeds={
+  india:'NSE Nifty Sensex Indian stock market',
+  global:'global financial markets economy central banks',
+  companies:'India corporate earnings companies business'
+ };
+ let active='india',cache={};
+ function node(tag,cls,txt){const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;}
+ function render(items){
+  grid.replaceChildren();
+  if(!items.length){grid.append(node('div','news-empty','No headlines are available right now. Please try Refresh News later.'));return;}
+  items.slice(0,9).forEach(function(item){
+   const card=node('article','news-card'),a=node('a','',item.title||'Open article');
+   a.href=item.link||'#';a.target='_blank';a.rel='noopener noreferrer';
+   const meta=node('div','news-meta');
+   const source=node('span','',item.author||'Google News');
+   const date=node('span','',item.pubDate?new Date(item.pubDate).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'Latest');
+   meta.append(source,date);card.append(a,meta);grid.append(card);
+  });
+ }
+ async function load(){
+  refresh.disabled=true;status.textContent='Loading '+(active==='india'?'India market':active==='global'?'global market':'company')+' headlines…';
+  try{
+   const rss='https://news.google.com/rss/search?q='+encodeURIComponent(feeds[active])+'&hl=en-IN&gl=IN&ceid=IN:en';
+   const url='https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss);
+   const response=await fetch(url,{cache:'no-store'});
+   if(!response.ok)throw new Error('Feed request failed');
+   const data=await response.json();
+   if(data.status!=='ok'||!Array.isArray(data.items))throw new Error('Feed unavailable');
+   cache[active]=data.items;
+   render(data.items);
+   status.textContent='Updated '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})+' · Headlines from Google News RSS.';
+  }catch(error){
+   render(cache[active]||[]);
+   status.textContent=cache[active]?'Showing previously loaded headlines. Refresh failed.':'Finance headlines could not load. Please try again later.';
+  }finally{refresh.disabled=false;}
+ }
+ document.querySelectorAll('.news-tab').forEach(function(button){
+  button.addEventListener('click',function(){
+   active=button.dataset.news||'india';
+   document.querySelectorAll('.news-tab').forEach(function(x){x.classList.toggle('active',x===button);});
+   if(cache[active]){render(cache[active]);status.textContent='Showing previously loaded headlines.';}else load();
+  });
+ });
+ refresh.addEventListener('click',load);
+ load();
+})();
+</script>
+
 <script>document.getElementById('year').textContent=new Date().getFullYear();</script>
 <a class="whatsapp-float" href="https://wa.me/918446006077?text=Hello%20BLACKSWAN%20TRADING%20ACADEMY%2C%20please%20share%20Budget%20Special%20Batch%20admission%20details." target="_blank" rel="noopener" aria-label="Chat with BLACKSWAN TRADING ACADEMY on WhatsApp">WhatsApp Admission ↗</a>
 </body></html>
