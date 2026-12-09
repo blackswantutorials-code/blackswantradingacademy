@@ -70,7 +70,55 @@
     .whatsapp-float:hover{transform:translateY(-2px);background:#49e783}
     @media(max-width:800px){.market-section{position:static;width:auto;max-height:none;margin:20px 20px 0;padding:0}.market-section .wrap{width:100%}.market-section .tradingview-widget-container{min-height:450px!important}.mentor-layout{grid-template-columns:1fr}.mentor-photo{height:360px;max-width:360px}.testimonials{grid-template-columns:1fr}.budget-banner{font-size:12px}}
 
-  </style>
+  
+/* Desktop-first layout refinements */
+.wrap{width:min(1320px,calc(100% - 64px))}
+.navin{gap:16px}
+.brand{flex-shrink:0;font-size:14px}
+.brand small{white-space:nowrap}
+.links{gap:clamp(10px,1.15vw,18px);font-size:13px;white-space:nowrap;flex:1;justify-content:center}
+.site-search{display:flex;align-items:center;flex:0 1 205px;min-width:150px;height:40px;border:1px solid var(--line);border-radius:999px;background:#0a160f;overflow:hidden}
+.site-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text);padding:0 12px;font:500 12px 'DM Sans',sans-serif}
+.site-search input::placeholder{color:#9aa99d}
+.site-search button{height:100%;width:42px;flex:0 0 42px;border:0;background:var(--green);color:#101b0b;font-size:23px;cursor:pointer}
+.navcta{white-space:nowrap;padding:11px 15px;font-size:12px}
+.hero{padding:112px 0 88px;min-height:560px;display:flex;align-items:center}
+.hero .wrap{position:relative;z-index:1}
+.hero h1{max-width:900px;font-size:clamp(58px,6vw,88px)}
+.lead{max-width:720px;font-size:19px}
+section:not(.hero){padding:88px 0}
+.grid{gap:22px}
+.card{padding:30px}
+.about{gap:70px}
+.market-section{position:relative;inset:auto;width:100%;max-height:none;overflow:visible;z-index:1;margin:0;padding:0;background:linear-gradient(145deg,#0b1811,#07110d);border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
+.market-section .wrap{width:min(1320px,calc(100% - 64px));padding:0}
+.market-section .tradingview-widget-container{min-height:560px!important}
+.market-section .tradingview-widget-container iframe{max-height:560px}
+.market-section .card{padding:14px!important}
+@media(max-width:1250px){
+ .links{gap:10px;font-size:12px}
+ .brand{font-size:12px}
+ .navin{gap:10px}
+ .site-search{flex-basis:170px}
+ .navcta{padding:10px 12px}
+}
+@media(max-width:1080px){
+ .links{display:none}
+ .site-search{margin-left:auto;flex-basis:240px}
+}
+@media(max-width:800px){
+ .wrap{width:calc(100% - 36px)}
+ .navin{height:auto;min-height:68px;flex-wrap:wrap;padding:10px 0}
+ .site-search{order:3;flex:1 1 100%;height:38px;margin:0}
+ .navcta{padding:9px 11px;font-size:11px}
+ .hero{padding:68px 0 60px;min-height:0}
+ .hero h1{font-size:clamp(40px,10vw,58px)}
+ section:not(.hero){padding:56px 0}
+ .market-section .wrap{width:calc(100% - 36px);padding:0}
+ .market-section .tradingview-widget-container{min-height:450px!important}
+}
+
+</style>
 <!-- Website tracking -->
 <script>
 window.AisensyConfig = { baseUrl: 'https://backend.aisensy.com' };
@@ -81,7 +129,7 @@ Aisensy.init('SIG-x76WSKldNU');
 </script>
 </head>
 <body>
-<header class="nav"><div class="wrap navin"><a class="brand" href="#home"><span class="mark">B</span><span>BLACKSWAN<small>TRADING ACADEMY · AMRAVATI</small></span></a><nav class="links"><a href="#about">About</a><a href="#courses">Courses</a><a href="#mentor">Mentor</a><a href="#market">Market Watch</a><a href="calendar.html">Economic Calendar</a><a href="#finance-news">Finance News</a><a href="#reviews">Reviews</a><a href="#contact">Contact</a></nav><a class="navcta" href="https://wa.me/918446006077?text=Hello%20BLACKSWAN%20TUTORIALS%2C%20I%20want%20to%20know%20about%20the%20course." target="_blank" rel="noopener">Enquire Now ↗</a><a class="navcta" href="auth.html" style="margin-left:8px">Student Login ↗</a></div></header>
+<header class="nav"><div class="wrap navin"><a class="brand" href="#home"><span class="mark">B</span><span>BLACKSWAN<small>TRADING ACADEMY · AMRAVATI</small></span></a><nav class="links"><a href="#about">About</a><a href="#courses">Courses</a><a href="#mentor">Mentor</a><a href="#market">Market Watch</a><a href="calendar.html">Economic Calendar</a><a href="#finance-news">Finance News</a><a href="#reviews">Reviews</a><a href="#contact">Contact</a></nav><form class="site-search" id="site-search" role="search" action="https://www.google.com/search" method="get"><input type="search" name="q" id="site-search-input" placeholder="Search website..." aria-label="Search BLACKSWAN website" autocomplete="off"><button type="submit" aria-label="Search">⌕</button></form><a class="navcta" href="https://wa.me/918446006077?text=Hello%20BLACKSWAN%20TUTORIALS%2C%20I%20want%20to%20know%20about%20the%20course." target="_blank" rel="noopener">Enquire Now ↗</a><a class="navcta" href="auth.html" style="margin-left:8px">Student Login ↗</a></div></header>
 <div class="budget-banner">BLACKSWAN TRADING ACADEMY <span>BUDGET SPECIAL BATCH LAUNCH</span>Admissions Open · Enquire on WhatsApp for batch details</div>
 <main>
 <section class="hero" id="home"><div class="wrap"><div class="eyebrow">Stock Market Learning · Amravati</div><h1>Understand the market.<br><span>Trade with knowledge.</span></h1><p class="lead">Build your understanding of the stock market and options trading with structured learning, market concepts and practical guidance at BLACKSWAN TUTORIALS.</p><div class="actions"><a class="btn" href="https://wa.me/918446006077?text=Hello%20BLACKSWAN%20TUTORIALS%2C%20I%20am%20interested%20in%20admission." target="_blank" rel="noopener">Start Your Enquiry ↗</a><a class="btn secondary" href="#courses">Explore Learning</a></div><div class="trust"><div><strong>4.6 ★</strong><span>Google rating</span></div><div><strong>16</strong><span>Google reviews</span></div><div><strong>Amravati</strong><span>Offline learning centre</span></div></div></div></section>
@@ -140,4 +188,18 @@ Aisensy.init('SIG-x76WSKldNU');
 </script>
 <script>document.getElementById('year').textContent=new Date().getFullYear();</script>
 <a class="whatsapp-float" href="https://wa.me/918446006077?text=Hello%20BLACKSWAN%20TRADING%20ACADEMY%2C%20please%20share%20Budget%20Special%20Batch%20admission%20details." target="_blank" rel="noopener" aria-label="Chat with BLACKSWAN TRADING ACADEMY on WhatsApp">WhatsApp Admission ↗</a>
+
+<script>
+(function(){
+ const form=document.getElementById("site-search");
+ const field=document.getElementById("site-search-input");
+ if(!form||!field)return;
+ form.addEventListener("submit",function(event){
+  const term=field.value.trim();
+  if(!term){event.preventDefault();field.focus();return;}
+  field.value="site:blackswantutorials.in "+term;
+ });
+})();
+</script>
+
 </body></html>
