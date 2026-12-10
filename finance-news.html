@@ -72,8 +72,8 @@ function cleanText(html){const d=new DOMParser().parseFromString(String(html||''
 function dateText(v){const d=new Date(v);if(!Number.isFinite(d.getTime()))return '';return new Intl.DateTimeFormat(language.value==='mr'?'mr-IN':language.value==='hi'?'hi-IN':'en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(d);}
 function publisherFromTitle(item){
  const title=cleanText(item.title);
- const match=title.match(/\s-\s([^-].*)$/);
- if(match&&match[1])return match[1].trim();
+ const cut=title.lastIndexOf(' - ');
+ if(cut>=0&&title.slice(cut+3).trim())return title.slice(cut+3).trim();
  if(item.author&&item.author.length<70&&item.author.toLowerCase()!=='google news')return item.author.trim();
  return 'Publisher not identified';
 }
