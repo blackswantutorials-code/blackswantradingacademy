@@ -60,10 +60,10 @@ const initial=[
  {s:"RELIANCE",p:1460,c:0.35,t:"stock"},{s:"HDFCBANK",p:985,c:-0.18,t:"stock"},{s:"ICICIBANK",p:1380,c:0.22,t:"stock"},{s:"INFY",p:1640,c:0.16,t:"stock"},{s:"TCS",p:3240,c:-0.24,t:"stock"}
 ];
 const key="blackswanPaperTradingV1";let state;
-const fresh=()=>({cash:1000000,positions:{},orders:[],history:[],realized:0});
-try{state=JSON.parse(localStorage.getItem(key))||fresh()}catch(e){state=fresh()}
+const fresh=()=>({cash:1000000,positions:{},orders:[],history:[],realized:0,optionPrices:{}});
+try{state=JSON.parse(localStorage.getItem(key))||fresh()}catch(e){state=fresh()}state.optionPrices=state.optionPrices||{};
 const $=id=>document.getElementById(id), money=n=>"₹"+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}), fmt=n=>Number(n).toLocaleString("en-IN",{maximumFractionDigits:2});
-const price=s=>(initial.find(x=>x.s===s)||{}).p||100;
+const price=s=>Number(state.optionPrices[s]??(initial.find(x=>x.s===s)||{}).p??100);
 const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}};
 const allSymbols=()=>[...initial.map(x=>x.s),...Object.keys(state.positions).filter(x=>!initial.some(y=>y.s===x))];
 function render(){
@@ -92,26 +92,26 @@ function trade(side,symbol,qty,px,product,orderType){
 function fill(side,symbol,qty,px,product){
  const value=qty*px;let p=state.positions[symbol];
  if(side==="BUY"){
-  if(state.cash<value){$("orderMsg").textContent="Insufficient virtual balance.";return}
+  if(state.cash<value){$("orderMsg").textContent="Insufficient virtual balance.";return false}
   state.cash-=value;if(p){p.avg=(p.avg*p.qty+value)/(p.qty+qty);p.qty+=qty}else state.positions[symbol]={symbol,qty,avg:px,product};
  }else{
-  if(!p||p.qty<qty){$("orderMsg").textContent="Not enough virtual quantity to sell.";return}
+  if(!p||p.qty<qty){$("orderMsg").textContent="Not enough virtual quantity to sell.";return false}
   state.cash+=value;state.realized+=(px-p.avg)*qty;p.qty-=qty;if(!p.qty)delete state.positions[symbol];
  }
  state.history.unshift({symbol,side,qty,price:px,value,time:new Date().toLocaleString(),product});$("orderMsg").textContent=side+" "+qty+" "+symbol+" filled at demo price "+fmt(px)+".";
- save();render();
+ save();render();return true;
 }
 function renderChain(){
  const u=$("optionUnderlying").value,base=price(u),step=u==="BANKNIFTY"?100: u==="SENSEX"?100:50,atm=Math.round(base/step)*step;
  $("chainRows").innerHTML=Array.from({length: nine()},(_,i)=>{const strike=atm+(i-4)*step,d=Math.abs(strike-atm)/step,call=Math.max(8,Math.round(190-d*34)),put=Math.max(8,Math.round(190-d*34));return '<tr><td>'+call+'</td><td>'+fmt(85000+Math.round((5-d)*12000))+'</td><td><b>'+fmt(strike)+'</b></td><td>'+fmt(78000+Math.round((5-d)*11000))+'</td><td>'+put+'</td><td><button class="btn soft" data-opt="'+u+' '+strike+' CE" data-price="'+call+'">CE</button> <button class="btn soft" data-opt="'+u+' '+strike+' PE" data-price="'+put+'">PE</button></td></tr>'}).join("");
- document.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{const sym=b.dataset.opt; if(!initial.some(x=>x.s===sym))initial.push({s:sym,p:Number(b.dataset.price),c:0,t:"stock"});renderInstrument();$("instrument").value=sym;$("product").value="OPTIONS";$("qty").value=1;updateEstimate();$("orderMsg").textContent=sym+" demo contract selected. Premium is illustrative."});
+ document.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{const sym=b.dataset.opt;state.optionPrices[sym]=Number(b.dataset.price);save(); if(!initial.some(x=>x.s===sym))initial.push({s:sym,p:Number(b.dataset.price),c:0,t:"stock"});renderInstrument();$("instrument").value=sym;$("product").value="OPTIONS";$("qty").value=1;updateEstimate();$("orderMsg").textContent=sym+" demo contract selected. Premium is illustrative."});
 }
 function nine(){return 9}
 function renderTab(tab){
  const box=$("tabContent");document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
  if(tab==="positions"){const a=Object.values(state.positions);box.innerHTML=a.length?'<div class="tablewrap"><table><thead><tr><th>Symbol</th><th>Qty</th><th>Avg</th><th>Demo LTP</th><th>Unrealized P&amp;L</th></tr></thead><tbody>'+a.map(p=>{const pl=(price(p.symbol)-p.avg)*p.qty;return '<tr><td>'+p.symbol+'</td><td>'+p.qty+'</td><td>'+fmt(p.avg)+'</td><td>'+fmt(price(p.symbol))+'</td><td class="'+(pl>=0?"green":"red")+'">'+money(pl)+'</td></tr>'}).join("")+'</tbody></table></div>':'<div class="empty">No open positions. Place a virtual order to begin.</div>'}
  if(tab==="orders"){box.innerHTML=state.orders.length?'<div class="tablewrap"><table><thead><tr><th>Symbol / Side</th><th>Qty</th><th>Limit</th><th>Status</th><th>Action</th></tr></thead><tbody>'+state.orders.map(o=>'<tr><td>'+o.symbol+'<span class="sub">'+o.side+'</span></td><td>'+o.qty+'</td><td>'+fmt(o.price)+'</td><td>'+o.status+'</td><td>'+(o.status==="PENDING"?'<button class="btn soft" data-exec="'+o.id+'">Execute</button> <button class="btn danger" data-cancel="'+o.id+'">Cancel</button>':'—')+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">No orders yet.</div>';
- box.querySelectorAll("[data-exec]").forEach(b=>b.onclick=()=>{const o=state.orders.find(x=>x.id==b.dataset.exec);if(o&&o.status==="PENDING"){o.status="EXECUTED";fill(o.side,o.symbol,o.qty,o.price,o.product);o.status="EXECUTED";save();renderTab("orders")}});
+ box.querySelectorAll("[data-exec]").forEach(b=>b.onclick=()=>{const o=state.orders.find(x=>x.id==b.dataset.exec);if(o&&o.status==="PENDING"){const ok=fill(o.side,o.symbol,o.qty,o.price,o.product);if(ok){o.status="EXECUTED";save();renderTab("orders")}}});
  box.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>{const o=state.orders.find(x=>x.id==b.dataset.cancel);if(o)o.status="CANCELLED";save();renderTab("orders")});
  }
  if(tab==="history"){box.innerHTML=state.history.length?'<div class="tablewrap"><table><thead><tr><th>Time / Symbol</th><th>Side</th><th>Qty</th><th>Price</th><th>Value</th></tr></thead><tbody>'+state.history.map(h=>'<tr><td>'+h.symbol+'<span class="sub">'+h.time+'</span></td><td class="'+(h.side==="BUY"?"green":"red")+'">'+h.side+'</td><td>'+h.qty+'</td><td>'+fmt(h.price)+'</td><td>'+money(h.value)+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">Your completed virtual trades will appear here.</div>'}
