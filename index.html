@@ -151,6 +151,25 @@ section:not(.hero){scroll-margin-top:90px}
 @media(max-width:900px){.hero .wrap.hero-grid{grid-template-columns:1fr;gap:34px}.hero-market-card{max-width:640px}.hero-copy{max-width:760px}}
 @media(max-width:600px){.hero{padding:58px 0 48px}.hero .wrap.hero-grid{gap:26px}.hero-market-card{padding:19px;border-radius:19px}.hero-card-links{grid-template-columns:1fr}.hero h1{font-size:clamp(38px,11vw,52px)}.hero .lead{font-size:15px}.trust{margin-top:34px;padding-top:19px}}
 
+
+/* Mobile navigation: keep every main page destination accessible */
+@media(max-width:1080px){
+ .links{display:none}
+}
+@media(max-width:800px){
+ .links{display:flex;order:4;flex:1 1 100%;min-width:0;overflow-x:auto;white-space:nowrap;gap:18px;padding:7px 2px 5px;font-size:12px;scrollbar-width:none}
+ .links::-webkit-scrollbar{display:none}
+ .links a{flex:0 0 auto}
+ .navin{row-gap:5px}
+ .brand img{width:44px!important;height:44px!important}
+ .navcta{font-size:11px}
+}
+@media(max-width:420px){
+ .brand{font-size:12px;gap:8px}
+ .brand small{font-size:8px;letter-spacing:.12em}
+ .navcta{padding:8px 9px;font-size:10px}
+}
+
 </style>
 <!-- Website tracking -->
 <script>
