@@ -80,7 +80,7 @@ function render(list){
   const source=document.createElement('span');source.className='source';source.textContent=sourceName(item);
   const time=document.createElement('span');time.className='time';time.textContent=dateText(item.pubDate);
   top.append(source,time);
-  const h=document.createElement('h2');h.textContent=cleanText(item.title);
+  const h=document.createElement('h2');h.textContent=headlineText(item);
   const desc=cleanText(item.description);const p=document.createElement('p');p.textContent=desc.length>180?desc.slice(0,177)+'…':desc;
   const link=document.createElement('a');link.className='read';link.href=item.link;link.target='_blank';link.rel='noopener noreferrer';link.textContent=labels[language.value].read+' ↗';
   card.append(top,h);if(desc)p.append; if(desc)card.append(p);card.append(link);grid.appendChild(card);
