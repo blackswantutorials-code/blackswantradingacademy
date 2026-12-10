@@ -41,6 +41,18 @@ tbody tr:hover{background:rgba(22,163,74,.045)}.date{font-weight:700;white-space
 .empty{text-align:center;color:var(--muted);padding:30px!important}.credit{font-size:11px;color:var(--muted);padding-top:14px}.credit a{color:var(--green);text-decoration:underline}
 footer{border-top:1px solid var(--line);padding:22px 0;color:var(--muted);font-size:12px}
 @media(max-width:700px){main{padding:38px 0 58px}.panel{padding:12px}.toolbar{align-items:flex-start}.actions{width:100%}#cal-range{flex:1}.navin{height:66px}}
+
+/* BLACKSWAN shared premium navigation and page polish */
+.nav{position:sticky;top:0;z-index:40;background:rgba(7,17,13,.92);backdrop-filter:blur(14px);box-shadow:0 8px 28px rgba(0,0,0,.16)}
+.navin{min-height:72px}
+.brand img{flex:0 0 auto;box-shadow:0 0 0 1px rgba(22,163,74,.25)}
+.back{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(22,163,74,.28);background:rgba(22,163,74,.08);padding:9px 13px;border-radius:999px;transition:background .2s,border-color .2s}
+.back:hover{background:rgba(22,163,74,.16);border-color:var(--green)}
+.panel{box-shadow:0 14px 36px rgba(0,0,0,.12)}
+button,a,select{outline-offset:3px}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--green)}
+@media(max-width:600px){.navin{min-height:64px;gap:10px}.brand{font-size:13px}.brand img{width:44px!important;height:44px!important}.back{font-size:11px;padding:8px 10px}}
+
 </style>
 <!-- Website tracking -->
 <script>
