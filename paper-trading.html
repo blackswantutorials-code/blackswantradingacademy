@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07110d">
+<title>Paper Trading Terminal | BLACKSWAN Trading Academy</title>
+<meta name="description" content="Practice stock and options trading with virtual funds on the BLACKSWAN Paper Trading Terminal.">
+<style>
+:root{color-scheme:dark;--bg:#07110d;--panel:#0d1b14;--panel2:#11251a;--line:#234331;--green:#39d98a;--muted:#91a99a;--red:#ff7272;--text:#eef8f1}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#153a25 0,transparent 34%),var(--bg);color:var(--text);font:14px Inter,system-ui,Arial,sans-serif}button,input,select{font:inherit}button{cursor:pointer}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px max(18px,calc((100% - 1320px)/2));border-bottom:1px solid var(--line);background:#07110deF;position:sticky;top:0;z-index:5}.brand{font-weight:900;letter-spacing:.08em}.brand span{color:var(--green)}.top a{color:var(--muted);text-decoration:none}.wrap{max-width:1320px;margin:auto;padding:24px 18px 60px}.heading{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin:8px 0 20px}.eyebrow{color:var(--green);font-size:11px;letter-spacing:.18em;font-weight:800}.heading h1{font-size:clamp(25px,4vw,38px);margin:7px 0}.muted{color:var(--muted)}.demo{border:1px solid #826c29;background:#30280e;color:#ffe29a;padding:9px 12px;border-radius:9px;font-size:11px;font-weight:800;letter-spacing:.06em}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card{background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:15px;padding:16px;min-width:0}.stat small{color:var(--muted);display:block;font-size:11px}.stat strong{display:block;font-size:24px;margin-top:8px;font-variant-numeric:tabular-nums}.green{color:var(--green)}.red{color:var(--red)}.layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,.8fr);gap:14px;margin-top:14px}.card h2{font-size:16px;margin:0 0 14px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.toolbar input,.toolbar select,.field input,.field select{background:#07130d;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}.toolbar input{flex:1}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:right;padding:11px 9px;border-bottom:1px solid #1b3525;font-size:12px}th{color:var(--muted);font-weight:700}th:first-child,td:first-child{text-align:left}.symbol{font-weight:800}.sub{display:block;color:var(--muted);font-size:10px;margin-top:3px}.btn{border:0;border-radius:8px;padding:10px 13px;font-weight:800}.buy{background:var(--green);color:#052012}.sell{background:#642b31;color:#fff}.soft{background:#183324;color:#c8f7d8;border:1px solid var(--line)}.danger{background:#422127;color:#ffc1c1}.field{display:grid;gap:6px;margin:10px 0}.field label{font-size:11px;color:var(--muted)}.field input,.field select{width:100%}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}.tab{padding:9px 12px;border:1px solid var(--line);background:#0a1710;color:var(--muted);border-radius:8px}.tab.active{background:#17442a;color:#baf5cf;border-color:#2e8c55}.empty{text-align:center;padding:24px;color:var(--muted)}.footnote{font-size:11px;line-height:1.6;color:var(--muted);margin-top:16px}.rowhead{display:flex;justify-content:space-between;align-items:center;gap:10px}.pill{font-size:10px;color:#ffe29a;background:#30280e;padding:5px 8px;border-radius:20px}.notice{padding:11px;border-radius:9px;background:#10291a;border:1px solid #28583a;color:#bce9ca;font-size:11px;line-height:1.5;margin-bottom:12px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.heading{align-items:flex-start;flex-direction:column}}@media(max-width:440px){.wrap{padding:17px 12px 40px}.top{padding:13px 12px}.grid{gap:8px}.card{padding:12px}.stat strong{font-size:20px}th,td{padding:9px 7px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">BLACK<span>SWAN</span> <small style="color:#91a99a;font-weight:600">PAPER TERMINAL</small></div><a href="/">← Back to website</a></header>
+<main class="wrap">
+<div class="heading"><div><div class="eyebrow">TRADING PRACTICE ENVIRONMENT</div><h1>Paper Trading Terminal</h1><div class="muted">Practice your strategy. No real money. No broker orders.</div></div><div class="demo">DEMO PRICES · SIMULATED</div></div>
+<div class="notice">This is a virtual trading simulator. Prices and option premiums below are illustrative demo values, not live Angel One quotes. All trades are stored only in this browser on this device.</div>
+<section class="grid">
+<div class="card stat"><small>Virtual available balance</small><strong id="balance">₹10,00,000</strong></div>
+<div class="card stat"><small>Portfolio value</small><strong id="portfolio">₹10,00,000</strong></div>
+<div class="card stat"><small>Unrealized P&amp;L</small><strong id="unreal">₹0.00</strong></div>
+<div class="card stat"><small>Realized P&amp;L</small><strong id="realized">₹0.00</strong></div>
+</section>
+<div class="layout">
+<div class="card">
+<div class="rowhead"><h2>Market Watch</h2><span class="pill">SIMULATED FEED</span></div>
+<div class="toolbar"><input id="search" placeholder="Search symbol..." aria-label="Search symbol"><select id="watchSelect"><option value="all">All instruments</option><option value="index">Indices</option><option value="stock">Stocks</option></select></div>
+<div class="tablewrap"><table><thead><tr><th>Instrument</th><th>Demo LTP</th><th>Change</th><th>Action</th></tr></thead><tbody id="watchRows"></tbody></table></div>
+</div>
+<div class="card">
+<h2>Place Virtual Order</h2>
+<div class="field"><label>Instrument</label><select id="instrument"></select></div>
+<div class="field"><label>Product</label><select id="product"><option value="DELIVERY">Delivery</option><option value="INTRADAY">Intraday</option><option value="OPTIONS">Options (demo)</option></select></div>
+<div class="field"><label>Order type</label><select id="orderType"><option value="MARKET">Market</option><option value="LIMIT">Limit</option></select></div>
+<div class="field"><label>Quantity</label><input id="qty" type="number" min="1" step="1" value="1"></div>
+<div class="field" id="limitField" hidden><label>Limit price (₹)</label><input id="limitPrice" type="number" min="0.05" step="0.05" placeholder="Enter limit price"></div>
+<div class="field"><label>Estimated order value</label><strong id="estimate">₹0.00</strong></div>
+<div class="actions"><button class="btn buy" id="buyBtn">BUY</button><button class="btn sell" id="sellBtn">SELL</button></div>
+<div id="orderMsg" class="footnote" aria-live="polite">Select an instrument to prepare a virtual order.</div>
+</div>
+</div>
+<div class="card" style="margin-top:14px">
+<div class="rowhead"><h2>Options Chain Simulator</h2><span class="pill">ILLUSTRATIVE PREMIUMS</span></div>
+<div class="toolbar"><select id="optionUnderlying"><option value="NIFTY 50">NIFTY 50</option><option value="BANKNIFTY">BANKNIFTY</option><option value="SENSEX">SENSEX</option></select><select id="expiry"><option>Nearest expiry (demo)</option><option>Next expiry (demo)</option></select></div>
+<div class="tablewrap"><table><thead><tr><th>Call LTP</th><th>Call OI</th><th>Strike</th><th>Put OI</th><th>Put LTP</th><th>Trade</th></tr></thead><tbody id="chainRows"></tbody></table></div>
+<p class="footnote">Option chain premiums and OI are generated for practice only. They do not represent exchange quotes or executable market prices.</p>
+</div>
+<div class="card" style="margin-top:14px">
+<div class="tabs"><button class="tab active" data-tab="positions">Positions</button><button class="tab" data-tab="orders">Order Book</button><button class="tab" data-tab="history">Trade History</button></div>
+<div id="tabContent"></div>
+</div>
+<div class="rowhead" style="margin-top:16px"><span class="footnote">Virtual account · Data saved locally on this device</span><button class="btn danger" id="reset">Reset paper account</button></div>
+<p class="footnote">Educational simulator only. No real orders are sent to Angel One or any exchange. This version does not provide live market data, broker connectivity, or cross-device account sync.</p>
+</main>
+<script>
+(()=>{
+const initial=[
+ {s:"NIFTY 50",p:26150,c:0.42,t:"index"},{s:"BANKNIFTY",p:59200,c:-0.28,t:"index"},{s:"SENSEX",p:85600,c:0.31,t:"index"},{s:"BANKEX",p:65400,c:-0.12,t:"index"},{s:"INDIA VIX",p:14.8,c:1.25,t:"index"},
+ {s:"RELIANCE",p:1460,c:0.35,t:"stock"},{s:"HDFCBANK",p:985,c:-0.18,t:"stock"},{s:"ICICIBANK",p:1380,c:0.22,t:"stock"},{s:"INFY",p:1640,c:0.16,t:"stock"},{s:"TCS",p:3240,c:-0.24,t:"stock"}
+];
+const key="blackswanPaperTradingV1";let state;
+const fresh=()=>({cash:1000000,positions:{},orders:[],history:[],realized:0});
+try{state=JSON.parse(localStorage.getItem(key))||fresh()}catch(e){state=fresh()}
+const $=id=>document.getElementById(id), money=n=>"₹"+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}), fmt=n=>Number(n).toLocaleString("en-IN",{maximumFractionDigits:2});
+const price=s=>(initial.find(x=>x.s===s)||{}).p||100;
+const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}};
+const allSymbols=()=>[...initial.map(x=>x.s),...Object.keys(state.positions).filter(x=>!initial.some(y=>y.s===x))];
+function render(){
+ const pos=Object.values(state.positions),unreal=pos.reduce((a,p)=>a+(price(p.symbol)-p.avg)*p.qty*(p.side==="SHORT"?-1:1),0),portfolio=state.cash+pos.reduce((a,p)=>a+price(p.symbol)*p.qty,0);
+ $("balance").textContent=money(state.cash);$("portfolio").textContent=money(portfolio);$("unreal").textContent=money(unreal);$("realized").textContent=money(state.realized);
+ $("unreal").className=unreal>=0?"green":"red";$("realized").className=state.realized>=0?"green":"red";
+ renderWatch();renderInstrument();renderChain();renderTab(document.querySelector(".tab.active")?.dataset.tab||"positions");updateEstimate();
+}
+function renderWatch(){
+ const q=$("search").value.toLowerCase(),filter=$("watchSelect").value;
+ $("watchRows").innerHTML=initial.filter(x=>(filter==="all"||x.t===filter)&&x.s.toLowerCase().includes(q)).map(x=>'<tr><td><span class="symbol">'+x.s+'</span><span class="sub">'+(x.t==="index"?"INDEX":"EQUITY")+'</span></td><td>'+fmt(x.p)+'</td><td class="'+(x.c>=0?"green":"red")+'">'+(x.c>0?"+":"")+x.c.toFixed(2)+'%</td><td><button class="btn soft" data-pick="'+x.s+'">Trade</button></td></tr>').join("")||'<tr><td colspan="4" class="empty">No matching instruments</td></tr>';
+ document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{$("instrument").value=b.dataset.pick;updateEstimate();$("orderMsg").textContent=b.dataset.pick+" selected for paper trading."});
+}
+function renderInstrument(){const cur=$("instrument").value,syms=allSymbols();$("instrument").innerHTML=syms.map(s=>'<option>'+s+'</option>').join("");if(syms.includes(cur))$("instrument").value=cur}
+function updateEstimate(){const s=$("instrument").value||"NIFTY 50",q=Math.max(0,Number($("qty").value)||0),p=price(s);$("estimate").textContent=money(q*p)}
+function trade(side,symbol,qty,px,product,orderType){
+ qty=Math.floor(Number(qty));px=Number(px);
+ if(!symbol||!Number.isFinite(qty)||qty<1||!Number.isFinite(px)||px<=0){$("orderMsg").textContent="Please enter a valid quantity and price.";return}
+ const value=qty*px;
+ if(side==="BUY"&&state.cash<value){$("orderMsg").textContent="Insufficient virtual balance.";return}
+ const existing=state.positions[symbol];
+ if(side==="SELL"&&(!existing||existing.qty<qty)){ $("orderMsg").textContent="Not enough virtual quantity to sell. Short selling is disabled in this practice version.";return}
+ if(orderType==="LIMIT"){state.orders.unshift({id:Date.now(),symbol,side,qty,price:px,product,status:"PENDING",time:new Date().toLocaleString()});save();$("orderMsg").textContent="Limit order added to virtual order book as PENDING. Use Execute to simulate a fill.";render();return}
+ fill(side,symbol,qty,px,product);
+}
+function fill(side,symbol,qty,px,product){
+ const value=qty*px;let p=state.positions[symbol];
+ if(side==="BUY"){
+  if(state.cash<value){$("orderMsg").textContent="Insufficient virtual balance.";return}
+  state.cash-=value;if(p){p.avg=(p.avg*p.qty+value)/(p.qty+qty);p.qty+=qty}else state.positions[symbol]={symbol,qty,avg:px,product};
+ }else{
+  if(!p||p.qty<qty){$("orderMsg").textContent="Not enough virtual quantity to sell.";return}
+  state.cash+=value;state.realized+=(px-p.avg)*qty;p.qty-=qty;if(!p.qty)delete state.positions[symbol];
+ }
+ state.history.unshift({symbol,side,qty,price:px,value,time:new Date().toLocaleString(),product});$("orderMsg").textContent=side+" "+qty+" "+symbol+" filled at demo price "+fmt(px)+".";
+ save();render();
+}
+function renderChain(){
+ const u=$("optionUnderlying").value,base=price(u),step=u==="BANKNIFTY"?100: u==="SENSEX"?100:50,atm=Math.round(base/step)*step;
+ $("chainRows").innerHTML=Array.from({length: nine()},(_,i)=>{const strike=atm+(i-4)*step,d=Math.abs(strike-atm)/step,call=Math.max(8,Math.round(190-d*34)),put=Math.max(8,Math.round(190-d*34));return '<tr><td>'+call+'</td><td>'+fmt(85000+Math.round((5-d)*12000))+'</td><td><b>'+fmt(strike)+'</b></td><td>'+fmt(78000+Math.round((5-d)*11000))+'</td><td>'+put+'</td><td><button class="btn soft" data-opt="'+u+' '+strike+' CE" data-price="'+call+'">CE</button> <button class="btn soft" data-opt="'+u+' '+strike+' PE" data-price="'+put+'">PE</button></td></tr>'}).join("");
+ document.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{const sym=b.dataset.opt; if(!initial.some(x=>x.s===sym))initial.push({s:sym,p:Number(b.dataset.price),c:0,t:"stock"});renderInstrument();$("instrument").value=sym;$("product").value="OPTIONS";$("qty").value=1;updateEstimate();$("orderMsg").textContent=sym+" demo contract selected. Premium is illustrative."});
+}
+function nine(){return 9}
+function renderTab(tab){
+ const box=$("tabContent");document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+ if(tab==="positions"){const a=Object.values(state.positions);box.innerHTML=a.length?'<div class="tablewrap"><table><thead><tr><th>Symbol</th><th>Qty</th><th>Avg</th><th>Demo LTP</th><th>Unrealized P&amp;L</th></tr></thead><tbody>'+a.map(p=>{const pl=(price(p.symbol)-p.avg)*p.qty;return '<tr><td>'+p.symbol+'</td><td>'+p.qty+'</td><td>'+fmt(p.avg)+'</td><td>'+fmt(price(p.symbol))+'</td><td class="'+(pl>=0?"green":"red")+'">'+money(pl)+'</td></tr>'}).join("")+'</tbody></table></div>':'<div class="empty">No open positions. Place a virtual order to begin.</div>'}
+ if(tab==="orders"){box.innerHTML=state.orders.length?'<div class="tablewrap"><table><thead><tr><th>Symbol / Side</th><th>Qty</th><th>Limit</th><th>Status</th><th>Action</th></tr></thead><tbody>'+state.orders.map(o=>'<tr><td>'+o.symbol+'<span class="sub">'+o.side+'</span></td><td>'+o.qty+'</td><td>'+fmt(o.price)+'</td><td>'+o.status+'</td><td>'+(o.status==="PENDING"?'<button class="btn soft" data-exec="'+o.id+'">Execute</button> <button class="btn danger" data-cancel="'+o.id+'">Cancel</button>':'—')+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">No orders yet.</div>';
+ box.querySelectorAll("[data-exec]").forEach(b=>b.onclick=()=>{const o=state.orders.find(x=>x.id==b.dataset.exec);if(o&&o.status==="PENDING"){o.status="EXECUTED";fill(o.side,o.symbol,o.qty,o.price,o.product);o.status="EXECUTED";save();renderTab("orders")}});
+ box.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>{const o=state.orders.find(x=>x.id==b.dataset.cancel);if(o)o.status="CANCELLED";save();renderTab("orders")});
+ }
+ if(tab==="history"){box.innerHTML=state.history.length?'<div class="tablewrap"><table><thead><tr><th>Time / Symbol</th><th>Side</th><th>Qty</th><th>Price</th><th>Value</th></tr></thead><tbody>'+state.history.map(h=>'<tr><td>'+h.symbol+'<span class="sub">'+h.time+'</span></td><td class="'+(h.side==="BUY"?"green":"red")+'">'+h.side+'</td><td>'+h.qty+'</td><td>'+fmt(h.price)+'</td><td>'+money(h.value)+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">Your completed virtual trades will appear here.</div>'}
+}
+$("buyBtn").onclick=()=>trade("BUY",$("instrument").value,$("qty").value,$("orderType").value==="LIMIT"?$("limitPrice").value:price($("instrument").value),$("product").value,$("orderType").value);
+$("sellBtn").onclick=()=>trade("SELL",$("instrument").value,$("qty").value,$("orderType").value==="LIMIT"?$("limitPrice").value:price($("instrument").value),$("product").value,$("orderType").value);
+$("orderType").onchange=()=>{$("limitField").hidden=$("orderType").value!=="LIMIT"};
+["instrument","qty"].forEach(id=>$(id).addEventListener("change",updateEstimate));$("qty").addEventListener("input",updateEstimate);
+$("search").oninput=renderWatch;$("watchSelect").onchange=renderWatch;$("optionUnderlying").onchange=renderChain;
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>renderTab(b.dataset.tab));
+$("reset").onclick=()=>{if(confirm("Reset your virtual account to ₹10,00,000? All local paper trades will be deleted.")){state=fresh();save();render();$("orderMsg").textContent="Paper account reset."}};
+render();
+})();
+</script>
+</body></html>
