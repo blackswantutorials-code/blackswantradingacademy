@@ -18,7 +18,7 @@
 .control-panel{padding:22px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,rgba(16,36,26,.96),rgba(9,22,15,.98));box-shadow:0 18px 55px rgba(0,0,0,.22)}
 .controls{display:grid;grid-template-columns:1fr 1fr 1.4fr auto;gap:12px;align-items:end}.field label{display:block;color:var(--muted);font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;margin:0 0 7px}.field select,.field input{width:100%;height:44px;background:#07130c;color:var(--text);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:0 12px;font:600 13px 'DM Sans';outline:none}.field select:focus,.field input:focus{border-color:var(--green)}.refresh{height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--green);color:#07110d;font-weight:800;cursor:pointer}.refresh:disabled{opacity:.55;cursor:wait}
 .category-row{display:flex;gap:8px;flex-wrap:wrap;margin:17px 0 0}.category{border:1px solid rgba(255,255,255,.12);background:#08150e;color:#dce8dd;border-radius:99px;padding:9px 13px;font:700 11px 'DM Sans';cursor:pointer}.category.active{background:var(--green);border-color:var(--green);color:#07110d}
-.status-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:19px 2px 12px;color:var(--muted);font-size:12px}.status-row strong{color:var(--gold);font-weight:700}.news-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}.news-card{min-height:210px;display:flex;flex-direction:column;padding:19px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,var(--panel2),var(--panel));transition:.2s}.news-card:hover{transform:translateY(-3px);border-color:rgba(22,163,74,.55)}.source-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.source{font-size:10px;color:var(--green);font-weight:800;letter-spacing:.09em;text-transform:uppercase}.time{font-size:10px;color:#829287}.news-card h2{font:700 16px/1.45 Manrope;margin:0 0 10px}.news-card p{font-size:12px;color:var(--muted);margin:0 0 16px}.read{margin-top:auto;display:flex;justify-content:space-between;align-items:center;color:#d7e7d9;font-size:11px;font-weight:800}.read span{color:var(--green);font-size:17px}.empty{grid-column:1/-1;text-align:center;border:1px dashed var(--line);border-radius:16px;padding:40px 18px;color:var(--muted)}.empty b{display:block;color:var(--text);font:700 17px Manrope;margin-bottom:6px}.disclaimer{margin:25px 0 50px;padding:15px 17px;border-left:3px solid var(--gold);background:rgba(216,189,120,.06);color:var(--muted);font-size:11px}.footer{border-top:1px solid var(--line);padding:25px 0;color:var(--muted);font-size:11px}.footerin{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.status-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:19px 2px 12px;color:var(--muted);font-size:12px}.status-row strong{color:var(--gold);font-weight:700}.news-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}.news-card{min-height:210px;display:flex;flex-direction:column;padding:19px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,var(--panel2),var(--panel));transition:.2s}.news-card:hover{transform:translateY(-3px);border-color:rgba(22,163,74,.55)}.source-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.source{font-size:10px;color:var(--green);font-weight:800;letter-spacing:.04em;text-transform:none}.time{font-size:10px;color:#829287}.news-card h2{font:700 16px/1.45 Manrope;margin:0 0 10px}.news-card p{font-size:12px;color:var(--muted);margin:0 0 16px}.read{margin-top:auto;display:flex;justify-content:space-between;align-items:center;color:#d7e7d9;font-size:11px;font-weight:800}.read span{color:var(--green);font-size:17px}.empty{grid-column:1/-1;text-align:center;border:1px dashed var(--line);border-radius:16px;padding:40px 18px;color:var(--muted)}.empty b{display:block;color:var(--text);font:700 17px Manrope;margin-bottom:6px}.disclaimer{margin:25px 0 50px;padding:15px 17px;border-left:3px solid var(--gold);background:rgba(216,189,120,.06);color:var(--muted);font-size:11px}.footer{border-top:1px solid var(--line);padding:25px 0;color:var(--muted);font-size:11px}.footerin{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
 @media(max-width:850px){.controls{grid-template-columns:1fr 1fr}.field.search{grid-column:1/-1}.refresh{width:100%}.news-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.navlinks{gap:12px}}
 @media(max-width:600px){.wrap{width:calc(100% - 30px)}.nav{min-height:68px;flex-wrap:wrap;padding:9px 0}.navlinks{order:3;flex:1 1 100%;overflow:auto;white-space:nowrap;padding:5px 0 7px}.navcta{font-size:10px;padding:10px 12px}.hero{padding:45px 0 25px}.hero h1{font-size:42px}.control-panel{padding:15px}.controls{grid-template-columns:1fr 1fr;gap:10px}.field.search{grid-column:1/-1}.news-grid{grid-template-columns:1fr}.news-card{min-height:170px}.status-row{align-items:flex-start;flex-direction:column}}
 </style>
@@ -30,7 +30,7 @@
 <a class="navcta" href="https://wa.me/918446006077?text=Hello%20BLACKSWAN%2C%20I%20need%20help." target="_blank" rel="noopener">Chat with Us ↗</a>
 </div></header>
 <main class="wrap">
-<section class="hero"><div class="eyebrow">BLACKSWAN · DAILY FINANCIAL BRIEFING</div><h1>Finance News.<br><span>Three languages. One destination.</span></h1><p>Track the latest financial headlines from leading newspapers and trusted publishers. Choose English, हिंदी or मराठी and explore what is moving Indian and global markets.</p><div class="hero-meta"><span class="meta-pill">India & Global Markets</span><span class="meta-pill">Publisher-linked headlines</span><span class="meta-pill">Daily updates</span></div></section>
+<section class="hero"><div class="eyebrow">BLACKSWAN · DAILY FINANCIAL BRIEFING</div><h1>Finance News.<br><span>Three languages. One destination.</span></h1><p>Track the latest financial headlines from leading newspapers and trusted publishers. Choose English, हिंदी or मराठी and explore what is moving Indian and global markets.</p><div class="hero-meta"><span class="meta-pill">India & Global Markets</span><span class="meta-pill">Publisher name shown on every story</span><span class="meta-pill">Daily updates</span></div></section>
 <section class="control-panel" aria-label="News filters">
 <div class="controls">
 <div class="field"><label for="language">Choose language</label><select id="language"><option value="en">English</option><option value="hi">हिंदी</option><option value="mr">मराठी</option></select></div>
@@ -44,7 +44,7 @@
 </section>
 <div class="status-row"><span id="status" aria-live="polite">Loading latest headlines…</span><strong id="updated">LIVE NEWS FEED · SOURCE LINKS INCLUDED</strong></div>
 <section class="news-grid" id="news-grid" aria-label="Latest finance headlines"><div class="empty">Loading finance headlines…</div></section>
-<div class="disclaimer"><b>Editorial & source note:</b> Headlines and short excerpts are displayed for discovery and are linked to the original publisher. Full articles remain on their respective newspaper or publisher websites. News is for education and information only, not investment advice. Feed availability and update frequency depend on the publishers and news-feed provider.</div>
+<div class="disclaimer"><b>Editorial & source note:</b> Each story displays its publisher name using the publisher attribution supplied in the news feed. The story link opens the Google News result, which directs readers to the publisher's article. Full articles remain on their respective newspaper or publisher websites. News is for education and information only, not investment advice. Feed availability and update frequency depend on the publishers and news-feed provider.</div>
 </main>
 <footer class="footer"><div class="wrap footerin"><span>© <span id="year"></span> BLACKSWAN TRADING ACADEMY · Amravati</span><span>Independent finance news reader · Not affiliated with the publishers shown.</span></div></footer>
 <script>
@@ -70,14 +70,27 @@ const uiText={
 const categoryKeys=['all','india','economy','banking','companies','global','commodities'];
 function cleanText(html){const d=new DOMParser().parseFromString(String(html||''),'text/html');return (d.body.textContent||'').replace(/\s+/g,' ').trim();}
 function dateText(v){const d=new Date(v);if(!Number.isFinite(d.getTime()))return '';return new Intl.DateTimeFormat(language.value==='mr'?'mr-IN':language.value==='hi'?'hi-IN':'en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(d);}
-function sourceName(item){if(item.author&&item.author.length<70)return item.author;try{return new URL(item.link).hostname.replace(/^www\./,'').split('.')[0].replace(/[-_]/g,' ');}catch(e){return 'News publisher';}}
+function publisherFromTitle(item){
+ const title=cleanText(item.title);
+ const match=title.match(/\s-\s([^-].*)$/);
+ if(match&&match[1])return match[1].trim();
+ if(item.author&&item.author.length<70&&item.author.toLowerCase()!=='google news')return item.author.trim();
+ return 'Publisher not identified';
+}
+function sourceName(item){return publisherFromTitle(item);}
+function headlineText(item){
+ const title=cleanText(item.title);
+ const publisher=publisherFromTitle(item);
+ const suffix=' - '+publisher;
+ return title.endsWith(suffix)?title.slice(0,-suffix.length).trim():title;
+}
 function render(list){
  grid.replaceChildren();
  if(!list.length){const empty=document.createElement('div');empty.className='empty';empty.textContent=labels[language.value].empty;grid.appendChild(empty);return;}
  list.slice(0, thirty()).forEach(item=>{
   const card=document.createElement('article');card.className='news-card';
   const top=document.createElement('div');top.className='source-row';
-  const source=document.createElement('span');source.className='source';source.textContent=sourceName(item);
+  const source=document.createElement('span');source.className='source';source.textContent='Published by: '+sourceName(item);
   const time=document.createElement('span');time.className='time';time.textContent=dateText(item.pubDate);
   top.append(source,time);
   const h=document.createElement('h2');h.textContent=headlineText(item);
