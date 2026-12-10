@@ -51,11 +51,22 @@
 (function(){
 const $=id=>document.getElementById(id);
 const language=$('language'),period=$('period'),search=$('search'),grid=$('news-grid'),status=$('status'),updated=$('updated'),refresh=$('refresh');
-let category='all',items=[],timer;
+let category='all',items=[];
+const publishers=[
+ {name:'Reuters',domain:'reuters.com'},
+ {name:'Business Standard',domain:'business-standard.com'},
+ {name:'Mint',domain:'livemint.com'},
+ {name:'Financial Express',domain:'financialexpress.com'},
+ {name:'The Hindu BusinessLine',domain:'thehindubusinessline.com'},
+ {name:'CNBC-TV18',domain:'cnbctv18.com'},
+ {name:'NDTV Profit',domain:'ndtvprofit.com'},
+ {name:'Business Today',domain:'businesstoday.in'}
+];
+const sourceQuery='('+publishers.map(p=>'site:'+p.domain).join(' OR ')+')';
 const labels={
- en:{loading:'Fetching the latest finance headlines…',error:'News feed is temporarily unavailable. Please try again shortly.',empty:'No matching headlines found.',all:'All Finance',source:'SOURCE',read:'Read original story',search:'Search finance news'},
- hi:{loading:'ताज़ा वित्तीय समाचार लोड हो रहे हैं…',error:'समाचार फ़ीड अभी उपलब्ध नहीं है। कृपया फिर कोशिश करें।',empty:'इस फ़िल्टर में कोई समाचार नहीं मिला।',all:'सभी वित्तीय समाचार',source:'स्रोत',read:'मूल खबर पढ़ें',search:'वित्तीय समाचार खोजें'},
- mr:{loading:'ताज्या आर्थिक बातम्या लोड होत आहेत…',error:'बातम्यांचा फीड सध्या उपलब्ध नाही. कृपया पुन्हा प्रयत्न करा.',empty:'या फिल्टरमध्ये बातम्या सापडल्या नाहीत.',all:'सर्व आर्थिक बातम्या',source:'स्रोत',read:'मूळ बातमी वाचा',search:'आर्थिक बातम्या शोधा'}
+ en:{loading:'Fetching publisher-filtered finance headlines…',error:'News feed is temporarily unavailable. Please try again shortly.',empty:'No matching headlines found from the selected publishers.',read:'Open publisher story',search:'Search finance news',updated:'PUBLISHER-FILTERED HEADLINES'},
+ hi:{loading:'प्रमुख प्रकाशकों की ताज़ा वित्तीय खबरें लोड हो रही हैं…',error:'समाचार फ़ीड अभी उपलब्ध नहीं है। कृपया फिर कोशिश करें।',empty:'चुने गए प्रकाशकों से कोई खबर नहीं मिली।',read:'प्रकाशक की खबर पढ़ें',search:'वित्तीय समाचार खोजें',updated:'प्रकाशक-आधारित समाचार'},
+ mr:{loading:'निवडक प्रकाशकांच्या ताज्या आर्थिक बातम्या लोड होत आहेत…',error:'बातम्यांचा फीड सध्या उपलब्ध नाही. कृपया पुन्हा प्रयत्न करा.',empty:'निवडलेल्या प्रकाशकांकडून बातम्या सापडल्या नाहीत.',read:'मूळ प्रकाशकाची बातमी वाचा',search:'आर्थिक बातम्या शोधा',updated:'प्रकाशक-आधारित बातम्या'}
 };
 const terms={
  en:{all:'finance OR stock market OR economy India',india:'Indian stock market NIFTY Sensex NSE BSE',economy:'India economy inflation GDP fiscal policy',banking:'RBI Reserve Bank of India banking interest rates',companies:'Indian companies earnings corporate business',global:'global markets Wall Street world economy',commodities:'gold prices crude oil commodities India'},
@@ -67,62 +78,54 @@ const uiText={
  hi:{cats:['सभी वित्तीय समाचार','भारतीय बाजार','अर्थव्यवस्था','बैंकिंग और RBI','कंपनियां','वैश्विक बाजार','सोना और तेल']},
  mr:{cats:['सर्व आर्थिक बातम्या','भारतीय बाजार','अर्थव्यवस्था','बँकिंग आणि RBI','कंपन्या','जागतिक बाजार','सोने आणि तेल']}
 };
-const categoryKeys=['all','india','economy','banking','companies','global','commodities'];
-function cleanText(html){const d=new DOMParser().parseFromString(String(html||''),'text/html');return (d.body.textContent||'').replace(/\s+/g,' ').trim();}
+function cleanText(html){const d=new DOMParser().parseFromString(String(html||''),'text/html');return (d.body.textContent||'').replace(/\\s+/g,' ').trim();}
 function dateText(v){const d=new Date(v);if(!Number.isFinite(d.getTime()))return '';return new Intl.DateTimeFormat(language.value==='mr'?'mr-IN':language.value==='hi'?'hi-IN':'en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(d);}
 function publisherFromTitle(item){
- const title=cleanText(item.title);
- const cut=title.lastIndexOf(' - ');
+ const title=cleanText(item.title),cut=title.lastIndexOf(' - ');
  if(cut>=0&&title.slice(cut+3).trim())return title.slice(cut+3).trim();
  if(item.author&&item.author.length<70&&item.author.toLowerCase()!=='google news')return item.author.trim();
  return 'Publisher not identified';
 }
-function sourceName(item){return publisherFromTitle(item);}
 function headlineText(item){
- const title=cleanText(item.title);
- const publisher=publisherFromTitle(item);
- const suffix=' - '+publisher;
+ const title=cleanText(item.title),publisher=publisherFromTitle(item),suffix=' - '+publisher;
  return title.endsWith(suffix)?title.slice(0,-suffix.length).trim():title;
 }
 function render(list){
  grid.replaceChildren();
  if(!list.length){const empty=document.createElement('div');empty.className='empty';empty.textContent=labels[language.value].empty;grid.appendChild(empty);return;}
- list.slice(0, thirty()).forEach(item=>{
+ list.slice(0,30).forEach(item=>{
   const card=document.createElement('article');card.className='news-card';
   const top=document.createElement('div');top.className='source-row';
-  const source=document.createElement('span');source.className='source';source.textContent='Published by: '+sourceName(item);
+  const source=document.createElement('span');source.className='source';source.textContent='Published by: '+publisherFromTitle(item);
   const time=document.createElement('span');time.className='time';time.textContent=dateText(item.pubDate);
   top.append(source,time);
   const h=document.createElement('h2');h.textContent=headlineText(item);
-  const desc=cleanText(item.description);const p=document.createElement('p');p.textContent=desc.length>180?desc.slice(0,177)+'…':desc;
+  const desc=cleanText(item.description),p=document.createElement('p');p.textContent=desc.length>180?desc.slice(0,177)+'…':desc;
   const link=document.createElement('a');link.className='read';link.href=item.link;link.target='_blank';link.rel='noopener noreferrer';link.textContent=labels[language.value].read+' ↗';
-  card.append(top,h);if(desc)p.append; if(desc)card.append(p);card.append(link);grid.appendChild(card);
+  card.append(top,h);if(desc)card.append(p);card.append(link);grid.appendChild(card);
  });
 }
-function thirty(){return 30;}
 function updateCategoryLabels(){const buttons=[...document.querySelectorAll('.category')];buttons.forEach((b,i)=>{b.textContent=uiText[language.value].cats[i];});search.placeholder=labels[language.value].search;}
 function googleFeedUrl(){
  const lang=language.value,periodDays=period.value;
- let q=terms[lang][category]+' when:'+periodDays+'d';
+ let q=terms[lang][category]+' '+sourceQuery+' when:'+periodDays+'d';
  const typed=search.value.trim();if(typed)q+=' '+typed;
  const hl=lang==='en'?'en-IN':lang==='hi'?'hi-IN':'mr-IN';
  const ceid=lang==='en'?'IN:en':lang==='hi'?'IN:hi':'IN:mr';
  return 'https://news.google.com/rss/search?q='+encodeURIComponent(q)+'&hl='+hl+'&gl=IN&ceid='+ceid;
 }
 async function load(){
- clearTimeout(timer);refresh.disabled=true;status.textContent=labels[language.value].loading;grid.innerHTML='<div class="empty">Loading latest finance headlines…</div>';
+ refresh.disabled=true;status.textContent=labels[language.value].loading;grid.innerHTML='<div class="empty">Loading latest finance headlines…</div>';
  try{
-  const feed=googleFeedUrl();
-  const api='https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(feed);
+  const feed=googleFeedUrl(),api='https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(feed);
   const response=await fetch(api,{cache:'no-store'});
   if(!response.ok)throw new Error('Feed service '+response.status);
   const data=await response.json();
   if(data.status!=='ok'||!Array.isArray(data.items))throw new Error(data.message||'Invalid feed');
-  items=data.items.filter(x=>x&&x.title&&x.link);
-  render(items);
+  items=data.items.filter(x=>x&&x.title&&x.link);render(items);
   const stamp=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
   status.textContent=items.length+' headlines found · '+(language.value==='mr'?'शेवटचे अपडेट':language.value==='hi'?'अंतिम अपडेट':'Updated')+' '+stamp;
-  updated.textContent=language.value==='mr'?'प्रकाशकाच्या मूळ लिंकसह':language.value==='hi'?'मूल प्रकाशक लिंक के साथ':'HEADLINES · ORIGINAL PUBLISHER LINKS';
+  updated.textContent=labels[language.value].updated+' · '+publishers.map(p=>p.name).join(' · ');
  }catch(error){
   grid.innerHTML='';const empty=document.createElement('div');empty.className='empty';const b=document.createElement('b');b.textContent=labels[language.value].error;const p=document.createElement('p');p.textContent='Try Refresh News, or search directly on Google News.';const a=document.createElement('a');a.href='https://news.google.com/';a.target='_blank';a.rel='noopener';a.textContent='Open Google News ↗';empty.append(b,p,a);grid.appendChild(empty);status.textContent=labels[language.value].error;updated.textContent='NEWS FEED CONNECTION';
  }finally{refresh.disabled=false;}
