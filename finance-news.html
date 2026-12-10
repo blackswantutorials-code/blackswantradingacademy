@@ -78,7 +78,7 @@ const uiText={
  hi:{cats:['सभी वित्तीय समाचार','भारतीय बाजार','अर्थव्यवस्था','बैंकिंग और RBI','कंपनियां','वैश्विक बाजार','सोना और तेल']},
  mr:{cats:['सर्व आर्थिक बातम्या','भारतीय बाजार','अर्थव्यवस्था','बँकिंग आणि RBI','कंपन्या','जागतिक बाजार','सोने आणि तेल']}
 };
-function cleanText(html){const d=new DOMParser().parseFromString(String(html||''),'text/html');return (d.body.textContent||'').replace(/\\s+/g,' ').trim();}
+function cleanText(html){const d=new DOMParser().parseFromString(String(html||''),'text/html');return (d.body.textContent||'').replace(/\s+/g,' ').trim();}
 function dateText(v){const d=new Date(v);if(!Number.isFinite(d.getTime()))return '';return new Intl.DateTimeFormat(language.value==='mr'?'mr-IN':language.value==='hi'?'hi-IN':'en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(d);}
 function publisherFromTitle(item){
  const title=cleanText(item.title),cut=title.lastIndexOf(' - ');
