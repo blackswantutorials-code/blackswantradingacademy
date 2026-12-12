@@ -6,3 +6,5 @@ Runtime entry point: `src/index.ts`
 Wrangler config: `wrangler.toml`
 
 Staging branch trigger refreshed after Cloudflare Production branch was set to `feature/blackswan-agency-platform`.
+
+Admin dashboard and bootstrap-status endpoint are now included in the staging Worker source.
