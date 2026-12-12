@@ -1,0 +1,14 @@
+name = "blackswan-learning-api-staging"
+main = "src/index.ts"
+compatibility_date = "2026-12-12"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "blackswan-learning-staging"
+database_id = "de0a0eb3-19eb-4089-abbd-74de45d34b8f"
+
+[vars]
+SESSION_DAYS = "7"
+# Set APP_ORIGIN to the exact staging frontend origin before enabling browser CORS.
+# Set BOOTSTRAP_ADMIN_KEY with: wrangler secret put BOOTSTRAP_ADMIN_KEY
