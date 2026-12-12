@@ -65,3 +65,8 @@ Bootstrap administrator:
 ## Not yet included
 
 Payment verification, Razorpay webhooks, manual payment proof review, LiveKit token issuance, private R2 recording delivery, course/batch management UI, password reset, email/phone verification, rate limiting, and automated security tests are later phases. This is an authentication foundation, not a complete production-ready learning platform. Review deployment configuration and test the staging API before enrolling real students.
+
+
+## Cloudflare staging deployment
+
+The `blackswan-learning-api-staging` Worker is connected to this repository's `feature/blackswan-agency-platform` branch. A documentation-only commit can be used to verify that the Git integration starts a build; configure and verify the Worker deployment before using the API.
