@@ -21,4 +21,4 @@ $('search').addEventListener('input',renderStudents);
 $('logout').addEventListener('click',async()=>{await supabase.auth.signOut();location.replace('auth.html');});
 async function init(){const {data:{session}}=await supabase.auth.getSession();if(!session){location.replace('auth.html');return;}currentUser=session.user;const {data:profile,error}=await supabase.from('profiles').select('role').eq('id',session.user.id).single();if(error||profile?.role!=='admin'){$('guardStatus').textContent='Access denied. Admin account required.';return;}$('guardStatus').classList.add('hidden');$('app').classList.remove('hidden');await Promise.all([loadStudents(),loadFiles()]);}
 supabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||!session)location.replace('auth.html');});init();
-</script></body></html>
+</script><link rel="stylesheet" href="/assets/dark-blue-theme.css?v=1">\n</body></html>
