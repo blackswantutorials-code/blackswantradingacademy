@@ -159,6 +159,12 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({success:true,message:"Signed out"},200,{"set-cookie":clearCookie()});
   }
 
+  if (path === "/api/admin/bootstrap/status" && method === "GET") {
+    if (!env.BOOTSTRAP_ADMIN_KEY) return json({success:true,enabled:false});
+    const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM users WHERE role IN ('super_admin','admin')").first<{total:number}>();
+    return json({success:true,enabled:(count?.total || 0) === 0});
+  }
+
   if (path === "/api/admin/bootstrap" && method === "POST") {
     if (!env.BOOTSTRAP_ADMIN_KEY) return fail("Admin bootstrap is not configured",503);
     const key = request.headers.get("x-bootstrap-key") || "";
