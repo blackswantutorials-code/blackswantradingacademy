@@ -24,11 +24,18 @@ jobs:
       - name: Prepare static website only
         run: |
           mkdir -p _site
-          cp -a ./*.html ./*.txt ./*.xml ./_headers ./_redirects _site/
-          if [ -d assets ]; then cp -a assets _site/assets; fi
-          if [ -d docs ]; then cp -a docs _site/docs; fi
+          rsync -a ./ _site/ \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='worker/' \
+            --exclude='node_modules/' \
+            --exclude='_site/' \
+            --exclude='wrangler.toml' \
+            --exclude='wrangler.json' \
+            --exclude='wrangler.jsonc' \
+            --exclude='*.md'
           touch _site/.nojekyll
-          find _site -name '*.html' -type f -exec sed -i 's#</head>#<meta name="robots" content="noindex,nofollow">\\n</head>#i' {} +
+          find _site -type f -name '*.html' -exec sed -i 's#</head>#<meta name="robots" content="noindex,nofollow">\\n</head>#i' {} +
           printf 'User-agent: *\\nDisallow: /\\n' > _site/robots.txt
           rm -f _site/sitemap.xml
       - name: Upload preview artifact
