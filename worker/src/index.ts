@@ -1,3 +1,4 @@
+import { ADMIN_HTML } from "./admin";
 export interface Env {
   DB: D1Database;
   APP_ORIGIN?: string;
@@ -113,6 +114,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   const method = request.method.toUpperCase();
   if (method === "OPTIONS") return new Response(null,{status:204,headers:cors(request,env)});
   if (path === "/api/health" && method === "GET") return json({success:true,service:"blackswan-learning-api",status:"ok"});
+  if (path === "/admin" && method === "GET") return new Response(ADMIN_HTML, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" } });
   if (!originOK(request,env)) return fail("Origin not allowed",403);
 
   if (path === "/api/auth/register" && method === "POST") {
