@@ -19,4 +19,4 @@ async function guard(){const {data:{session},error}=await supabase.auth.getSessi
 document.getElementById('logoutBtn').addEventListener('click',async()=>{await supabase.auth.signOut();location.replace('auth.html');});
 supabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||!session)location.replace('auth.html');});
 guard();
-</script></body></html>
+</script><link rel="stylesheet" href="/assets/dark-blue-theme.css?v=1">\n</body></html>
