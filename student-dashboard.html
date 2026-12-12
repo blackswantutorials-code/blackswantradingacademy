@@ -9,6 +9,7 @@ var d=i.createElement(s);d.async=1;d.src=e;var f=i.getElementsByTagName(s)[0];f.
 }(window,document,'script','https://d1fviw7lxswn81.cloudfront.net/system/aisensy.min.js');
 Aisensy.init('SIG-x76WSKldNU');
 </script>
+  <link rel="stylesheet" href="/assets/dark-blue-theme.css?v=1">
 </head><body><header class="nav"><div class="brand"><span>BLACKSWAN</span> TRADING ACADEMY</div><button id="logoutBtn" type="button">Log out</button></header><main class="wrap hidden" id="content"><div class="eyebrow">Student portal</div><h1>Welcome, <span id="studentName">Student</span></h1><p class="muted">Your individual academy account is active.</p><section class="card"><div class="row"><div><div class="eyebrow">Account details</div><p id="studentEmail"></p></div><span class="tag" id="studentRole">STUDENT</span></div><p class="notice">Your account is protected by Supabase authentication and database access rules.</p><a class="btn hidden" id="adminLink" href="admin-dashboard.html">Open Admin Dashboard</a></section>
 <section class="card hidden" id="premiumPanel"><div class="eyebrow">Premium member access</div><h2>Interest Rate Analysis</h2><p class="notice">Your Premium access is active. Download files shared by the academy below.</p><div id="premiumFiles" class="notice">Loading secure files…</div></section><p class="notice">Need admission or course support? Contact the academy on WhatsApp at 8446006077.</p><a class="btn" href="https://wa.me/918446006077" target="_blank" rel="noopener">Contact academy</a></main><script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.119.2';
@@ -19,5 +20,4 @@ async function guard(){const {data:{session},error}=await supabase.auth.getSessi
 document.getElementById('logoutBtn').addEventListener('click',async()=>{await supabase.auth.signOut();location.replace('auth.html');});
 supabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||!session)location.replace('auth.html');});
 guard();
-</script><link rel="stylesheet" href="/assets/dark-blue-theme.css?v=1">
-</body></html>
+</script></body></html>
