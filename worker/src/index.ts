@@ -1,4 +1,5 @@
 import { ADMIN_HTML } from "./admin";
+import { handleClassroomRoute } from "./classroom";
 export interface Env {
   DB: D1Database;
   APP_ORIGIN?: string;
@@ -200,6 +201,8 @@ async function route(request: Request, env: Env): Promise<Response> {
       .bind(crypto.randomUUID(),admin.id,"student_status_"+status,match[1]).run();
     return json({success:true,message:"Student status updated"});
   }
+  const classroomResponse = await handleClassroomRoute(request, env);
+  if (classroomResponse) return classroomResponse;
   return fail("Not found",404);
 }
 export default {
