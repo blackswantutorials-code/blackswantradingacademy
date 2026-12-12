@@ -1,0 +1,6 @@
+# Cloudflare staging deployment trigger
+
+This file is intentionally placed in the Worker project directory so a Git-connected Cloudflare Worker configured with project path `/worker` can detect a change.
+
+Runtime entry point: `src/index.ts`
+Wrangler config: `wrangler.toml`
