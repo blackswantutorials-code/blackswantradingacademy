@@ -9,12 +9,46 @@
 :root{color-scheme:dark;--bg:#07110d;--panel:#0d1b14;--panel2:#11251a;--line:#234331;--green:#39d98a;--muted:#91a99a;--red:#ff7272;--text:#eef8f1}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#153a25 0,transparent 34%),var(--bg);color:var(--text);font:14px Inter,system-ui,Arial,sans-serif}button,input,select{font:inherit}button{cursor:pointer}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px max(18px,calc((100% - 1320px)/2));border-bottom:1px solid var(--line);background:#07110deF;position:sticky;top:0;z-index:5}.brand{font-weight:900;letter-spacing:.08em}.brand span{color:var(--green)}.top a{color:var(--muted);text-decoration:none}.wrap{max-width:1320px;margin:auto;padding:24px 18px 60px}.heading{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin:8px 0 20px}.eyebrow{color:var(--green);font-size:11px;letter-spacing:.18em;font-weight:800}.heading h1{font-size:clamp(25px,4vw,38px);margin:7px 0}.muted{color:var(--muted)}.demo{border:1px solid #826c29;background:#30280e;color:#ffe29a;padding:9px 12px;border-radius:9px;font-size:11px;font-weight:800;letter-spacing:.06em}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card{background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:15px;padding:16px;min-width:0}.stat small{color:var(--muted);display:block;font-size:11px}.stat strong{display:block;font-size:24px;margin-top:8px;font-variant-numeric:tabular-nums}.green{color:var(--green)}.red{color:var(--red)}.layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,.8fr);gap:14px;margin-top:14px}.card h2{font-size:16px;margin:0 0 14px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.toolbar input,.toolbar select,.field input,.field select{background:#07130d;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}.toolbar input{flex:1}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:right;padding:11px 9px;border-bottom:1px solid #1b3525;font-size:12px}th{color:var(--muted);font-weight:700}th:first-child,td:first-child{text-align:left}.symbol{font-weight:800}.sub{display:block;color:var(--muted);font-size:10px;margin-top:3px}.btn{border:0;border-radius:8px;padding:10px 13px;font-weight:800}.buy{background:var(--green);color:#052012}.sell{background:#642b31;color:#fff}.soft{background:#183324;color:#c8f7d8;border:1px solid var(--line)}.danger{background:#422127;color:#ffc1c1}.field{display:grid;gap:6px;margin:10px 0}.field label{font-size:11px;color:var(--muted)}.field input,.field select{width:100%}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}.tab{padding:9px 12px;border:1px solid var(--line);background:#0a1710;color:var(--muted);border-radius:8px}.tab.active{background:#17442a;color:#baf5cf;border-color:#2e8c55}.empty{text-align:center;padding:24px;color:var(--muted)}.footnote{font-size:11px;line-height:1.6;color:var(--muted);margin-top:16px}.rowhead{display:flex;justify-content:space-between;align-items:center;gap:10px}.pill{font-size:10px;color:#ffe29a;background:#30280e;padding:5px 8px;border-radius:20px}.notice{padding:11px;border-radius:9px;background:#10291a;border:1px solid #28583a;color:#bce9ca;font-size:11px;line-height:1.5;margin-bottom:12px}
 @media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.heading{align-items:flex-start;flex-direction:column}}@media(max-width:440px){.wrap{padding:17px 12px 40px}.top{padding:13px 12px}.grid{gap:8px}.card{padding:12px}.stat strong{font-size:20px}th,td{padding:9px 7px}}
+
+/* Angel One-inspired terminal skin */
+:root{color-scheme:dark;--bg:#07111f;--panel:#0d1b2d;--panel2:#10243a;--line:#203b58;--green:#19c784;--muted:#91a6bd;--red:#ff657a;--text:#edf5ff;--blue:#2588ff}
+body{background:#07111f;color:#edf5ff}
+.top{background:#081525f2;border-bottom-color:#203b58}
+.brand span,.eyebrow{color:#2588ff}
+.card{background:linear-gradient(145deg,#10243a,#0b192a);border-color:#203b58;border-radius:12px}
+.notice{background:#102b45;border-color:#24527c;color:#b9d9f8}
+.demo,.pill{background:#142c46;border-color:#28547c;color:#b9dcff}
+.toolbar input,.toolbar select,.field input,.field select{background:#081525;border-color:#294663}
+.btn.soft,.tab{background:#132b44;border-color:#294663;color:#d4e8ff}
+.tab.active{background:#164a7d;border-color:#2588ff;color:#fff}
+.buy{background:#19c784;color:#041b14}.sell{background:#b83e55;color:#fff}
+.layout{grid-template-columns:minmax(245px,.95fr) minmax(340px,1.5fr) minmax(260px,.9fr);align-items:start}
+.layout>.card{min-width:0}
+.market-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:0 0 14px}
+.market-tile{background:#0d1d30;border:1px solid #203b58;border-radius:10px;padding:11px 13px;min-width:0}
+.market-tile small{display:block;color:#91a6bd;font-size:10px;letter-spacing:.06em}
+.market-tile strong{display:block;font-size:17px;margin:5px 0;font-variant-numeric:tabular-nums}
+.market-tile span{font-size:11px}
+.terminal-nav{display:flex;gap:7px;overflow:auto;padding:0 0 12px;margin-bottom:5px}
+.terminal-nav a{white-space:nowrap;text-decoration:none;color:#a9bfd7;background:#0d1d30;border:1px solid #203b58;border-radius:8px;padding:8px 12px;font-size:12px}
+.terminal-nav a:hover{border-color:#2588ff;color:#fff}
+.chart-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}
+.chart-metrics div{background:#081525;border:1px solid #1c3550;border-radius:8px;padding:9px}
+.chart-metrics small{display:block;color:#91a6bd;font-size:10px}
+.chart-metrics b{display:block;margin-top:5px;font-size:13px}
+.range-track{height:7px;background:#263c54;border-radius:9px;position:relative;margin:12px 0}
+.range-fill{height:100%;background:linear-gradient(90deg,#2588ff,#19c784);border-radius:9px;width:50%}
+.chart-empty{min-height:120px;border:1px dashed #294663;border-radius:10px;display:grid;place-content:center;text-align:center;padding:16px;color:#91a6bd;font-size:12px;line-height:1.7;background:repeating-linear-gradient(0deg,#0b1a2b,#0b1a2b 34px,#102138 35px)}
+@media(max-width:1050px){.layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.layout>.card:nth-child(2){grid-column:1/-1;grid-row:2}.layout>.card:nth-child(3){grid-column:2;grid-row:1}}
+@media(max-width:700px){.layout{grid-template-columns:1fr}.layout>.card:nth-child(2),.layout>.card:nth-child(3){grid-column:auto;grid-row:auto}.market-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.market-tile:last-child{grid-column:1/-1}.chart-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
   <link rel="stylesheet" href="/assets/dark-blue-theme.css?v=1">
 </head>
 <body>
 <header class="top"><div class="brand">BLACK<span>SWAN</span> <small style="color:#91a99a;font-weight:600">PAPER TERMINAL</small></div><a href="/">← Back to website</a></header>
 <main class="wrap">
+<nav class="terminal-nav"><a href="#market-strip">Overview</a><a href="#marketWatch">Market Watch</a><a href="#chartPanel">Chart &amp; Details</a><a href="#orderPanel">Place Order</a><a href="#optionChain">Option Chain</a><a href="#accountBook">Positions / Orders</a></nav>
+<section class="market-strip" id="market-strip"><div class="market-tile"><small>NIFTY 50</small><strong id="idxNifty">—</strong><span id="idxNiftyCh" class="muted">Waiting for quote</span></div><div class="market-tile"><small>BANKNIFTY</small><strong id="idxBank">—</strong><span id="idxBankCh" class="muted">Waiting for quote</span></div><div class="market-tile"><small>SENSEX</small><strong id="idxSensex">—</strong><span id="idxSensexCh" class="muted">Waiting for quote</span></div><div class="market-tile"><small>BANKEX</small><strong id="idxBankex">—</strong><span id="idxBankexCh" class="muted">Waiting for quote</span></div><div class="market-tile"><small>INDIA VIX</small><strong id="idxVix">—</strong><span id="idxVixCh" class="muted">Waiting for quote</span></div></section>
 <div class="heading"><div><div class="eyebrow">TRADING PRACTICE ENVIRONMENT</div><h1>Paper Trading Terminal</h1><div class="muted">Practice your strategy. No real money. No broker orders.</div></div><div class="demo" id="feedBanner">ANGEL ONE · CONNECTING</div></div>
 <div class="notice">Market Watch fetches Angel One SmartAPI quotes and refreshes automatically. If the feed is unavailable, fallback prices are clearly marked as demo. Options premiums and OI remain illustrative only. This is a virtual simulator; no broker orders are sent. Trades are stored only in this browser on this device.</div>
 <section class="grid">
@@ -24,12 +58,14 @@
 <div class="card stat"><small>Realized P&amp;L</small><strong id="realized">₹0.00</strong></div>
 </section>
 <div class="layout">
-<div class="card">
+<div class="card" id="marketWatch">
 <div class="rowhead"><h2>Market Watch</h2><div style="display:grid;justify-items:end;gap:4px"><span class="pill" id="feedStatus">CONNECTING TO ANGEL ONE</span><span class="sub" id="feedUpdated">Waiting for first quote…</span></div></div>
 <div class="toolbar"><input id="search" placeholder="Search symbol..." aria-label="Search symbol"><select id="watchSelect"><option value="all">All instruments</option><option value="index">Indices</option><option value="stock">Stocks</option></select></div>
 <div class="tablewrap"><table><thead><tr><th>Instrument</th><th>LTP (₹)</th><th>Change</th><th>Action</th></tr></thead><tbody id="watchRows"></tbody></table></div>
 </div>
-<div class="card">
+<div class="card" id="chartPanel">
+<div class="rowhead"><h2 id="chartSymbol">Market Details</h2><span class="pill">ANGEL ONE QUOTE</span></div><div class="muted" id="chartSubtitle">Select an instrument from Market Watch to view quote details.</div><div class="chart-metrics"><div><small>OPEN</small><b id="chartOpen">—</b></div><div><small>HIGH</small><b id="chartHigh">—</b></div><div><small>LOW</small><b id="chartLow">—</b></div><div><small>PREVIOUS CLOSE</small><b id="chartClose">—</b></div></div><div class="muted" style="font-size:11px">Day range</div><div class="range-track"><div class="range-fill" id="dayRangeFill"></div></div><div class="rowhead"><small class="muted" id="dayLowLabel">Low —</small><small class="muted" id="dayHighLabel">High —</small></div><div class="chart-empty" style="margin-top:14px"><b style="color:#d8eaff">Candlestick chart</b>Historical candle data is not exposed by the current quote API yet.<br>Live LTP and day OHLC above are Angel One quotes when connected.</div></div>
+<div class="card" id="orderPanel">
 <h2>Place Virtual Order</h2>
 <div class="field"><label>Instrument</label><select id="instrument"></select></div>
 <div class="field"><label>Product</label><select id="product"><option value="DELIVERY">Delivery</option><option value="INTRADAY">Intraday</option><option value="OPTIONS">Options (demo)</option></select></div>
@@ -41,14 +77,14 @@
 <div id="orderMsg" class="footnote" aria-live="polite">Select an instrument to prepare a virtual order.</div>
 </div>
 </div>
-<div class="card" style="margin-top:14px">
+<div class="card" id="optionChain" style="margin-top:14px">
 <div class="rowhead"><h2>Options Chain Simulator</h2><span class="pill">ILLUSTRATIVE PREMIUMS</span></div>
 <div class="toolbar"><select id="optionUnderlying"><option value="NIFTY 50">NIFTY 50</option><option value="BANKNIFTY">BANKNIFTY</option><option value="SENSEX">SENSEX</option></select><select id="expiry"><option>Nearest expiry (demo)</option><option>Next expiry (demo)</option></select></div>
 <div class="tablewrap"><table><thead><tr><th>Call LTP</th><th>Call OI</th><th>Strike</th><th>Put OI</th><th>Put LTP</th><th>Trade</th></tr></thead><tbody id="chainRows"></tbody></table></div>
 <p class="footnote">Option chain premiums and OI are generated for practice only. They do not represent exchange quotes or executable market prices.</p>
 </div>
-<div class="card" style="margin-top:14px">
-<div class="tabs"><button class="tab active" data-tab="positions">Positions</button><button class="tab" data-tab="orders">Order Book</button><button class="tab" data-tab="history">Trade History</button></div>
+<div class="card" id="accountBook" style="margin-top:14px">
+<div class="tabs"><button class="tab active" data-tab="positions">Positions</button><button class="tab" data-tab="orders">Order Book</button><button class="tab" data-tab="history">Trade History</button><button class="tab" data-tab="funds">Funds</button></div>
 <div id="tabContent"></div>
 </div>
 <div class="rowhead" style="margin-top:16px"><span class="footnote">Virtual account · Data saved locally on this device</span><button class="btn danger" id="reset">Reset paper account</button></div>
@@ -62,7 +98,7 @@ const initial=[
 ];
 const key="blackswanPaperTradingV1";let state;
 const QUOTE_URL="https://blackswan-market-api.blackswantutorials.workers.dev/api/market/quotes";
-let feedBusy=false,lastQuoteAt=null;
+let feedBusy=false,lastQuoteAt=null,quoteBySymbol=new Map();
 const fresh=()=>({cash:1000000,positions:{},orders:[],history:[],realized:0,optionPrices:{}});
 try{state=JSON.parse(localStorage.getItem(key))||fresh()}catch(e){state=fresh()}state.optionPrices=state.optionPrices||{};
 const $=id=>document.getElementById(id), money=n=>"₹"+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}), fmt=n=>Number(n).toLocaleString("en-IN",{maximumFractionDigits:2});
@@ -73,12 +109,14 @@ function render(){
  const pos=Object.values(state.positions),unreal=pos.reduce((a,p)=>a+(price(p.symbol)-p.avg)*p.qty*(p.side==="SHORT"?-1:1),0),portfolio=state.cash+pos.reduce((a,p)=>a+price(p.symbol)*p.qty,0);
  $("balance").textContent=money(state.cash);$("portfolio").textContent=money(portfolio);$("unreal").textContent=money(unreal);$("realized").textContent=money(state.realized);
  $("unreal").className=unreal>=0?"green":"red";$("realized").className=state.realized>=0?"green":"red";
- renderWatch();renderInstrument();renderChain();renderTab(document.querySelector(".tab.active")?.dataset.tab||"positions");updateEstimate();
+ renderWatch();renderInstrument();renderChain();renderTab(document.querySelector(".tab.active")?.dataset.tab||"positions");renderChart();renderIndexStrip();updateEstimate();
 }
+function renderIndexStrip(){const ids=[["NIFTY 50","idxNifty","idxNiftyCh"],["BANKNIFTY","idxBank","idxBankCh"],["SENSEX","idxSensex","idxSensexCh"],["BANKEX","idxBankex","idxBankexCh"],["INDIA VIX","idxVix","idxVixCh"]];ids.forEach(([s,p,ch])=>{const x=initial.find(v=>v.s===s);if(!x)return;$(p).textContent=fmt(x.p);$(ch).textContent=(x.c>=0?"+":"")+x.c.toFixed(2)+"%";$(ch).className=x.c>=0?"green":"red"})}
+function renderChart(){const s=$("instrument").value||"NIFTY 50",x=initial.find(v=>v.s===s),q=quoteBySymbol.get(s.toUpperCase());$("chartSymbol").textContent=s+" · "+money(price(s));$("chartSubtitle").textContent=(x?.t==="index"?"INDEX":"EQUITY")+" · "+(q?"Angel One quote received":"Quote details unavailable");$("chartOpen").textContent=q&&q.open?fmt(q.open):"—";$("chartHigh").textContent=q&&q.high?fmt(q.high):"—";$("chartLow").textContent=q&&q.low?fmt(q.low):"—";$("chartClose").textContent=q&&q.close?fmt(q.close):"—";const lo=Number(q?.low)||0,hi=Number(q?.high)||0,ltp=price(s),pct=hi>lo?Math.max(0,Math.min(100,(ltp-lo)/(hi-lo)*100)):50;$("dayRangeFill").style.width=pct+"%";$("dayLowLabel").textContent="Low "+(lo?fmt(lo):"—");$("dayHighLabel").textContent="High "+(hi?fmt(hi):"—")}
 function renderWatch(){
  const q=$("search").value.toLowerCase(),filter=$("watchSelect").value;
  $("watchRows").innerHTML=initial.filter(x=>(filter==="all"||x.t===filter)&&x.s.toLowerCase().includes(q)).map(x=>'<tr><td><span class="symbol">'+x.s+'</span><span class="sub">'+(x.t==="index"?"INDEX":"EQUITY")+'</span></td><td>'+fmt(x.p)+'</td><td class="'+(x.c>=0?"green":"red")+'">'+(x.c>0?"+":"")+x.c.toFixed(2)+'%</td><td><button class="btn soft" data-pick="'+x.s+'">Trade</button></td></tr>').join("")||'<tr><td colspan="4" class="empty">No matching instruments</td></tr>';
- document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{$("instrument").value=b.dataset.pick;updateEstimate();$("orderMsg").textContent=b.dataset.pick+" selected for paper trading."});
+ document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{$("instrument").value=b.dataset.pick;updateEstimate();renderChart();$("orderMsg").textContent=b.dataset.pick+" selected for paper trading."});
 }
 
 async function refreshMarketQuotes(){
@@ -88,7 +126,7 @@ async function refreshMarketQuotes(){
   const res=await fetch(QUOTE_URL+"?symbols="+encodeURIComponent(symbols),{method:"GET",cache:"no-store",headers:{"Accept":"application/json"}});
   const data=await res.json();
   if(!res.ok||data.success!==true)throw new Error(data.message||"Angel One quote feed unavailable");
-  const bySymbol=new Map((data.quotes||[]).map(q=>[String(q.symbol||"").toUpperCase(),q]));
+  const bySymbol=new Map((data.quotes||[]).map(q=>[String(q.symbol||"").toUpperCase(),q]));quoteBySymbol=bySymbol;
   let updated=0;
   for(const item of initial){
    const q=bySymbol.get(item.s.toUpperCase());
@@ -100,6 +138,7 @@ async function refreshMarketQuotes(){
    }
   }
   if(!updated)throw new Error("No matching quotes returned by Angel One");
+  renderIndexStrip();renderChart();
   lastQuoteAt=new Date(data.timestamp||Date.now());
   $("feedStatus").textContent="ANGEL ONE · CONNECTED";
   $("feedStatus").style.color="#39d98a";
@@ -154,12 +193,13 @@ function renderTab(tab){
  box.querySelectorAll("[data-exec]").forEach(b=>b.onclick=()=>{const o=state.orders.find(x=>x.id==b.dataset.exec);if(o&&o.status==="PENDING"){const ok=fill(o.side,o.symbol,o.qty,o.price,o.product);if(ok){o.status="EXECUTED";save();renderTab("orders")}}});
  box.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>{const o=state.orders.find(x=>x.id==b.dataset.cancel);if(o)o.status="CANCELLED";save();renderTab("orders")});
  }
+ if(tab==="funds"){const exposure=Object.values(state.positions).reduce((a,p)=>a+p.qty*p.avg,0);box.innerHTML='<div class="grid"><div class="card stat"><small>Available cash</small><strong>'+money(state.cash)+'</strong></div><div class="card stat"><small>Open position cost</small><strong>'+money(exposure)+'</strong></div><div class="card stat"><small>Realized P&amp;L</small><strong>'+money(state.realized)+'</strong></div><div class="card stat"><small>Virtual starting balance</small><strong>₹10,00,000</strong></div></div><p class="footnote">Virtual funds only. No deposits, withdrawals or real-money movement are available.</p>'}
  if(tab==="history"){box.innerHTML=state.history.length?'<div class="tablewrap"><table><thead><tr><th>Time / Symbol</th><th>Side</th><th>Qty</th><th>Price</th><th>Value</th></tr></thead><tbody>'+state.history.map(h=>'<tr><td>'+h.symbol+'<span class="sub">'+h.time+'</span></td><td class="'+(h.side==="BUY"?"green":"red")+'">'+h.side+'</td><td>'+h.qty+'</td><td>'+fmt(h.price)+'</td><td>'+money(h.value)+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">Your completed virtual trades will appear here.</div>'}
 }
 $("buyBtn").onclick=()=>trade("BUY",$("instrument").value,$("qty").value,$("orderType").value==="LIMIT"?$("limitPrice").value:price($("instrument").value),$("product").value,$("orderType").value);
 $("sellBtn").onclick=()=>trade("SELL",$("instrument").value,$("qty").value,$("orderType").value==="LIMIT"?$("limitPrice").value:price($("instrument").value),$("product").value,$("orderType").value);
 $("orderType").onchange=()=>{$("limitField").hidden=$("orderType").value!=="LIMIT"};
-["instrument","qty"].forEach(id=>$(id).addEventListener("change",updateEstimate));$("qty").addEventListener("input",updateEstimate);
+["instrument","qty"].forEach(id=>$(id).addEventListener("change",()=>{updateEstimate();renderChart()}));$("qty").addEventListener("input",updateEstimate);
 $("search").oninput=renderWatch;$("watchSelect").onchange=renderWatch;$("optionUnderlying").onchange=renderChain;
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>renderTab(b.dataset.tab));
 $("reset").onclick=()=>{if(confirm("Reset your virtual account to ₹10,00,000? All local paper trades will be deleted.")){state=fresh();save();render();$("orderMsg").textContent="Paper account reset."}};
