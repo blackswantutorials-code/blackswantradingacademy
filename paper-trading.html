@@ -15,8 +15,8 @@
 <body>
 <header class="top"><div class="brand">BLACK<span>SWAN</span> <small style="color:#91a99a;font-weight:600">PAPER TERMINAL</small></div><a href="/">← Back to website</a></header>
 <main class="wrap">
-<div class="heading"><div><div class="eyebrow">TRADING PRACTICE ENVIRONMENT</div><h1>Paper Trading Terminal</h1><div class="muted">Practice your strategy. No real money. No broker orders.</div></div><div class="demo">DEMO PRICES · SIMULATED</div></div>
-<div class="notice">This is a virtual trading simulator. Prices and option premiums below are illustrative demo values, not live Angel One quotes. All trades are stored only in this browser on this device.</div>
+<div class="heading"><div><div class="eyebrow">TRADING PRACTICE ENVIRONMENT</div><h1>Paper Trading Terminal</h1><div class="muted">Practice your strategy. No real money. No broker orders.</div></div><div class="demo" id="feedBanner">ANGEL ONE · CONNECTING</div></div>
+<div class="notice">Market Watch fetches Angel One SmartAPI quotes and refreshes automatically. If the feed is unavailable, fallback prices are clearly marked as demo. Options premiums and OI remain illustrative only. This is a virtual simulator; no broker orders are sent. Trades are stored only in this browser on this device.</div>
 <section class="grid">
 <div class="card stat"><small>Virtual available balance</small><strong id="balance">₹10,00,000</strong></div>
 <div class="card stat"><small>Portfolio value</small><strong id="portfolio">₹10,00,000</strong></div>
@@ -25,9 +25,9 @@
 </section>
 <div class="layout">
 <div class="card">
-<div class="rowhead"><h2>Market Watch</h2><span class="pill">SIMULATED FEED</span></div>
+<div class="rowhead"><h2>Market Watch</h2><div style="display:grid;justify-items:end;gap:4px"><span class="pill" id="feedStatus">CONNECTING TO ANGEL ONE</span><span class="sub" id="feedUpdated">Waiting for first quote…</span></div></div>
 <div class="toolbar"><input id="search" placeholder="Search symbol..." aria-label="Search symbol"><select id="watchSelect"><option value="all">All instruments</option><option value="index">Indices</option><option value="stock">Stocks</option></select></div>
-<div class="tablewrap"><table><thead><tr><th>Instrument</th><th>Demo LTP</th><th>Change</th><th>Action</th></tr></thead><tbody id="watchRows"></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th>Instrument</th><th>LTP (₹)</th><th>Change</th><th>Action</th></tr></thead><tbody id="watchRows"></tbody></table></div>
 </div>
 <div class="card">
 <h2>Place Virtual Order</h2>
@@ -52,7 +52,7 @@
 <div id="tabContent"></div>
 </div>
 <div class="rowhead" style="margin-top:16px"><span class="footnote">Virtual account · Data saved locally on this device</span><button class="btn danger" id="reset">Reset paper account</button></div>
-<p class="footnote">Educational simulator only. No real orders are sent to Angel One or any exchange. This version does not provide live market data, broker connectivity, or cross-device account sync.</p>
+<p class="footnote">Educational simulator only. No real orders are sent to Angel One or any exchange. Market Watch quotes are read-only Angel One data when the feed is connected. Options-chain values remain simulated. No real orders are sent and paper trades do not sync across devices.</p>
 </main>
 <script>
 (()=>{
@@ -61,6 +61,8 @@ const initial=[
  {s:"RELIANCE",p:1460,c:0.35,t:"stock"},{s:"HDFCBANK",p:985,c:-0.18,t:"stock"},{s:"ICICIBANK",p:1380,c:0.22,t:"stock"},{s:"INFY",p:1640,c:0.16,t:"stock"},{s:"TCS",p:3240,c:-0.24,t:"stock"}
 ];
 const key="blackswanPaperTradingV1";let state;
+const QUOTE_URL="https://blackswan-market-api.blackswantutorials.workers.dev/api/market/quotes";
+let feedBusy=false,lastQuoteAt=null;
 const fresh=()=>({cash:1000000,positions:{},orders:[],history:[],realized:0,optionPrices:{}});
 try{state=JSON.parse(localStorage.getItem(key))||fresh()}catch(e){state=fresh()}state.optionPrices=state.optionPrices||{};
 const $=id=>document.getElementById(id), money=n=>"₹"+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}), fmt=n=>Number(n).toLocaleString("en-IN",{maximumFractionDigits:2});
@@ -77,6 +79,43 @@ function renderWatch(){
  const q=$("search").value.toLowerCase(),filter=$("watchSelect").value;
  $("watchRows").innerHTML=initial.filter(x=>(filter==="all"||x.t===filter)&&x.s.toLowerCase().includes(q)).map(x=>'<tr><td><span class="symbol">'+x.s+'</span><span class="sub">'+(x.t==="index"?"INDEX":"EQUITY")+'</span></td><td>'+fmt(x.p)+'</td><td class="'+(x.c>=0?"green":"red")+'">'+(x.c>0?"+":"")+x.c.toFixed(2)+'%</td><td><button class="btn soft" data-pick="'+x.s+'">Trade</button></td></tr>').join("")||'<tr><td colspan="4" class="empty">No matching instruments</td></tr>';
  document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{$("instrument").value=b.dataset.pick;updateEstimate();$("orderMsg").textContent=b.dataset.pick+" selected for paper trading."});
+}
+
+async function refreshMarketQuotes(){
+ if(feedBusy)return;feedBusy=true;
+ const symbols=initial.map(x=>x.s).join(",");
+ try{
+  const res=await fetch(QUOTE_URL+"?symbols="+encodeURIComponent(symbols),{method:"GET",cache:"no-store",headers:{"Accept":"application/json"}});
+  const data=await res.json();
+  if(!res.ok||data.success!==true)throw new Error(data.message||"Angel One quote feed unavailable");
+  const bySymbol=new Map((data.quotes||[]).map(q=>[String(q.symbol||"").toUpperCase(),q]));
+  let updated=0;
+  for(const item of initial){
+   const q=bySymbol.get(item.s.toUpperCase());
+   if(q&&Number.isFinite(Number(q.ltp))&&Number(q.ltp)>0){
+    item.p=Number(q.ltp);
+    if(q.changePercent!==null&&q.changePercent!==undefined&&Number.isFinite(Number(q.changePercent)))item.c=Number(q.changePercent);
+    else if(Number(q.close)>0)item.c=((Number(q.ltp)-Number(q.close))/Number(q.close))*100;
+    updated++;
+   }
+  }
+  if(!updated)throw new Error("No matching quotes returned by Angel One");
+  lastQuoteAt=new Date(data.timestamp||Date.now());
+  $("feedStatus").textContent="ANGEL ONE · CONNECTED";
+  $("feedStatus").style.color="#39d98a";
+  $("feedBanner").textContent="ANGEL ONE QUOTES · AUTO REFRESH";
+  $("feedBanner").style.borderColor="#267c50";
+  $("feedBanner").style.background="#10291a";
+  $("feedBanner").style.color="#bce9ca";
+  $("feedUpdated").textContent="Updated "+lastQuoteAt.toLocaleTimeString("en-IN");
+  render();
+ }catch(error){
+  $("feedStatus").textContent="FEED ERROR · DEMO FALLBACK";
+  $("feedStatus").style.color="#ffe29a";
+  $("feedBanner").textContent="DEMO PRICES · FEED UNAVAILABLE";
+  $("feedUpdated").textContent=String(error.message||"Quote request failed").slice(0,90);
+ }
+ finally{feedBusy=false}
 }
 function renderInstrument(){const cur=$("instrument").value,syms=allSymbols();$("instrument").innerHTML=syms.map(s=>'<option>'+s+'</option>').join("");if(syms.includes(cur))$("instrument").value=cur}
 function updateEstimate(){const s=$("instrument").value||"NIFTY 50",q=Math.max(0,Number($("qty").value)||0),p=price(s);$("estimate").textContent=money(q*p)}
@@ -125,6 +164,8 @@ $("search").oninput=renderWatch;$("watchSelect").onchange=renderWatch;$("optionU
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>renderTab(b.dataset.tab));
 $("reset").onclick=()=>{if(confirm("Reset your virtual account to ₹10,00,000? All local paper trades will be deleted.")){state=fresh();save();render();$("orderMsg").textContent="Paper account reset."}};
 render();
+refreshMarketQuotes();
+setInterval(refreshMarketQuotes,5000);
 })();
 </script>
 </body></html>
