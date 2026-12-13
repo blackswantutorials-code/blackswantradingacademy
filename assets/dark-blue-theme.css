@@ -1,0 +1,70 @@
+/* BLACKSWAN dark blue / white / black visual system */
+:root{
+  color-scheme:dark;
+  --bg:#050A14;
+  --panel:#0B1424;
+  --panel2:#101D33;
+  --green:#60A5FA;
+  --green2:#2563EB;
+  --gold:#93C5FD;
+  --text:#F4F7FC;
+  --muted:#AAB7CA;
+  --line:rgba(96,165,250,.22);
+  --white:#FFFFFF;
+  --red:#FF7373;
+  --blue:#60A5FA;
+  --accent:#60A5FA;
+}
+html{background:#050A14!important;scroll-behavior:smooth}
+body{background:#050A14!important;color:#F4F7FC!important}
+a{transition:color .18s ease}
+a:hover{color:#93C5FD}
+::selection{background:#2563EB;color:#fff}
+:focus-visible{outline:2px solid #60A5FA!important;outline-offset:3px}
+button,.btn,.navcta,[role="button"]{transition:background-color .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}
+.card,.panel,.contactbox,.calendar-panel,.testimonial,.feature,.mentor,.auth-card,.login-card,.dashboard-card,.stat-card,.news-card,.event-card,.calendar-card{
+  border-color:rgba(96,165,250,.22)!important;
+}
+.nav,.navbar,header.site-header{
+  background:rgba(5,10,20,.94)!important;
+  border-color:rgba(96,165,250,.2)!important;
+  backdrop-filter:blur(16px);
+}
+.nav a:hover,.links a:hover,.active{color:#93C5FD}
+.btn,.navcta,.primary-btn,.submit-btn,.action-primary{
+  background:#2563EB!important;color:#fff!important;border-color:#2563EB!important;
+}
+.btn:hover,.navcta:hover,.primary-btn:hover,.submit-btn:hover,.action-primary:hover{
+  background:#1D4ED8!important;border-color:#60A5FA!important;color:#fff!important;
+}
+.btn.secondary,.secondary-btn,.outline-btn{
+  background:transparent!important;color:#EAF2FF!important;border-color:rgba(147,197,253,.42)!important;
+}
+.eyebrow,.section-label,.mentor-role,.num,.tick,.rating,.highlight,.accent{color:#93C5FD!important}
+.hero{
+  background:radial-gradient(ellipse at 80% 25%,rgba(37,99,235,.22),transparent 42%),linear-gradient(135deg,#050A14 35%,#0B1830)!important;
+}
+.hero:after{color:rgba(96,165,250,.045)!important}
+.cta{background:linear-gradient(110deg,#1D4ED8,#0B2C65)!important;color:#fff!important}
+.cta p{color:#DCEBFF!important}
+.cta .btn{background:#050A14!important;color:#fff!important}
+.budget-banner{background:linear-gradient(100deg,#1D4ED8,#0B2C65)!important;color:#fff!important}
+.mentor,.calendar-panel,.contactbox,.card,.testimonial,.feature{
+  background:linear-gradient(145deg,#101D33,#0B1424)!important;
+}
+.market-section{background:rgba(5,10,20,.98)!important;border-color:rgba(96,165,250,.28)!important}
+.bsw-dock-link,.bsw-video-launch,.bsw-chat-opposite,.bsw-video-panel{
+  background:#0B1424!important;color:#F4F7FC!important;border-color:rgba(96,165,250,.55)!important;
+}
+.bsw-dock-link .bsw-dock-icon,.bsw-video-launch .bsw-play,.bsw-chat-opposite .bsw-dock-icon{
+  background:#2563EB!important;color:#fff!important;
+}
+input,select,textarea{
+  background:#081222!important;color:#F4F7FC!important;border-color:rgba(147,197,253,.3)!important;
+}
+table th{background:#101D33!important;color:#EAF2FF!important}
+table td{border-color:rgba(147,197,253,.12)!important}
+footer{border-color:rgba(96,165,250,.2)!important;color:#AAB7CA!important}
+@media(max-width:700px){
+  .bsw-video-panel{background:#050A14!important}
+}
