@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { ActivityIndicator, BackHandler, Image, Platform, Pressable, StatusBar, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
@@ -13,6 +13,7 @@ const TABS = [
 ];
 
 export default function App() {
+  const webViewRef = useRef<WebView>(null);
   const [active, setActive] = useState(0);
   const [canGoBack, setCanGoBack] = useState(false);
   const [webKey, setWebKey] = useState(0);
@@ -20,7 +21,7 @@ export default function App() {
   React.useEffect(() => {
     if (Platform.OS !== "android") return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (canGoBack) { setWebKey((v) => v + 1); return true; }
+      if (canGoBack) { webViewRef.current?.goBack(); return true; }
       if (active !== 0) { setActive(0); return true; }
       return false;
     });
@@ -41,6 +42,7 @@ export default function App() {
       </View>
       <View style={styles.web}>
         <WebView
+          ref={webViewRef}
           key={selected.url + webKey}
           source={{ uri: selected.url }}
           onNavigationStateChange={(state) => setCanGoBack(state.canGoBack)}
