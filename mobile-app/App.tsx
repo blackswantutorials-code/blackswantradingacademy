@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ActivityIndicator, BackHandler, Platform, Pressable, StatusBar, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, BackHandler, Image, Platform, Pressable, StatusBar, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 
@@ -32,7 +32,7 @@ export default function App() {
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
       <StatusBar barStyle="light-content" backgroundColor="#080A0F" />
       <View style={styles.header}>
-        <View style={styles.brandMark}><Text style={styles.brandMarkText}>B</Text></View>
+        <Image source={{ uri: "https://blackswantutorials.in/assets/blackswan-logo.webp" }} style={styles.brandLogo} resizeMode="contain" />
         <View style={{ flex: 1 }}>
           <Text style={styles.brand}>BLACKSWAN</Text>
           <Text style={styles.subtitle}>TRADING ACADEMY</Text>
@@ -74,8 +74,7 @@ export default function App() {
 const styles = StyleSheet.create({
   safe:{flex:1,backgroundColor:"#080A0F"},
   header:{height:62,flexDirection:"row",alignItems:"center",paddingHorizontal:16,borderBottomWidth:1,borderBottomColor:"#272319",gap:11},
-  brandMark:{width:38,height:38,borderRadius:11,backgroundColor:"#D6B15E",alignItems:"center",justifyContent:"center"},
-  brandMarkText:{fontSize:23,fontWeight:"900",color:"#080A0F"},
+  brandLogo:{width:44,height:44,borderRadius:9,backgroundColor:"#FFFFFF"},
   brand:{color:"#F6F1E5",fontWeight:"900",fontSize:15,letterSpacing:2},
   subtitle:{color:"#B79A5A",fontSize:9,letterSpacing:2,fontWeight:"700",marginTop:2},
   live:{flexDirection:"row",alignItems:"center",gap:6,borderWidth:1,borderColor:"#31533C",paddingHorizontal:9,paddingVertical:6,borderRadius:20},
