@@ -46,7 +46,9 @@ body{background:#07111f;color:#edf5ff}
 </head>
 <body>
 <header class="top"><div class="brand">BLACK<span>SWAN</span> <small style="color:#91a99a;font-weight:600">PAPER TERMINAL</small></div><a href="/">← Back to website</a></header>
-<main class="wrap">\n<nav class="terminal-nav"><a href="#market-strip">Overview</a><a href="#marketWatch">Market Watch</a><a href="#chartPanel">Chart &amp; Details</a><a href="#orderPanel">Place Order</a><a href="#optionChain">Option Chain</a><a href="#accountBook">Positions / Orders</a></nav>\n<section class="market-strip" id="market-strip"><div class="market-tile"><small>NIFTY 50</small><strong id="idxNifty">—</strong><span id="idxNiftyCh" class="muted">Waiting for quote</span></div><div class="market-tile"><small>BANKNIFTY</small><strong id="idxBank">—</strong><span id="idxBankCh" class="muted">Waiting for quote</span></div><div class="market-tile"><small>SENSEX</small><strong id="idxSensex">—</strong><span id="idxSensexCh" class="muted">Waiting for quote</span></div><div class="market-tile"><small>BANKEX</small><strong id="idxBankex">—</strong><span id="idxBankexCh" class="muted">Waiting for quote</span></div><div class="market-tile"><small>INDIA VIX</small><strong id="idxVix">—</strong><span id="idxVixCh" class="muted">Waiting for quote</span></div></section>
+<main class="wrap">
+<nav class="terminal-nav"><a href="#market-strip">Overview</a><a href="#marketWatch">Market Watch</a><a href="#chartPanel">Chart &amp; Details</a><a href="#orderPanel">Place Order</a><a href="#optionChain">Option Chain</a><a href="#accountBook">Positions / Orders</a></nav>
+<section class="market-strip" id="market-strip"><div class="market-tile"><small>NIFTY 50</small><strong id="idxNifty">—</strong><span id="idxNiftyCh" class="muted">Waiting for quote</span></div><div class="market-tile"><small>BANKNIFTY</small><strong id="idxBank">—</strong><span id="idxBankCh" class="muted">Waiting for quote</span></div><div class="market-tile"><small>SENSEX</small><strong id="idxSensex">—</strong><span id="idxSensexCh" class="muted">Waiting for quote</span></div><div class="market-tile"><small>BANKEX</small><strong id="idxBankex">—</strong><span id="idxBankexCh" class="muted">Waiting for quote</span></div><div class="market-tile"><small>INDIA VIX</small><strong id="idxVix">—</strong><span id="idxVixCh" class="muted">Waiting for quote</span></div></section>
 <div class="heading"><div><div class="eyebrow">TRADING PRACTICE ENVIRONMENT</div><h1>Paper Trading Terminal</h1><div class="muted">Practice your strategy. No real money. No broker orders.</div></div><div class="demo" id="feedBanner">ANGEL ONE · CONNECTING</div></div>
 <div class="notice">Market Watch fetches Angel One SmartAPI quotes and refreshes automatically. If the feed is unavailable, fallback prices are clearly marked as demo. Options premiums and OI remain illustrative only. This is a virtual simulator; no broker orders are sent. Trades are stored only in this browser on this device.</div>
 <section class="grid">
@@ -56,12 +58,14 @@ body{background:#07111f;color:#edf5ff}
 <div class="card stat"><small>Realized P&amp;L</small><strong id="realized">₹0.00</strong></div>
 </section>
 <div class="layout">
-<div class="card">
+<div class="card" id="marketWatch">
 <div class="rowhead"><h2>Market Watch</h2><div style="display:grid;justify-items:end;gap:4px"><span class="pill" id="feedStatus">CONNECTING TO ANGEL ONE</span><span class="sub" id="feedUpdated">Waiting for first quote…</span></div></div>
 <div class="toolbar"><input id="search" placeholder="Search symbol..." aria-label="Search symbol"><select id="watchSelect"><option value="all">All instruments</option><option value="index">Indices</option><option value="stock">Stocks</option></select></div>
 <div class="tablewrap"><table><thead><tr><th>Instrument</th><th>LTP (₹)</th><th>Change</th><th>Action</th></tr></thead><tbody id="watchRows"></tbody></table></div>
 </div>
-<div class="card">
+<div class="card" id="chartPanel">
+<div class="rowhead"><h2 id="chartSymbol">Market Details</h2><span class="pill">ANGEL ONE QUOTE</span></div><div class="muted" id="chartSubtitle">Select an instrument from Market Watch to view quote details.</div><div class="chart-metrics"><div><small>OPEN</small><b id="chartOpen">—</b></div><div><small>HIGH</small><b id="chartHigh">—</b></div><div><small>LOW</small><b id="chartLow">—</b></div><div><small>PREVIOUS CLOSE</small><b id="chartClose">—</b></div></div><div class="muted" style="font-size:11px">Day range</div><div class="range-track"><div class="range-fill" id="dayRangeFill"></div></div><div class="rowhead"><small class="muted" id="dayLowLabel">Low —</small><small class="muted" id="dayHighLabel">High —</small></div><div class="chart-empty" style="margin-top:14px"><b style="color:#d8eaff">Candlestick chart</b>Historical candle data is not exposed by the current quote API yet.<br>Live LTP and day OHLC above are Angel One quotes when connected.</div></div>
+<div class="card" id="orderPanel">
 <h2>Place Virtual Order</h2>
 <div class="field"><label>Instrument</label><select id="instrument"></select></div>
 <div class="field"><label>Product</label><select id="product"><option value="DELIVERY">Delivery</option><option value="INTRADAY">Intraday</option><option value="OPTIONS">Options (demo)</option></select></div>
@@ -73,14 +77,14 @@ body{background:#07111f;color:#edf5ff}
 <div id="orderMsg" class="footnote" aria-live="polite">Select an instrument to prepare a virtual order.</div>
 </div>
 </div>
-<div class="card" style="margin-top:14px">
+<div class="card" id="optionChain" style="margin-top:14px">
 <div class="rowhead"><h2>Options Chain Simulator</h2><span class="pill">ILLUSTRATIVE PREMIUMS</span></div>
 <div class="toolbar"><select id="optionUnderlying"><option value="NIFTY 50">NIFTY 50</option><option value="BANKNIFTY">BANKNIFTY</option><option value="SENSEX">SENSEX</option></select><select id="expiry"><option>Nearest expiry (demo)</option><option>Next expiry (demo)</option></select></div>
 <div class="tablewrap"><table><thead><tr><th>Call LTP</th><th>Call OI</th><th>Strike</th><th>Put OI</th><th>Put LTP</th><th>Trade</th></tr></thead><tbody id="chainRows"></tbody></table></div>
 <p class="footnote">Option chain premiums and OI are generated for practice only. They do not represent exchange quotes or executable market prices.</p>
 </div>
-<div class="card" style="margin-top:14px">
-<div class="tabs"><button class="tab active" data-tab="positions">Positions</button><button class="tab" data-tab="orders">Order Book</button><button class="tab" data-tab="history">Trade History</button><button class="tab" data-tab="funds">Funds</button></div>
+<div class="card" id="accountBook" style="margin-top:14px">
+<div class="tabs"><button class="tab active" data-tab="positions">Positions</button><button class="tab" data-tab="orders">Order Book</button><button class="tab" data-tab="history">Trade History</button><button class="tab" data-tab="funds">Funds</button><button class="tab" data-tab="funds">Funds</button></div>
 <div id="tabContent"></div>
 </div>
 <div class="rowhead" style="margin-top:16px"><span class="footnote">Virtual account · Data saved locally on this device</span><button class="btn danger" id="reset">Reset paper account</button></div>
@@ -107,7 +111,9 @@ function render(){
  $("unreal").className=unreal>=0?"green":"red";$("realized").className=state.realized>=0?"green":"red";
  renderWatch();renderInstrument();renderChain();renderTab(document.querySelector(".tab.active")?.dataset.tab||"positions");renderChart();renderIndexStrip();updateEstimate();
 }
-function renderIndexStrip(){const ids=[["NIFTY 50","idxNifty","idxNiftyCh"],["BANKNIFTY","idxBank","idxBankCh"],["SENSEX","idxSensex","idxSensexCh"],["BANKEX","idxBankex","idxBankexCh"],["INDIA VIX","idxVix","idxVixCh"]];ids.forEach(([s,p,ch])=>{const x=initial.find(v=>v.s===s);if(!x)return;$(p).textContent=fmt(x.p);$(ch).textContent=(x.c>=0?"+":"")+x.c.toFixed(2)+"%";$(ch).className=x.c>=0?"green":"red"})}\nfunction renderChart(){const s=$("instrument").value||"NIFTY 50",x=initial.find(v=>v.s===s),q=quoteBySymbol.get(s.toUpperCase());$("chartSymbol").textContent=s+" · "+money(price(s));$("chartSubtitle").textContent=(x?.t==="index"?"INDEX":"EQUITY")+" · "+(q?"Angel One quote received":"Quote details unavailable");$("chartOpen").textContent=q&&q.open?fmt(q.open):"—";$("chartHigh").textContent=q&&q.high?fmt(q.high):"—";$("chartLow").textContent=q&&q.low?fmt(q.low):"—";$("chartClose").textContent=q&&q.close?fmt(q.close):"—";const lo=Number(q?.low)||0,hi=Number(q?.high)||0,ltp=price(s),pct=hi>lo?Math.max(0,Math.min(100,(ltp-lo)/(hi-lo)*100)):50;$("dayRangeFill").style.width=pct+"%";$("dayLowLabel").textContent="Low "+(lo?fmt(lo):"—");$("dayHighLabel").textContent="High "+(hi?fmt(hi):"—")}\nfunction renderWatch(){
+function renderIndexStrip(){const ids=[["NIFTY 50","idxNifty","idxNiftyCh"],["BANKNIFTY","idxBank","idxBankCh"],["SENSEX","idxSensex","idxSensexCh"],["BANKEX","idxBankex","idxBankexCh"],["INDIA VIX","idxVix","idxVixCh"]];ids.forEach(([s,p,ch])=>{const x=initial.find(v=>v.s===s);if(!x)return;$(p).textContent=fmt(x.p);$(ch).textContent=(x.c>=0?"+":"")+x.c.toFixed(2)+"%";$(ch).className=x.c>=0?"green":"red"})}
+function renderChart(){const s=$("instrument").value||"NIFTY 50",x=initial.find(v=>v.s===s),q=quoteBySymbol.get(s.toUpperCase());$("chartSymbol").textContent=s+" · "+money(price(s));$("chartSubtitle").textContent=(x?.t==="index"?"INDEX":"EQUITY")+" · "+(q?"Angel One quote received":"Quote details unavailable");$("chartOpen").textContent=q&&q.open?fmt(q.open):"—";$("chartHigh").textContent=q&&q.high?fmt(q.high):"—";$("chartLow").textContent=q&&q.low?fmt(q.low):"—";$("chartClose").textContent=q&&q.close?fmt(q.close):"—";const lo=Number(q?.low)||0,hi=Number(q?.high)||0,ltp=price(s),pct=hi>lo?Math.max(0,Math.min(100,(ltp-lo)/(hi-lo)*100)):50;$("dayRangeFill").style.width=pct+"%";$("dayLowLabel").textContent="Low "+(lo?fmt(lo):"—");$("dayHighLabel").textContent="High "+(hi?fmt(hi):"—")}
+function renderWatch(){
  const q=$("search").value.toLowerCase(),filter=$("watchSelect").value;
  $("watchRows").innerHTML=initial.filter(x=>(filter==="all"||x.t===filter)&&x.s.toLowerCase().includes(q)).map(x=>'<tr><td><span class="symbol">'+x.s+'</span><span class="sub">'+(x.t==="index"?"INDEX":"EQUITY")+'</span></td><td>'+fmt(x.p)+'</td><td class="'+(x.c>=0?"green":"red")+'">'+(x.c>0?"+":"")+x.c.toFixed(2)+'%</td><td><button class="btn soft" data-pick="'+x.s+'">Trade</button></td></tr>').join("")||'<tr><td colspan="4" class="empty">No matching instruments</td></tr>';
  document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{$("instrument").value=b.dataset.pick;updateEstimate();$("orderMsg").textContent=b.dataset.pick+" selected for paper trading."});
@@ -131,7 +137,8 @@ async function refreshMarketQuotes(){
     updated++;
    }
   }
-  if(!updated)throw new Error("No matching quotes returned by Angel One");\n  renderIndexStrip();renderChart();
+  if(!updated)throw new Error("No matching quotes returned by Angel One");
+  renderIndexStrip();renderChart();
   lastQuoteAt=new Date(data.timestamp||Date.now());
   $("feedStatus").textContent="ANGEL ONE · CONNECTED";
   $("feedStatus").style.color="#39d98a";
@@ -186,7 +193,8 @@ function renderTab(tab){
  box.querySelectorAll("[data-exec]").forEach(b=>b.onclick=()=>{const o=state.orders.find(x=>x.id==b.dataset.exec);if(o&&o.status==="PENDING"){const ok=fill(o.side,o.symbol,o.qty,o.price,o.product);if(ok){o.status="EXECUTED";save();renderTab("orders")}}});
  box.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>{const o=state.orders.find(x=>x.id==b.dataset.cancel);if(o)o.status="CANCELLED";save();renderTab("orders")});
  }
- if(tab==="funds"){const exposure=Object.values(state.positions).reduce((a,p)=>a+p.qty*p.avg,0);box.innerHTML='<div class="grid"><div class="card stat"><small>Available cash</small><strong>'+money(state.cash)+'</strong></div><div class="card stat"><small>Open position cost</small><strong>'+money(exposure)+'</strong></div><div class="card stat"><small>Realized P&amp;L</small><strong>'+money(state.realized)+'</strong></div><div class="card stat"><small>Virtual starting balance</small><strong>₹10,00,000</strong></div></div><p class="footnote">Virtual funds only. No deposits, withdrawals or real-money movement are available.</p>'}\n if(tab==="history"){box.innerHTML=state.history.length?'<div class="tablewrap"><table><thead><tr><th>Time / Symbol</th><th>Side</th><th>Qty</th><th>Price</th><th>Value</th></tr></thead><tbody>'+state.history.map(h=>'<tr><td>'+h.symbol+'<span class="sub">'+h.time+'</span></td><td class="'+(h.side==="BUY"?"green":"red")+'">'+h.side+'</td><td>'+h.qty+'</td><td>'+fmt(h.price)+'</td><td>'+money(h.value)+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">Your completed virtual trades will appear here.</div>'}
+ if(tab==="funds"){const exposure=Object.values(state.positions).reduce((a,p)=>a+p.qty*p.avg,0);box.innerHTML='<div class="grid"><div class="card stat"><small>Available cash</small><strong>'+money(state.cash)+'</strong></div><div class="card stat"><small>Open position cost</small><strong>'+money(exposure)+'</strong></div><div class="card stat"><small>Realized P&amp;L</small><strong>'+money(state.realized)+'</strong></div><div class="card stat"><small>Virtual starting balance</small><strong>₹10,00,000</strong></div></div><p class="footnote">Virtual funds only. No deposits, withdrawals or real-money movement are available.</p>'}
+ if(tab==="history"){box.innerHTML=state.history.length?'<div class="tablewrap"><table><thead><tr><th>Time / Symbol</th><th>Side</th><th>Qty</th><th>Price</th><th>Value</th></tr></thead><tbody>'+state.history.map(h=>'<tr><td>'+h.symbol+'<span class="sub">'+h.time+'</span></td><td class="'+(h.side==="BUY"?"green":"red")+'">'+h.side+'</td><td>'+h.qty+'</td><td>'+fmt(h.price)+'</td><td>'+money(h.value)+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">Your completed virtual trades will appear here.</div>'}
 }
 $("buyBtn").onclick=()=>trade("BUY",$("instrument").value,$("qty").value,$("orderType").value==="LIMIT"?$("limitPrice").value:price($("instrument").value),$("product").value,$("orderType").value);
 $("sellBtn").onclick=()=>trade("SELL",$("instrument").value,$("qty").value,$("orderType").value==="LIMIT"?$("limitPrice").value:price($("instrument").value),$("product").value,$("orderType").value);
