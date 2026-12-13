@@ -84,7 +84,7 @@ body{background:#07111f;color:#edf5ff}
 <p class="footnote">Option chain premiums and OI are generated for practice only. They do not represent exchange quotes or executable market prices.</p>
 </div>
 <div class="card" id="accountBook" style="margin-top:14px">
-<div class="tabs"><button class="tab active" data-tab="positions">Positions</button><button class="tab" data-tab="orders">Order Book</button><button class="tab" data-tab="history">Trade History</button><button class="tab" data-tab="funds">Funds</button><button class="tab" data-tab="funds">Funds</button></div>
+<div class="tabs"><button class="tab active" data-tab="positions">Positions</button><button class="tab" data-tab="orders">Order Book</button><button class="tab" data-tab="history">Trade History</button><button class="tab" data-tab="funds">Funds</button></div>
 <div id="tabContent"></div>
 </div>
 <div class="rowhead" style="margin-top:16px"><span class="footnote">Virtual account · Data saved locally on this device</span><button class="btn danger" id="reset">Reset paper account</button></div>
@@ -116,7 +116,7 @@ function renderChart(){const s=$("instrument").value||"NIFTY 50",x=initial.find(
 function renderWatch(){
  const q=$("search").value.toLowerCase(),filter=$("watchSelect").value;
  $("watchRows").innerHTML=initial.filter(x=>(filter==="all"||x.t===filter)&&x.s.toLowerCase().includes(q)).map(x=>'<tr><td><span class="symbol">'+x.s+'</span><span class="sub">'+(x.t==="index"?"INDEX":"EQUITY")+'</span></td><td>'+fmt(x.p)+'</td><td class="'+(x.c>=0?"green":"red")+'">'+(x.c>0?"+":"")+x.c.toFixed(2)+'%</td><td><button class="btn soft" data-pick="'+x.s+'">Trade</button></td></tr>').join("")||'<tr><td colspan="4" class="empty">No matching instruments</td></tr>';
- document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{$("instrument").value=b.dataset.pick;updateEstimate();$("orderMsg").textContent=b.dataset.pick+" selected for paper trading."});
+ document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{$("instrument").value=b.dataset.pick;updateEstimate();renderChart();$("orderMsg").textContent=b.dataset.pick+" selected for paper trading."});
 }
 
 async function refreshMarketQuotes(){
