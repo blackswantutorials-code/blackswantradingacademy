@@ -49,15 +49,15 @@ function cls(v){return v==='UP'?'up':v==='DOWN'?'down':'flat'}
 function signal(name,el,conf,detail){$(el).textContent=name||'—';$(el).className=cls(name);$(conf).textContent=detail||'—'}
 function accuracyRow(name,r){return '<tr><td>'+name+'</td><td>'+r.tested+'</td><td>'+r.correct+'</td><td><b>'+pct(r.accuracyPct)+'</b></td></tr>'}
 function bucketTable(title,stats){return '<div class="card"><h3>'+title+'</h3><div class="tablewrap"><table><thead><tr><th>VIX change</th><th>N</th><th>UP</th><th>DOWN</th><th>FLAT</th></tr></thead><tbody>'+stats.map(s=>'<tr><td>'+s.bucket+'</td><td>'+s.count+'</td><td class="up">'+s.upPct+'%</td><td class="down">'+s.downPct+'%</td><td class="flat">'+s.flatPct+'%</td></tr>').join('')+'</tbody></table></div></div>'}
-function renderTarget(prefix,obj){const s=obj.latestSignal;if(!s){signal(null,prefix+'Gap',prefix+'GapConf');signal(null,prefix+'Trend',prefix+'TrendConf');return}
-const detail='Historical bucket: '+s.sampleCount+' sessions · UP '+pct(s.historicalUpPct)+' / DOWN '+pct(s.historicalDownPct)+' / FLAT '+pct(s.historicalFlatPct);
-if(prefix==='nifty'){signal(s.prediction,'niftyGap','niftyGapConf',detail);signal(s.prediction,'niftyTrend','niftyTrendConf',detail)}
-else{signal(s.prediction,'sensexGap','sensexGapConf',detail);signal(s.prediction,'sensexTrend','sensexTrendConf',detail)}
+function renderTarget(prefix,gapObj,trendObj){const gap=gapObj.latestSignal,trend=trendObj.latestSignal;
+const gapId=prefix+'Gap',gapConf=prefix+'GapConf',trendId=prefix+'Trend',trendConf=prefix+'TrendConf';
+if(!gap)signal(null,gapId,gapConf);else signal(gap.prediction,gapId,gapConf,'VIX bucket sample: '+gap.sampleCount+' · UP '+pct(gap.historicalUpPct)+' / DOWN '+pct(gap.historicalDownPct)+' / FLAT '+pct(gap.historicalFlatPct));
+if(!trend)signal(null,trendId,trendConf);else signal(trend.prediction,trendId,trendConf,'VIX bucket sample: '+trend.sampleCount+' · UP '+pct(trend.historicalUpPct)+' / DOWN '+pct(trend.historicalDownPct)+' / FLAT '+pct(trend.historicalFlatPct));
 }
 async function run(){const b=$('run');b.disabled=true;$('status').textContent='Angel One कडून 5 वर्षांचा Daily Historical Data आणत आहोत…';
 try{const res=await fetch(API);const data=await res.json();if(!res.ok||!data.success)throw new Error(data.message||'Backtest failed');
 $('vixClose').textContent=Number(data.latestVix?.close||0).toFixed(2);$('vixDate').textContent=data.latestVix?.date||'—';const last=data.recentRows?.[0];$('vixChange').textContent=last?pct(last.vixChangePct):'—';$('observations').textContent=data.observations;$('baseline').textContent=pct(data.results.niftyGap.walkForward.accuracyPct);
-renderTarget('nifty',data.results.niftyGap);renderTarget('sensex',data.results.sensexGap);
+renderTarget('nifty',data.results.niftyGap,data.results.niftyTrend);renderTarget('sensex',data.results.sensexGap,data.results.sensexTrend);
 $('accuracyRows').innerHTML=accuracyRow('NIFTY gap',data.results.niftyGap.walkForward)+accuracyRow('NIFTY trend',data.results.niftyTrend.walkForward)+accuracyRow('SENSEX gap',data.results.sensexGap.walkForward)+accuracyRow('SENSEX trend',data.results.sensexTrend.walkForward);
 $('bucketTables').innerHTML=bucketTable('NIFTY – next-day gap',data.results.niftyGap.buckets)+bucketTable('SENSEX – next-day gap',data.results.sensexGap.buckets);
 $('recentRows').innerHTML=data.recentRows.map(r=>'<tr><td>'+r.date+'</td><td>'+pct(r.vixChangePct)+'</td><td>'+Number(r.vixClose).toFixed(2)+'</td><td class="'+cls(r.nifty.gap)+'">'+r.nifty.gap+' ('+pct(r.nifty.gapPct)+')</td><td class="'+cls(r.nifty.trend)+'">'+r.nifty.trend+'</td><td class="'+cls(r.sensex.gap)+'">'+r.sensex.gap+' ('+pct(r.sensex.gapPct)+')</td><td class="'+cls(r.sensex.trend)+'">'+r.sensex.trend+'</td></tr>').join('');
