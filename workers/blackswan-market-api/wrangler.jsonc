@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "blackswan-market-api",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-14",
+  "kv_namespaces": [
+    {
+      "binding": "ANGEL_CACHE",
+      "id": "414b8eb4c4044840ada771af771ce390"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "PAPER_DB",
+      "database_name": "blackswan-paper-trading",
+      "database_id": "88de5c3e-ffc5-4f22-aaec-5d5f0366e064"
+    }
+  ],
+  "triggers": {
+    "crons": ["*/5 * * * 1-5"]
+  },
+  "observability": {
+    "enabled": true
+  }
+}
