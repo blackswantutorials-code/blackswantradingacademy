@@ -506,7 +506,8 @@ async function runIndiaVixBacktest(request, env, headers) {
       buckets: "India VIX close-to-close daily percentage change.",
       validation: "Walk-forward majority-class baseline after 180 observations; descriptive buckets are not proof of predictive causation."
     },
-    latestVix: latestVix,\n    latestVixChangePct,
+    latestVix: latestVix,
+    latestVixChangePct,
     results: {
       niftyGap: targetSummary("nifty", "gap"),
       niftyTrend: targetSummary("nifty", "trend"),
