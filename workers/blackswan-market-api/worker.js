@@ -473,8 +473,13 @@ async function runIndiaVixBacktest(request, env, headers) {
     for (const row of rows) overall[row[target][label]]++;
     const total = rows.length;
     const majority = ["UP", "DOWN", "FLAT"].sort((a, b) => overall[b] - overall[a])[0];
-    const currentStats = latest ? stats.find(s => s.bucket === latest.bucket) : null;
-    const prediction = currentStats && currentStats.count >= 12 ? currentStats.mostCommon : majority;
+    const priorRows = rows.slice(0, -1);
+    const priorStats = buildTargetStats(priorRows, target, label);
+    const priorOverall = { UP: 0, DOWN: 0, FLAT: 0 };
+    for (const row of priorRows) priorOverall[row[target][label]]++;
+    const priorMajority = ["UP", "DOWN", "FLAT"].sort((a, b) => priorOverall[b] - priorOverall[a])[0];
+    const currentStats = latest ? priorStats.find(s => s.bucket === latest.bucket) : null;
+    const prediction = currentStats && currentStats.count >= 12 ? currentStats.mostCommon : priorMajority;
     return {
       overall: { count: total, UP: overall.UP, DOWN: overall.DOWN, FLAT: overall.FLAT },
       buckets: stats,
