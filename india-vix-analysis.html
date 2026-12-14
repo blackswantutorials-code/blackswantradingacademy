@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#071a33">
+<title>India VIX Next-Day Analysis | Blackswan Trading Academy</title>
+<style>
+:root{color-scheme:dark;--bg:#071321;--panel:#10243b;--line:#24415e;--muted:#9eb2c9;--text:#eef5ff;--blue:#60a5fa;--green:#34d399;--red:#fb7185;--amber:#fbbf24}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#06111f,#0b1d32 55%,#071321);color:var(--text);font:15px/1.55 Inter,system-ui,Segoe UI,sans-serif}
+header{padding:24px max(20px,calc((100% - 1180px)/2));border-bottom:1px solid var(--line);background:#08182bdc;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
+.brand{font-weight:800;letter-spacing:.08em;color:#dbeafe;font-size:13px}.brand span{color:var(--blue)}main{max-width:1180px;margin:auto;padding:28px 20px 64px}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.1;margin:10px 0}.sub{color:var(--muted);max-width:780px}.topline{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+button{background:linear-gradient(135deg,#2563eb,#1d4ed8);border:0;color:white;padding:12px 18px;border-radius:10px;font-weight:700;cursor:pointer}button:disabled{opacity:.55;cursor:wait}
+.pill{display:inline-flex;border:1px solid var(--line);border-radius:99px;padding:4px 10px;color:#bfdbfe;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:22px 0}.card{background:linear-gradient(160deg,#112943,#0d2035);border:1px solid var(--line);border-radius:15px;padding:17px;min-width:0}.metric{font-size:26px;font-weight:800;letter-spacing:-.03em}.muted{color:var(--muted);font-size:13px}.section{margin-top:26px}.section h2{font-size:20px;margin:0 0 12px}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:14px}.result{display:grid;grid-template-columns:1fr 1fr;gap:10px}.signal{border-radius:12px;padding:14px;background:#0a1b2e;border:1px solid var(--line)}.signal strong{display:block;font-size:21px;margin:3px 0}.up{color:var(--green)}.down{color:var(--red)}.flat{color:var(--amber)}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:10px 9px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:#bfdbfe;font-weight:700;background:#0a1b2e} .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
+.note{border-left:3px solid var(--amber);padding:12px 14px;background:#2b2415;border-radius:8px;color:#f8e7b2;font-size:13px;margin-top:20px}
+.status{color:var(--muted);font-size:13px;margin-top:10px;min-height:22px}.bar{height:7px;border-radius:10px;background:#233b54;overflow:hidden;margin-top:7px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#2563eb,#34d399)}
+footer{max-width:1180px;margin:auto;padding:0 20px 30px;color:var(--muted);font-size:12px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.twocol{grid-template-columns:1fr}}@media(max-width:480px){.grid{grid-template-columns:1fr 1fr}.metric{font-size:21px}.result{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="brand">BLACKSWAN <span>TRADING ACADEMY</span></div></header>
+<main>
+<div class="topline"><div><span class="pill">RESEARCH & BACKTESTING · DAILY</span><h1>India VIX Next-Day Analysis</h1><p class="sub">पाच वर्षांच्या India VIX Daily candles वरून पुढील trading session मधील NIFTY 50 आणि SENSEX gap व intraday trend चे ऐतिहासिक संबंध तपासा.</p></div><button id="run">Run 5-Year Backtest</button></div>
+<div id="status" class="status">Backtest सुरू करण्यासाठी बटण दाबा. पहिल्या रनमध्ये Historical Data आणण्यास थोडा वेळ लागू शकतो.</div>
+<div class="grid">
+<div class="card"><div class="muted">India VIX latest close</div><div class="metric" id="vixClose">—</div><div class="muted" id="vixDate">Daily candle</div></div>
+<div class="card"><div class="muted">VIX daily change</div><div class="metric" id="vixChange">—</div><div class="muted">Close vs previous close</div></div>
+<div class="card"><div class="muted">Matched observations</div><div class="metric" id="observations">—</div><div class="muted">VIX days with next-session outcomes</div></div>
+<div class="card"><div class="muted">Walk-forward baseline</div><div class="metric" id="baseline">—</div><div class="muted">Out-of-sample 3-class accuracy</div></div>
+</div>
+<section class="section"><h2>Latest VIX-based historical signal</h2><div class="twocol">
+<div class="card"><h3>NIFTY 50</h3><div class="result"><div class="signal"><span class="muted">Next-session gap</span><strong id="niftyGap">—</strong><span class="muted" id="niftyGapConf">—</span></div><div class="signal"><span class="muted">Next-session trend</span><strong id="niftyTrend">—</strong><span class="muted" id="niftyTrendConf">—</span></div></div></div>
+<div class="card"><h3>SENSEX</h3><div class="result"><div class="signal"><span class="muted">Next-session gap</span><strong id="sensexGap">—</strong><span class="muted" id="sensexGapConf">—</span></div><div class="signal"><span class="muted">Next-session trend</span><strong id="sensexTrend">—</strong><span class="muted" id="sensexTrendConf">—</span></div></div></div>
+</div></section>
+<section class="section"><h2>Walk-forward backtest accuracy</h2><div class="tablewrap"><table><thead><tr><th>Target</th><th>Test samples</th><th>Correct</th><th>Accuracy</th></tr></thead><tbody id="accuracyRows"><tr><td colspan="4">Run backtest to load results.</td></tr></tbody></table></div></section>
+<section class="section"><h2>VIX change buckets – historical outcomes</h2><p class="muted">प्रत्येक VIX daily-change bucket मध्ये पुढील दिवसाचा UP / DOWN / FLAT टक्का. हे descriptive statistics आहेत.</p><div class="twocol" id="bucketTables"></div></section>
+<section class="section"><h2>Recent matched sessions</h2><div class="tablewrap"><table><thead><tr><th>VIX date</th><th>VIX change</th><th>VIX close</th><th>NIFTY gap</th><th>NIFTY trend</th><th>SENSEX gap</th><th>SENSEX trend</th></tr></thead><tbody id="recentRows"><tr><td colspan="7">No data loaded.</td></tr></tbody></table></div></section>
+<div class="note"><b>महत्त्वाची मर्यादा:</b> India VIX हा volatility चा मापक आहे, direction चा थेट संकेत नाही. Gap आणि trend साठी ±0.15% classification threshold वापरला आहे. Walk-forward accuracy हा historical baseline आहे; तो future returns किंवा profit ची हमी नाही. Brokerage, slippage आणि trading costs यात समाविष्ट नाहीत.</div>
+</main>
+<footer>Blackswan Trading Academy · Educational research tool · Data source: Angel One SmartAPI</footer>
+<script>
+const API='https://blackswan-market-api.blackswantutorials.workers.dev/api/analysis/india-vix/backtest';
+const $=id=>document.getElementById(id);
+function pct(v){return v==null?'—':Number(v).toFixed(1)+'%'}
+function cls(v){return v==='UP'?'up':v==='DOWN'?'down':'flat'}
+function signal(name,el,conf,detail){$(el).textContent=name||'—';$(el).className=cls(name);$(conf).textContent=detail||'—'}
+function accuracyRow(name,r){return '<tr><td>'+name+'</td><td>'+r.tested+'</td><td>'+r.correct+'</td><td><b>'+pct(r.accuracyPct)+'</b></td></tr>'}
+function bucketTable(title,stats){return '<div class="card"><h3>'+title+'</h3><div class="tablewrap"><table><thead><tr><th>VIX change</th><th>N</th><th>UP</th><th>DOWN</th><th>FLAT</th></tr></thead><tbody>'+stats.map(s=>'<tr><td>'+s.bucket+'</td><td>'+s.count+'</td><td class="up">'+s.upPct+'%</td><td class="down">'+s.downPct+'%</td><td class="flat">'+s.flatPct+'%</td></tr>').join('')+'</tbody></table></div></div>'}
+function renderTarget(prefix,obj){const s=obj.latestSignal;if(!s){signal(null,prefix+'Gap',prefix+'GapConf');signal(null,prefix+'Trend',prefix+'TrendConf');return}
+const detail='Historical bucket: '+s.sampleCount+' sessions · UP '+pct(s.historicalUpPct)+' / DOWN '+pct(s.historicalDownPct)+' / FLAT '+pct(s.historicalFlatPct);
+if(prefix==='nifty'){signal(s.prediction,'niftyGap','niftyGapConf',detail);signal(s.prediction,'niftyTrend','niftyTrendConf',detail)}
+else{signal(s.prediction,'sensexGap','sensexGapConf',detail);signal(s.prediction,'sensexTrend','sensexTrendConf',detail)}
+}
+async function run(){const b=$('run');b.disabled=true;$('status').textContent='Angel One कडून 5 वर्षांचा Daily Historical Data आणत आहोत…';
+try{const res=await fetch(API);const data=await res.json();if(!res.ok||!data.success)throw new Error(data.message||'Backtest failed');
+$('vixClose').textContent=Number(data.latestVix?.close||0).toFixed(2);$('vixDate').textContent=data.latestVix?.date||'—';const last=data.recentRows?.[0];$('vixChange').textContent=last?pct(last.vixChangePct):'—';$('observations').textContent=data.observations;$('baseline').textContent=pct(data.results.niftyGap.walkForward.accuracyPct);
+renderTarget('nifty',data.results.niftyGap);renderTarget('sensex',data.results.sensexGap);
+$('accuracyRows').innerHTML=accuracyRow('NIFTY gap',data.results.niftyGap.walkForward)+accuracyRow('NIFTY trend',data.results.niftyTrend.walkForward)+accuracyRow('SENSEX gap',data.results.sensexGap.walkForward)+accuracyRow('SENSEX trend',data.results.sensexTrend.walkForward);
+$('bucketTables').innerHTML=bucketTable('NIFTY – next-day gap',data.results.niftyGap.buckets)+bucketTable('SENSEX – next-day gap',data.results.sensexGap.buckets);
+$('recentRows').innerHTML=data.recentRows.map(r=>'<tr><td>'+r.date+'</td><td>'+pct(r.vixChangePct)+'</td><td>'+Number(r.vixClose).toFixed(2)+'</td><td class="'+cls(r.nifty.gap)+'">'+r.nifty.gap+' ('+pct(r.nifty.gapPct)+')</td><td class="'+cls(r.nifty.trend)+'">'+r.nifty.trend+'</td><td class="'+cls(r.sensex.gap)+'">'+r.sensex.gap+' ('+pct(r.sensex.gapPct)+')</td><td class="'+cls(r.sensex.trend)+'">'+r.sensex.trend+'</td></tr>').join('');
+$('status').textContent='Completed · '+data.period.from+' ते '+data.period.to+' · '+JSON.stringify(data.dataPoints)+' · Data 12 तास cache केला जाईल.';
+}catch(e){$('status').textContent='Error: '+e.message+' · Worker secrets, Angel One session आणि instrument token तपासा.'}
+finally{b.disabled=false}}
+$('run').addEventListener('click',run);
+</script>
+</body></html>
