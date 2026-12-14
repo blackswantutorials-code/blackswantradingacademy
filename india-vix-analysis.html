@@ -56,7 +56,7 @@ if(!trend)signal(null,trendId,trendConf);else signal(trend.prediction,trendId,tr
 }
 async function run(){const b=$('run');b.disabled=true;$('status').textContent='Angel One कडून 5 वर्षांचा Daily Historical Data आणत आहोत…';
 try{const res=await fetch(API);const data=await res.json();if(!res.ok||!data.success)throw new Error(data.message||'Backtest failed');
-$('vixClose').textContent=Number(data.latestVix?.close||0).toFixed(2);$('vixDate').textContent=data.latestVix?.date||'—';const last=data.recentRows?.[0];$('vixChange').textContent=last?pct(last.vixChangePct):'—';$('observations').textContent=data.observations;$('baseline').textContent=pct(data.results.niftyGap.walkForward.accuracyPct);
+$('vixClose').textContent=Number(data.latestVix?.close||0).toFixed(2);$('vixDate').textContent=data.latestVix?.date||'—';$('vixChange').textContent=data.latestVixChangePct==null?'—':pct(data.latestVixChangePct);$('observations').textContent=data.observations;$('baseline').textContent=pct(data.results.niftyGap.walkForward.accuracyPct);
 renderTarget('nifty',data.results.niftyGap,data.results.niftyTrend);renderTarget('sensex',data.results.sensexGap,data.results.sensexTrend);
 $('accuracyRows').innerHTML=accuracyRow('NIFTY gap',data.results.niftyGap.walkForward)+accuracyRow('NIFTY trend',data.results.niftyTrend.walkForward)+accuracyRow('SENSEX gap',data.results.sensexGap.walkForward)+accuracyRow('SENSEX trend',data.results.sensexTrend.walkForward);
 $('bucketTables').innerHTML=bucketTable('NIFTY – next-day gap',data.results.niftyGap.buckets)+bucketTable('SENSEX – next-day gap',data.results.sensexGap.buckets);
