@@ -318,6 +318,196 @@ async function testPaperDatabase(env, headers) {
   }
 }
 
+
+function dateKeyFromCandle(value) {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+}
+
+function angelDateTime(date) {
+  const [y, m, d] = date.split("-");
+  return `${d}-${m}-${y} 00:00`;
+}
+
+function shiftIsoDate(date, days) {
+  const d = new Date(date + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+async function fetchDailyHistory(env, request, symbol, fromDate, toDate) {
+  const master = await getInstrumentMaster(env);
+  const instrument = findInstrument(master, symbol);
+  if (!instrument) throw new Error(`Instrument token not found for ${symbol}`);
+  const cacheKey = `vixbt:${symbol}:${fromDate}:${toDate}`;
+  const cached = await env.ANGEL_CACHE.get(cacheKey, "json");
+  if (Array.isArray(cached) && cached.length) return cached;
+
+  const jwt = await getAngelSession(env, request);
+  const all = [];
+  let cursor = fromDate;
+  while (cursor <= toDate) {
+    const end = [shiftIsoDate(cursor, 364), toDate].sort()[0];
+    const responseData = await fetch(`${ANGEL_BASE}/rest/secure/angelbroking/historical/v1/getCandleData`, {
+      method: "POST",
+      headers: angelHeaders(env, request, jwt),
+      body: JSON.stringify({
+        exchange: instrument.exch_seg,
+        symboltoken: String(instrument.token),
+        interval: "ONE_DAY",
+        fromdate: angelDateTime(cursor),
+        todate: angelDateTime(end)
+      })
+    });
+    const payload = await responseData.json();
+    if (!responseData.ok || payload.status !== true || !Array.isArray(payload.data)) {
+      throw new Error(payload.message || `Historical data unavailable for ${symbol}`);
+    }
+    all.push(...payload.data);
+    cursor = shiftIsoDate(end, 1);
+  }
+
+  const unique = new Map();
+  for (const row of all) {
+    const key = dateKeyFromCandle(row[0]);
+    if (key) unique.set(key, { date: key, open: Number(row[1]), high: Number(row[2]), low: Number(row[3]), close: Number(row[4]), volume: Number(row[5] || 0) });
+  }
+  const result = [...unique.values()].sort((a, b) => a.date.localeCompare(b.date));
+  if (result.length) await env.ANGEL_CACHE.put(cacheKey, JSON.stringify(result), { expirationTtl: 43200 });
+  return result;
+}
+
+function classifyMove(value, threshold = 0.15) {
+  if (value > threshold) return "UP";
+  if (value < -threshold) return "DOWN";
+  return "FLAT";
+}
+
+function vixBucket(change) {
+  if (change <= -5) return "VIX <= -5%";
+  if (change <= -2) return "VIX -5% to -2%";
+  if (change < 2) return "VIX -2% to +2%";
+  if (change < 5) return "VIX +2% to +5%";
+  return "VIX >= +5%";
+}
+
+function buildTargetStats(rows, targetKey, labelKey) {
+  const groups = new Map();
+  for (const row of rows) {
+    const key = row.bucket;
+    if (!groups.has(key)) groups.set(key, { bucket: key, count: 0, UP: 0, DOWN: 0, FLAT: 0 });
+    const group = groups.get(key);
+    group.count++;
+    group[row[targetKey][labelKey]]++;
+  }
+  return [...groups.values()].map(g => ({
+    ...g,
+    mostCommon: ["UP", "DOWN", "FLAT"].sort((a, b) => g[b] - g[a])[0],
+    upPct: +(100 * g.UP / g.count).toFixed(1),
+    downPct: +(100 * g.DOWN / g.count).toFixed(1),
+    flatPct: +(100 * g.FLAT / g.count).toFixed(1)
+  }));
+}
+
+function walkForwardAccuracy(rows, targetKey, labelKey) {
+  let correct = 0, tested = 0;
+  const prior = new Map();
+  for (const row of rows) {
+    const counts = prior.get(row.bucket);
+    if (tested >= 180) {
+      const usable = counts && counts.total >= 12 ? counts : prior.get("__all__");
+      if (usable && usable.total) {
+        const prediction = ["UP", "DOWN", "FLAT"].sort((a, b) => usable[b] - usable[a])[0];
+        if (prediction === row[targetKey][labelKey]) correct++;
+        tested++;
+      }
+    }
+    for (const key of [row.bucket, "__all__"]) {
+      if (!prior.has(key)) prior.set(key, { UP: 0, DOWN: 0, FLAT: 0, total: 0 });
+      const c = prior.get(key);
+      c[row[targetKey][labelKey]]++;
+      c.total++;
+    }
+  }
+  return { tested, correct, accuracyPct: tested ? +(100 * correct / tested).toFixed(1) : null };
+}
+
+async function runIndiaVixBacktest(request, env, headers) {
+  if (!env.ANGEL_CACHE) return response({ success: false, message: "ANGEL_CACHE KV binding missing" }, 500, headers);
+  const url = new URL(request.url);
+  const fromDate = url.searchParams.get("from") || shiftIsoDate(new Date().toISOString().slice(0, 10), -1826);
+  const toDate = url.searchParams.get("to") || new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  const symbols = ["INDIAVIX", "NIFTY50", "SENSEX"];
+  const data = {};
+  for (const symbol of symbols) data[symbol] = await fetchDailyHistory(env, request, symbol, fromDate, toDate);
+
+  const nifty = new Map(data.NIFTY50.map(x => [x.date, x]));
+  const sensex = new Map(data.SENSEX.map(x => [x.date, x]));
+  const vix = data.INDIAVIX;
+  const rows = [];
+  for (let i = 1; i < vix.length; i++) {
+    const today = vix[i], previous = vix[i - 1];
+    const nextNifty = [...nifty.values()].find(x => x.date > today.date);
+    const nextSensex = [...sensex.values()].find(x => x.date > today.date);
+    if (!nextNifty || !nextSensex) continue;
+    const vixChange = previous.close ? (today.close / previous.close - 1) * 100 : 0;
+    const vixBody = today.open ? (today.close / today.open - 1) * 100 : 0;
+    const gapNifty = (nextNifty.open / nifty.get(today.date)?.close - 1) * 100;
+    const gapSensex = (nextSensex.open / sensex.get(today.date)?.close - 1) * 100;
+    const trendNifty = (nextNifty.close / nextNifty.open - 1) * 100;
+    const trendSensex = (nextSensex.close / nextSensex.open - 1) * 100;
+    if (![gapNifty, gapSensex, trendNifty, trendSensex].every(Number.isFinite)) continue;
+    rows.push({
+      date: today.date, vixOpen: today.open, vixHigh: today.high, vixLow: today.low, vixClose: today.close,
+      vixChangePct: +vixChange.toFixed(2), vixBodyPct: +vixBody.toFixed(2), bucket: vixBucket(vixChange),
+      nifty: { gap: classifyMove(gapNifty), trend: classifyMove(trendNifty), gapPct: +gapNifty.toFixed(2), trendPct: +trendNifty.toFixed(2) },
+      sensex: { gap: classifyMove(gapSensex), trend: classifyMove(trendSensex), gapPct: +gapSensex.toFixed(2), trendPct: +trendSensex.toFixed(2) }
+    });
+  }
+
+  const latest = rows[rows.length - 1] || null;
+  const targetSummary = (target, label) => {
+    const stats = buildTargetStats(rows, target, label);
+    const overall = { UP: 0, DOWN: 0, FLAT: 0 };
+    for (const row of rows) overall[row[target][label]]++;
+    const total = rows.length;
+    const majority = ["UP", "DOWN", "FLAT"].sort((a, b) => overall[b] - overall[a])[0];
+    const currentStats = latest ? stats.find(s => s.bucket === latest.bucket) : null;
+    const prediction = currentStats && currentStats.count >= 12 ? currentStats.mostCommon : majority;
+    return {
+      overall: { count: total, UP: overall.UP, DOWN: overall.DOWN, FLAT: overall.FLAT },
+      buckets: stats,
+      walkForward: walkForwardAccuracy(rows, target, label),
+      latestSignal: latest ? { vixDate: latest.date, vixChangePct: latest.vixChangePct, bucket: latest.bucket, prediction, sampleCount: currentStats?.count || 0, historicalUpPct: currentStats?.upPct ?? null, historicalDownPct: currentStats?.downPct ?? null, historicalFlatPct: currentStats?.flatPct ?? null } : null
+    };
+  };
+
+  return response({
+    success: true,
+    source: "Angel One SmartAPI Historical Candle API",
+    timeframe: "ONE_DAY",
+    period: { from: fromDate, to: toDate },
+    observations: rows.length,
+    dataPoints: { indiaVix: data.INDIAVIX.length, nifty50: data.NIFTY50.length, sensex: data.SENSEX.length },
+    methodology: {
+      input: "India VIX daily candle only; NIFTY 50 and SENSEX are used only as outcome labels.",
+      gap: "Next session open versus current session close; UP/DOWN threshold ±0.15%.",
+      trend: "Next session close versus next session open; UP/DOWN threshold ±0.15%.",
+      buckets: "India VIX close-to-close daily percentage change.",
+      validation: "Walk-forward majority-class baseline after 180 observations; descriptive buckets are not proof of predictive causation."
+    },
+    latestVix: vix[vix.length - 1] || null,
+    results: {
+      niftyGap: targetSummary("nifty", "gap"),
+      niftyTrend: targetSummary("nifty", "trend"),
+      sensexGap: targetSummary("sensex", "gap"),
+      sensexTrend: targetSummary("sensex", "trend")
+    },
+    recentRows: rows.slice(-30).reverse()
+  }, 200, headers);
+}
+
 export default {
   async fetch(request, env) {
     const headers = corsHeaders();
@@ -325,6 +515,18 @@ export default {
 
     const url = new URL(request.url);
     const path = url.pathname;
+
+    if (path === "/api/analysis/india-vix/backtest" && request.method === "GET") {
+      try {
+        const required = ["ANGEL_API_KEY", "ANGEL_CLIENT_CODE", "ANGEL_PIN", "ANGEL_TOTP_SECRET"];
+        for (const name of required) {
+          if (!env[name]) return response({ success: false, message: `Missing server secret: ${name}` }, 500, headers);
+        }
+        return await runIndiaVixBacktest(request, env, headers);
+      } catch (error) {
+        return response({ success: false, message: error.message || "India VIX backtest failed" }, 502, headers);
+      }
+    }
 
     if (path === "/api/market/quotes" && request.method === "GET") {
       try {
