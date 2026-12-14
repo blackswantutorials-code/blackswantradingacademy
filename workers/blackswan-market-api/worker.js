@@ -1,0 +1,379 @@
+function base32ToBytes(input) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const clean = input.toUpperCase().replace(/[\s=]/g, "");
+  let bits = "";
+
+  for (const char of clean) {
+    const value = alphabet.indexOf(char);
+    if (value < 0) throw new Error("Invalid TOTP secret format");
+    bits += value.toString(2).padStart(5, "0");
+  }
+
+  const bytes = [];
+  for (let i = 0; i + 8 <= bits.length; i += 8) {
+    bytes.push(parseInt(bits.slice(i, i + 8), 2));
+  }
+  return new Uint8Array(bytes);
+}
+
+async function generateTOTP(secret) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    base32ToBytes(secret),
+    { name: "HMAC", hash: "SHA-1" },
+    false,
+    ["sign"]
+  );
+
+  const counter = Math.floor(Date.now() / 30000);
+  const data = new Uint8Array(8);
+  let value = counter;
+
+  for (let i = 7; i >= 0; i--) {
+    data[i] = value & 255;
+    value = Math.floor(value / 256);
+  }
+
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, data));
+  const offset = signature[signature.length - 1] & 15;
+  const code =
+    (((signature[offset] & 127) << 24) |
+      ((signature[offset + 1] & 255) << 16) |
+      ((signature[offset + 2] & 255) << 8) |
+      (signature[offset + 3] & 255)) % 1000000;
+
+  return code.toString().padStart(6, "0");
+}
+
+const MASTER_URL = "https://margincalculator.angelone.in/OpenAPI_File/files/OpenAPIScripMaster.json";
+const ANGEL_BASE = "https://apiconnect.angelone.in";
+const SNAPSHOT_SYMBOLS = ["NIFTY50", "BANKNIFTY", "SENSEX", "BANKEX", "INDIAVIX"];
+
+function response(data, status, headers) {
+  return new Response(JSON.stringify(data), { status, headers });
+}
+
+function corsHeaders() {
+  return {
+    "Access-Control-Allow-Origin": "https://blackswantutorials.in",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store"
+  };
+}
+
+function angelHeaders(env, request, jwt) {
+  return {
+    "Content-Type": "application/json",
+    "Accept": "application/json",
+    "X-UserType": "USER",
+    "X-SourceID": "WEB",
+    "X-PrivateKey": env.ANGEL_API_KEY,
+    "X-ClientLocalIP": "127.0.0.1",
+    "X-ClientPublicIP": request.headers.get("CF-Connecting-IP") || "127.0.0.1",
+    "X-MACAddress": "00:00:00:00:00:00",
+    ...(jwt ? { Authorization: `Bearer ${jwt}` } : {})
+  };
+}
+
+async function getAngelSession(env, request) {
+  const cached = await env.ANGEL_CACHE.get("angel-session", "json");
+  if (cached?.jwtToken) return cached.jwtToken;
+
+  const totp = await generateTOTP(env.ANGEL_TOTP_SECRET);
+  const login = await fetch(`${ANGEL_BASE}/rest/auth/angelbroking/user/v1/loginByPassword`, {
+    method: "POST",
+    headers: angelHeaders(env, request),
+    body: JSON.stringify({
+      clientcode: env.ANGEL_CLIENT_CODE,
+      password: env.ANGEL_PIN,
+      totp
+    })
+  });
+
+  const result = await login.json();
+  if (!login.ok || result.status !== true || !result.data?.jwtToken) {
+    throw new Error(result.message || "Angel One login failed");
+  }
+
+  await env.ANGEL_CACHE.put(
+    "angel-session",
+    JSON.stringify({ jwtToken: result.data.jwtToken, feedToken: result.data.feedToken }),
+    { expirationTtl: 25200 }
+  );
+  return result.data.jwtToken;
+}
+
+async function getInstrumentMaster(env) {
+  let master = await env.ANGEL_CACHE.get("instrument-master", "json");
+  if (master) return master;
+
+  const res = await fetch(MASTER_URL);
+  if (!res.ok) throw new Error("Instrument master unavailable");
+  master = await res.json();
+
+  await env.ANGEL_CACHE.put("instrument-master", JSON.stringify(master), {
+    expirationTtl: 86400
+  });
+  return master;
+}
+
+function normalize(value) {
+  return String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+function findInstrument(master, requested) {
+  const aliases = {
+    NIFTY50: { name: "NIFTY", exchange: "NSE" },
+    NIFTY: { name: "NIFTY", exchange: "NSE" },
+    BANKNIFTY: { name: "BANKNIFTY", exchange: "NSE" },
+    SENSEX: { name: "SENSEX", exchange: "BSE" },
+    BANKEX: { name: "BANKEX", exchange: "BSE" },
+    INDIAVIX: { name: "INDIA VIX", exchange: "NSE" }
+  };
+
+  const key = normalize(requested);
+  const alias = aliases[key];
+
+  if (alias) {
+    return master.find(item =>
+      item.exch_seg === alias.exchange &&
+      item.instrumenttype === "AMXIDX" &&
+      normalize(item.name) === normalize(alias.name)
+    );
+  }
+
+  return master.find(item =>
+    item.exch_seg === "NSE" &&
+    item.symbol === `${requested.toUpperCase()}-EQ`
+  );
+}
+
+async function marketQuotes(request, env, headers) {
+  if (!env.ANGEL_CACHE) {
+    return response({ success: false, message: "ANGEL_CACHE KV binding missing" }, 500, headers);
+  }
+
+  const url = new URL(request.url);
+  const symbols = (url.searchParams.get("symbols") || "").split(",").map(s => s.trim()).filter(Boolean);
+  if (!symbols.length || symbols.length > 50) {
+    return response({ success: false, message: "Provide between 1 and 50 symbols" }, 400, headers);
+  }
+
+  const master = await getInstrumentMaster(env);
+  const instruments = symbols.map(symbol => ({ requested: symbol, instrument: findInstrument(master, symbol) }));
+  const exchangeTokens = {};
+
+  for (const item of instruments) {
+    if (!item.instrument) continue;
+    const exchange = item.instrument.exch_seg;
+    if (!exchangeTokens[exchange]) exchangeTokens[exchange] = [];
+    if (!exchangeTokens[exchange].includes(item.instrument.token)) {
+      exchangeTokens[exchange].push(item.instrument.token);
+    }
+  }
+
+  if (!Object.keys(exchangeTokens).length) {
+    return response({
+      success: false,
+      message: "No matching instrument tokens found",
+      unresolved: instruments.filter(x => !x.instrument).map(x => x.requested)
+    }, 404, headers);
+  }
+
+  let jwt = await getAngelSession(env, request);
+  async function fetchQuotes(token) {
+    return fetch(`${ANGEL_BASE}/rest/secure/angelbroking/market/v1/quote/`, {
+      method: "POST",
+      headers: angelHeaders(env, request, token),
+      body: JSON.stringify({ mode: "FULL", exchangeTokens })
+    });
+  }
+
+  let quoteResponse = await fetchQuotes(jwt);
+  let result = await quoteResponse.json();
+
+  if (quoteResponse.status === 401 || result.errorcode === "AG8001" || result.errorcode === "AG8002") {
+    await env.ANGEL_CACHE.delete("angel-session");
+    jwt = await getAngelSession(env, request);
+    quoteResponse = await fetchQuotes(jwt);
+    result = await quoteResponse.json();
+  }
+
+  if (!quoteResponse.ok || result.status !== true) {
+    return response({
+      success: false,
+      message: result.message || "Angel One quote request failed",
+      errorcode: result.errorcode || "QUOTE_ERROR"
+    }, 502, headers);
+  }
+
+  const fetched = result.data?.fetched || [];
+  const quotes = fetched.map(q => {
+    const match = instruments.find(x => x.instrument && x.instrument.token === String(q.symbolToken));
+    return {
+      symbol: match?.requested || q.tradingSymbol,
+      tradingSymbol: q.tradingSymbol,
+      exchange: q.exchange,
+      token: q.symbolToken,
+      ltp: q.ltp,
+      open: q.open,
+      high: q.high,
+      low: q.low,
+      close: q.close,
+      change: q.netChange,
+      changePercent: q.percentChange,
+      volume: q.tradeVolume,
+      openInterest: q.opnInterest
+    };
+  });
+
+  return response({
+    success: true,
+    source: "ANGEL ONE SMARTAPI",
+    mode: "FULL",
+    timestamp: new Date().toISOString(),
+    quotes,
+    unresolved: instruments.filter(x => !x.instrument).map(x => x.requested),
+    unfetched: result.data?.unfetched || []
+  }, 200, headers);
+}
+
+function isIndianMarketSession(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(now);
+  const values = Object.fromEntries(parts.map(p => [p.type, p.value]));
+  const weekday = values.weekday;
+  const minutes = Number(values.hour) * 60 + Number(values.minute);
+  return ["Mon", "Tue", "Wed", "Thu", "Fri"].includes(weekday) &&
+    minutes >= 555 && minutes <= 930;
+}
+
+async function saveMarketSnapshots(env, quotes) {
+  if (!env.PAPER_DB) throw new Error("PAPER_DB D1 binding missing");
+  if (!Array.isArray(quotes) || quotes.length === 0) return 0;
+
+  const statements = quotes.map(q => env.PAPER_DB.prepare(`
+    INSERT INTO market_snapshots
+      (symbol, trading_symbol, expiry, strike, option_type, ltp, open_interest, volume, snapshot_time)
+    VALUES (?, ?, NULL, NULL, NULL, ?, ?, ?, ?)
+  `).bind(
+    String(q.symbol || q.tradingSymbol || "UNKNOWN"),
+    q.tradingSymbol || null,
+    Number.isFinite(Number(q.ltp)) ? Number(q.ltp) : null,
+    Number.isFinite(Number(q.openInterest)) ? Number(q.openInterest) : null,
+    Number.isFinite(Number(q.volume)) ? Number(q.volume) : null,
+    new Date().toISOString()
+  ));
+
+  await env.PAPER_DB.batch(statements);
+  return statements.length;
+}
+
+async function runScheduledSnapshots(env) {
+  if (!isIndianMarketSession()) return;
+  if (!env.PAPER_DB || !env.ANGEL_CACHE) throw new Error("Required D1/KV binding missing");
+
+  const request = new Request(
+    `https://blackswan-market-api.blackswantutorials.workers.dev/api/market/quotes?symbols=${SNAPSHOT_SYMBOLS.join(",")}`,
+    { method: "GET" }
+  );
+  const resultResponse = await marketQuotes(request, env, corsHeaders());
+  const payload = await resultResponse.json();
+
+  if (!resultResponse.ok || payload.success !== true) {
+    throw new Error(payload.message || "Scheduled Angel One quote fetch failed");
+  }
+
+  const saved = await saveMarketSnapshots(env, payload.quotes);
+  console.log(JSON.stringify({
+    event: "paper_market_snapshot",
+    timestamp: payload.timestamp,
+    saved,
+    unresolved: payload.unresolved
+  }));
+}
+
+async function testPaperDatabase(env, headers) {
+  if (!env.PAPER_DB) {
+    return response({ success: false, message: "PAPER_DB binding missing" }, 500, headers);
+  }
+  try {
+    const result = await env.PAPER_DB.prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
+    ).all();
+    return response({
+      success: true,
+      database: "blackswan-paper-trading",
+      tables: result.results || []
+    }, 200, headers);
+  } catch (error) {
+    return response({ success: false, message: error.message || "D1 query failed" }, 500, headers);
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    const headers = corsHeaders();
+    if (request.method === "OPTIONS") return new Response(null, { headers });
+
+    const url = new URL(request.url);
+    const path = url.pathname;
+
+    if (path === "/api/market/quotes" && request.method === "GET") {
+      try {
+        const required = ["ANGEL_API_KEY", "ANGEL_CLIENT_CODE", "ANGEL_PIN", "ANGEL_TOTP_SECRET"];
+        for (const name of required) {
+          if (!env[name]) return response({ success: false, message: `Missing server secret: ${name}` }, 500, headers);
+        }
+        return await marketQuotes(request, env, headers);
+      } catch (error) {
+        return response({ success: false, message: error.message || "Market data request failed" }, 500, headers);
+      }
+    }
+
+    if (path === "/api/paper/db-check" && request.method === "GET") {
+      if (!env.ADMIN_TEST_TOKEN || request.headers.get("Authorization") !== `Bearer ${env.ADMIN_TEST_TOKEN}`) {
+        return response({ success: false, message: "Unauthorized" }, 401, headers);
+      }
+      return await testPaperDatabase(env, headers);
+    }
+
+    if (request.method !== "POST") {
+      return response({ success: false, message: "Method not allowed" }, 405, headers);
+    }
+
+    if (!env.ADMIN_TEST_TOKEN) {
+      return response({ success: false, message: "Server security not configured" }, 500, headers);
+    }
+    if (request.headers.get("Authorization") !== `Bearer ${env.ADMIN_TEST_TOKEN}`) {
+      return response({ success: false, message: "Unauthorized" }, 401, headers);
+    }
+
+    if (path === "/") {
+      return response({ success: true, message: "Server security configured successfully" }, 200, headers);
+    }
+
+    if (path === "/angel-login") {
+      try {
+        await env.ANGEL_CACHE.delete("angel-session");
+        await getAngelSession(env, request);
+        return response({ success: true, message: "Angel One SmartAPI login successful" }, 200, headers);
+      } catch (error) {
+        return response({ success: false, message: error.message }, 502, headers);
+      }
+    }
+
+    return response({ success: false, message: "Unknown endpoint" }, 404, headers);
+  },
+
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(runScheduledSnapshots(env));
+  }
+};
