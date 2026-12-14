@@ -467,24 +467,28 @@ async function runIndiaVixBacktest(request, env, headers) {
   }
 
   const latest = rows[rows.length - 1] || null;
+  const latestVix = vix[vix.length - 1] || null;
+  const previousVix = vix.length > 1 ? vix[vix.length - 2] : null;
+  const latestVixChangePct = latestVix && previousVix && previousVix.close ? +((latestVix.close / previousVix.close - 1) * 100).toFixed(2) : null;
+  const signalVix = latestVix ? { date: latestVix.date, vixChangePct: latestVixChangePct, bucket: vixBucket(latestVixChangePct || 0) } : null;
   const targetSummary = (target, label) => {
     const stats = buildTargetStats(rows, target, label);
     const overall = { UP: 0, DOWN: 0, FLAT: 0 };
     for (const row of rows) overall[row[target][label]]++;
     const total = rows.length;
     const majority = ["UP", "DOWN", "FLAT"].sort((a, b) => overall[b] - overall[a])[0];
-    const priorRows = rows.slice(0, -1);
+    const priorRows = signalVix ? rows.filter(row => row.date < signalVix.date) : rows;
     const priorStats = buildTargetStats(priorRows, target, label);
     const priorOverall = { UP: 0, DOWN: 0, FLAT: 0 };
     for (const row of priorRows) priorOverall[row[target][label]]++;
     const priorMajority = ["UP", "DOWN", "FLAT"].sort((a, b) => priorOverall[b] - priorOverall[a])[0];
-    const currentStats = latest ? priorStats.find(s => s.bucket === latest.bucket) : null;
+    const currentStats = signalVix ? priorStats.find(s => s.bucket === signalVix.bucket) : null;
     const prediction = currentStats && currentStats.count >= 12 ? currentStats.mostCommon : priorMajority;
     return {
       overall: { count: total, UP: overall.UP, DOWN: overall.DOWN, FLAT: overall.FLAT },
       buckets: stats,
       walkForward: walkForwardAccuracy(rows, target, label),
-      latestSignal: latest ? { vixDate: latest.date, vixChangePct: latest.vixChangePct, bucket: latest.bucket, prediction, sampleCount: currentStats?.count || 0, historicalUpPct: currentStats?.upPct ?? null, historicalDownPct: currentStats?.downPct ?? null, historicalFlatPct: currentStats?.flatPct ?? null } : null
+      latestSignal: signalVix ? { vixDate: signalVix.date, vixChangePct: signalVix.vixChangePct, bucket: signalVix.bucket, prediction, sampleCount: currentStats?.count || 0, historicalUpPct: currentStats?.upPct ?? null, historicalDownPct: currentStats?.downPct ?? null, historicalFlatPct: currentStats?.flatPct ?? null } : null
     };
   };
 
@@ -502,7 +506,7 @@ async function runIndiaVixBacktest(request, env, headers) {
       buckets: "India VIX close-to-close daily percentage change.",
       validation: "Walk-forward majority-class baseline after 180 observations; descriptive buckets are not proof of predictive causation."
     },
-    latestVix: vix[vix.length - 1] || null,
+    latestVix: latestVix,\n    latestVixChangePct,
     results: {
       niftyGap: targetSummary("nifty", "gap"),
       niftyTrend: targetSummary("nifty", "trend"),
