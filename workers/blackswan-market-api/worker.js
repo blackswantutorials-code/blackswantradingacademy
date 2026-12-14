@@ -1,6 +1,6 @@
 function base32ToBytes(input) {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  const clean = input.toUpperCase().replace(/[\\s=]/g, "");
+  const clean = input.toUpperCase().replace(/[\s=]/g, "");
   let bits = "";
 
   for (const char of clean) {
