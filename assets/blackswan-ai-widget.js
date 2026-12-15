@@ -62,7 +62,7 @@
     input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit();}});
     return shell;
   }
-  if(page){makeChat(page,true);return;}
+  if(page){makeChat(page.querySelector('.bsw-ai-page-card')||page,true);return;}
   const launch=el('button','');launch.id='bsw-ai-launch';launch.type='button';launch.innerHTML='<span class="dot"></span><span>BLACKSWAN AI</span>';
   const shell=makeChat(document.body,false);document.body.append(launch,shell);
   launch.addEventListener('click',()=>{shell.hidden=!shell.hidden;if(!shell.hidden){const input=shell.querySelector('textarea');input.focus();}});
