@@ -36,7 +36,21 @@ jobs:
             --exclude='wrangler.jsonc' \
             --exclude='*.md'
           touch _site/.nojekyll
-          find _site -type f -name '*.html' -exec sed -i 's#</head>#<meta name="robots" content="noindex,nofollow">\\n</head>#i' {} +
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          for page in Path("_site").rglob("*.html"):
+              html = page.read_text(encoding="utf-8")
+              robots = '<meta name="robots" content="noindex,nofollow">'
+              if re.search(r'<meta\\s+name=["\\']robots["\\'][^>]*>', html, flags=re.I):
+                  html = re.sub(r'<meta\\s+name=["\\']robots["\\'][^>]*>', robots, html, flags=re.I)
+              else:
+                  html = re.sub(r'</head>', robots + "\\n</head>", html, count=1, flags=re.I)
+              html = re.sub(r'<link\\s+rel=["\\']canonical["\\'][^>]*>\\s*', '', html, flags=re.I)
+              html = re.sub(r'<meta\\s+property=["\\']og:url["\\'][^>]*>\\s*', '', html, flags=re.I)
+              page.write_text(html, encoding="utf-8")
+          PY
           printf 'User-agent: *\\nDisallow: /\\n' > _site/robots.txt
           rm -f _site/sitemap.xml
       - name: Upload preview artifact
