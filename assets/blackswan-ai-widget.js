@@ -24,7 +24,7 @@
   .bsw-ai-page-card #bsw-ai-log{height:min(48vh,470px);min-height:260px}
   .bsw-ai-prompts{display:flex;gap:8px;flex-wrap:wrap;padding:12px 15px;border-bottom:1px solid #203b5f;background:#0c1b30}
   .bsw-ai-prompt{border:1px solid #345477;border-radius:999px;background:#102744;color:#cfe3ff;padding:8px 11px;font-size:12px;cursor:pointer}
-  #@media(max-width:600px){#bsw-ai-launch{left:10px;bottom:64px;padding:11px 14px}#bsw-ai-shell{left:8px;bottom:115px;width:calc(100vw - 16px);height:min(620px,calc(100dvh - 78px))}.bsw-ai-page-hero{padding:24px 20px}#bsw-ai-page{margin:24px auto}}
+  @media(max-width:600px){#bsw-ai-launch{left:10px;bottom:64px;padding:11px 14px}#bsw-ai-shell{left:8px;bottom:115px;width:calc(100vw - 16px);height:min(620px,calc(100dvh - 78px))}.bsw-ai-page-hero{padding:24px 20px}#bsw-ai-page{margin:24px auto}}
   `;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
   const page=document.getElementById('bsw-ai-page');
