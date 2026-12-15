@@ -16,6 +16,7 @@
 <h1>Welcome, <span id="studentName">Student</span></h1>
 <p class="muted">Your individual academy account is active.</p>
 <section class="card"><div class="row"><div><div class="eyebrow">Account details</div><p id="studentEmail">Loading account…</p></div><span class="tag" id="studentRole">STUDENT</span></div><p class="notice">Your account is protected by secure student authentication.</p><a class="btn hidden" id="adminLink" href="/admin/">Open Admin Dashboard</a></section>
+<section class="card" id="myCoursesPanel"><div class="eyebrow">Your learning</div><h2>My Courses</h2><p class="notice" id="coursesStatus">Loading your assigned courses…</p><div id="myCoursesList"></div></section>
 <section class="card hidden" id="premiumPanel"><div class="eyebrow">Premium member access</div><h2>Interest Rate Analysis</h2><p class="notice">Your Premium access is active. Download files shared by the academy below.</p><div id="premiumFiles" class="notice">Loading secure files…</div></section>
 <p class="notice">Need admission or course support? Contact the academy on WhatsApp at 8446006077.</p>
 <div class="actions"><a class="btn" href="https://wa.me/918446006077" target="_blank" rel="noopener">Contact academy</a></div>
@@ -26,7 +27,37 @@ try {
  const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.119.2');
  const supabase=createClient('https://nywctkcgptuszndbyakx.supabase.co','sb_publishable_DJcLrBeCwqv0_Ki-OhekpQ__Q24pJbK');
  async function loadPremiumFiles(){const host=document.getElementById('premiumFiles');const {data,error}=await supabase.storage.from('interest-rate-files').list('',{limit:100,sortBy:{column:'name',order:'asc'}});if(error){host.textContent='Unable to load files: '+error.message;return;}host.replaceChildren();if(!data||!data.length){host.textContent='No files uploaded yet. Please check again later.';return;}for(const file of data.filter(x=>x.name&&!x.name.startsWith('.'))){const row=document.createElement('div');row.style.cssText='display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid rgba(96,165,250,.18)';const name=document.createElement('span');name.textContent=file.name;const btn=document.createElement('button');btn.type='button';btn.textContent='Download';btn.addEventListener('click',async()=>{btn.disabled=true;const {data:signed,error}=await supabase.storage.from('interest-rate-files').createSignedUrl(file.name,120);if(error){alert(error.message);btn.disabled=false;return;}window.open(signed.signedUrl,'_blank','noopener');btn.disabled=false;});row.append(name,btn);host.append(row);}}
- async function guard(){const {data:{session},error}=await supabase.auth.getSession();if(error||!session){location.replace('auth.html');return;}const {data:profile,error:profileError}=await supabase.from('profiles').select('email,full_name,role').eq('id',session.user.id).single();if(profileError){document.getElementById('studentEmail').textContent=session.user.email||'';document.getElementById('pageError').textContent='Unable to load student profile: '+profileError.message;return;}document.getElementById('studentName').textContent=profile.full_name||session.user.email.split('@')[0];document.getElementById('studentEmail').textContent=profile.email||session.user.email;document.getElementById('studentRole').textContent=String(profile.role||'student').toUpperCase();if(profile.role==='admin')document.getElementById('adminLink').classList.remove('hidden');const {data:premium}=await supabase.from('premium_access').select('active').eq('student_id',session.user.id).eq('active',true).maybeSingle();if(premium){document.getElementById('premiumPanel').classList.remove('hidden');await loadPremiumFiles();}}
+ async function loadMyCourses(userId){
+  const status=document.getElementById('coursesStatus');
+  const host=document.getElementById('myCoursesList');
+  const {data:enrollments,error}=await supabase.from('course_enrollments').select('course_id,courses(id,title,description,is_published)').eq('student_id',userId);
+  if(error){status.textContent='Unable to load courses: '+error.message;return;}
+  const courses=(enrollments||[]).map(x=>x.courses).filter(Boolean);
+  if(!courses.length){status.textContent='No published courses are available yet. Please check with the academy.';return;}
+  status.textContent='Your assigned courses';
+  host.replaceChildren();
+  for(const course of courses){
+   const card=document.createElement('article');card.style.cssText='margin:16px 0;padding:18px;border:1px solid rgba(96,165,250,.22);border-radius:14px;background:#0B1424';
+   const title=document.createElement('h3');title.textContent=course.title||'Course';title.style.margin='0 0 8px';
+   const desc=document.createElement('p');desc.className='muted';desc.textContent=course.description||'';
+   const lessons=document.createElement('div');lessons.style.marginTop='14px';
+   const {data:lessonRows,error:lessonError}=await supabase.from('lessons').select('id,title,description,video_url,resource_url,sort_order').eq('course_id',course.id).order('sort_order',{ascending:true});
+   card.append(title,desc,lessons);
+   if(lessonError){const msg=document.createElement('p');msg.className='notice';msg.textContent='Unable to load lessons: '+lessonError.message;lessons.append(msg);}
+   else if(!lessonRows||!lessonRows.length){const msg=document.createElement('p');msg.className='notice';msg.textContent='Lessons will be added soon.';lessons.append(msg);}
+   else for(const lesson of lessonRows){
+    const item=document.createElement('div');item.style.cssText='padding:13px 0;border-top:1px solid rgba(96,165,250,.14)';
+    const heading=document.createElement('strong');heading.textContent=lesson.title||'Lesson';
+    const detail=document.createElement('p');detail.className='muted';detail.textContent=lesson.description||'';
+    item.append(heading,detail);
+    if(lesson.video_url){const link=document.createElement('a');link.className='btn';link.href=lesson.video_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Watch Lesson';item.append(link);}
+    if(lesson.resource_url){const link=document.createElement('a');link.className='btn';link.style.marginLeft='8px';link.href=lesson.resource_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open Resource';item.append(link);}
+    lessons.append(item);
+   }
+   host.append(card);
+  }
+ }
+ async function guard(){const {data:{session},error}=await supabase.auth.getSession();if(error||!session){location.replace('auth.html');return;}const {data:profile,error:profileError}=await supabase.from('profiles').select('email,full_name,role').eq('id',session.user.id).single();if(profileError){document.getElementById('studentEmail').textContent=session.user.email||'';document.getElementById('pageError').textContent='Unable to load student profile: '+profileError.message;return;}document.getElementById('studentName').textContent=profile.full_name||session.user.email.split('@')[0];document.getElementById('studentEmail').textContent=profile.email||session.user.email;document.getElementById('studentRole').textContent=String(profile.role||'student').toUpperCase();if(profile.role==='admin')document.getElementById('adminLink').classList.remove('hidden');await loadMyCourses(session.user.id);const {data:premium}=await supabase.from('premium_access').select('active').eq('student_id',session.user.id).eq('active',true).maybeSingle();if(premium){document.getElementById('premiumPanel').classList.remove('hidden');await loadPremiumFiles();}}
  document.getElementById('logoutBtn').addEventListener('click',async()=>{await supabase.auth.signOut();location.replace('auth.html');});
  supabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||!session)location.replace('auth.html');});
  await guard();
