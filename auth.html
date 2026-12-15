@@ -59,4 +59,5 @@ $('authForm').addEventListener('submit',async e=>{
 });
 if(params.get('mode')==='reset'){setMode('reset');$('password').placeholder='Enter new password (minimum 8 characters)';$('password').minLength=8;}
 else{setMode('login');supabase.auth.getSession().then(({data})=>{if(data.session)location.href='student-dashboard.html';});}
-</script></body></html>
+</script><script src="/assets/blackswan-ai-widget.js" defer></script>
+</body></html>
