@@ -45,7 +45,7 @@ $('authForm').addEventListener('submit',async e=>{
    if(!result.error)$('status').textContent='If an account exists for this email, a password reset link has been sent. Check your inbox and spam folder.';
   }else if(mode==='reset'){
    result=await supabase.auth.updateUser({password});
-   if(!result.error){$('status').textContent='Password updated successfully. You can now log in.';history.replaceState({},'', '/auth');setMode('login');}
+   if(!result.error){history.replaceState({},'', '/auth');setMode('login');$('status').textContent='Password updated successfully. You can now log in.';}
   }else if(mode==='signup'){
    result=await supabase.auth.signUp({email,password,options:{data:{full_name:$('fullName').value.trim()},emailRedirectTo:location.origin+'/student-dashboard.html'}});
    if(!result.error){$('status').textContent=result.data.session?'Account created. Opening your dashboard…':'Account created. Check your email and confirm your address, then log in.';if(result.data.session)location.href='student-dashboard.html';}
