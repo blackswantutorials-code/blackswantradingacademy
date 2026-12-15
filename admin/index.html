@@ -5,45 +5,90 @@
 <meta name="theme-color" content="#050A14"><meta name="robots" content="noindex,nofollow">
 <title>Admin Control Center | BLACKSWAN TRADING ACADEMY</title>
 <style>
-*{box-sizing:border-box}html{min-height:100%;background:#050A14;color-scheme:dark}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 80% 0,rgba(37,99,235,.18),transparent 38%),#050A14;color:#F4F7FC;font:15px Arial,sans-serif}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 5%;background:#080F1D;border-bottom:1px solid rgba(96,165,250,.25)}.brand{font-weight:800;letter-spacing:.03em}.brand span,.eyebrow{color:#93C5FD}button,.btn{border:1px solid #2563EB;border-radius:999px;padding:11px 17px;background:#2563EB;color:#fff;font-weight:700;cursor:pointer;text-decoration:none}.wrap{width:min(1120px,90%);margin:42px auto}.eyebrow{font-size:12px;letter-spacing:.15em;font-weight:800;text-transform:uppercase}h1{font-size:clamp(30px,5vw,44px);margin:10px 0}.muted{color:#AAB7CA;line-height:1.6}.profile{color:#C9D6E8;font-size:13px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:24px 0}.card{padding:22px;border:1px solid rgba(96,165,250,.22);border-radius:18px;background:linear-gradient(145deg,#101D33,#0B1424)}.card h2{font-size:17px;margin:0 0 9px}.card p{margin:0;color:#AAB7CA;line-height:1.55;font-size:13px}.status{display:inline-block;margin-top:14px;padding:6px 10px;border:1px solid rgba(96,165,250,.35);border-radius:999px;color:#93C5FD;font-size:11px;font-weight:800}.notice{padding:16px;border-left:3px solid #3B82F6;background:#0D192B;color:#B9C9E3;line-height:1.6;border-radius:8px}#pageError{color:#FCA5A5;white-space:pre-wrap}@media(min-width:760px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:480px){.top{padding:16px 5%}.wrap{margin:28px auto}.card{padding:17px}}
+*{box-sizing:border-box}html{min-height:100%;background:#050A14;color-scheme:dark}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 80% 0,rgba(37,99,235,.18),transparent 38%),#050A14;color:#F4F7FC;font:15px Arial,sans-serif}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 5%;background:#080F1D;border-bottom:1px solid rgba(96,165,250,.25)}.brand{font-weight:800;letter-spacing:.03em}.brand span,.eyebrow{color:#93C5FD}button,.btn{border:1px solid #2563EB;border-radius:999px;padding:10px 15px;background:#2563EB;color:#fff;font-weight:700;cursor:pointer;text-decoration:none}button:disabled{opacity:.55;cursor:wait}.secondary{background:#101D33;border-color:#385477}.wrap{width:min(1160px,92%);margin:36px auto}.eyebrow{font-size:12px;letter-spacing:.15em;font-weight:800;text-transform:uppercase}h1{font-size:clamp(29px,5vw,42px);margin:10px 0}.muted{color:#AAB7CA;line-height:1.6}.profile{color:#C9D6E8;font-size:13px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0}.stat,.panel,.card{padding:19px;border:1px solid rgba(96,165,250,.22);border-radius:16px;background:linear-gradient(145deg,#101D33,#0B1424)}.stat strong{display:block;font-size:27px;margin-top:8px}.stat span{color:#AAB7CA;font-size:12px}.tabs{display:flex;gap:9px;flex-wrap:wrap;margin:22px 0}.tabs button{background:#101D33;border-color:#294568}.tabs button.active{background:#2563EB;border-color:#2563EB}.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}.toolbar input{flex:1;min-width:210px;background:#071120;border:1px solid #294568;color:#fff;border-radius:10px;padding:12px 14px;font:inherit}.table-wrap{overflow:auto;border:1px solid rgba(96,165,250,.2);border-radius:14px}table{width:100%;border-collapse:collapse;min-width:700px}th,td{text-align:left;padding:14px;border-bottom:1px solid rgba(96,165,250,.13);font-size:13px}th{color:#93C5FD;background:#0A1526;font-size:11px;text-transform:uppercase;letter-spacing:.08em}td{color:#D9E4F4}tr:last-child td{border-bottom:0}.pill{display:inline-block;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:800;background:#142D25;color:#86EFAC;border:1px solid #245B42}.pill.off{background:#33251B;color:#FDBA74;border-color:#684326}.action{padding:8px 12px;font-size:12px}.empty,.notice{padding:16px;border-radius:10px;background:#0D192B;color:#B9C9E3;line-height:1.6}.hidden{display:none!important}#pageError{color:#FCA5A5;white-space:pre-wrap;margin-top:14px}.small{font-size:12px;color:#9FB0C7}.name{font-weight:700}.email{color:#9FB0C7;margin-top:4px;word-break:break-word}.module-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:24px}.module-grid .card h2{font-size:16px;margin:0 0 8px}.module-grid .card p{color:#AAB7CA;line-height:1.5;font-size:13px;margin:0}.danger{background:#43201F;border-color:#7F3330}@media(max-width:760px){.stats{grid-template-columns:1fr 1fr}.module-grid{grid-template-columns:1fr 1fr}.wrap{margin:26px auto}}@media(max-width:480px){.top{padding:15px 4%}.brand{font-size:13px}.wrap{width:92%}.stats,.module-grid{grid-template-columns:1fr}.stat,.panel{padding:16px}}
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><span>BLACKSWAN</span> TRADING ACADEMY</div><button id="logoutBtn" type="button">Log out</button></header>
+<header class="top"><div class="brand"><span>BLACKSWAN</span> TRADING ACADEMY</div><button id="logoutBtn" type="button" class="secondary">Log out</button></header>
 <main class="wrap">
 <div class="eyebrow">Mentor / Main Admin</div>
 <h1>Academy Control Center</h1>
-<p class="muted">Welcome, <strong id="adminName">Mentor</strong>. Manage the academy from one secure workspace.</p>
-<section class="card">
-<div class="eyebrow">Verified administrator</div>
-<p class="profile" id="adminEmail">Checking account…</p>
-<span class="status">MAIN ADMIN · FULL ACCESS</span>
+<p class="muted">Welcome, <strong id="adminName">Mentor</strong>. Manage student accounts and premium learning access.</p>
+<section class="panel"><div class="eyebrow">Verified administrator</div><p class="profile" id="adminEmail">Checking account…</p><span class="pill">MAIN ADMIN · FULL ACCESS</span></section>
+<section class="stats">
+ <div class="stat"><span>Total students</span><strong id="totalStudents">—</strong></div>
+ <div class="stat"><span>Premium active</span><strong id="premiumStudents">—</strong></div>
+ <div class="stat"><span>Premium inactive</span><strong id="inactiveStudents">—</strong></div>
 </section>
-<section class="grid" aria-label="Admin modules">
-<article class="card"><h2>Student Management</h2><p>View and manage student accounts, profile details and learning access.</p><span class="status">NEXT MODULE</span></article>
-<article class="card"><h2>Premium Access</h2><p>Grant, review and revoke premium access with validity controls.</p><span class="status">NEXT MODULE</span></article>
-<article class="card"><h2>Courses & Lessons</h2><p>Organize courses, modules, recorded lessons and learning progress.</p><span class="status">NEXT MODULE</span></article>
-<article class="card"><h2>Private Study Materials</h2><p>Manage protected PDF and Excel resources for eligible students.</p><span class="status">NEXT MODULE</span></article>
-<article class="card"><h2>Class Schedule</h2><p>Publish batch timings, class dates and important updates.</p><span class="status">NEXT MODULE</span></article>
-<article class="card"><h2>Announcements & Doubts</h2><p>Share academy notices and manage student questions.</p><span class="status">NEXT MODULE</span></article>
+<nav class="tabs" aria-label="Admin sections">
+ <button type="button" class="active" data-tab="students">Student Management</button>
+ <button type="button" data-tab="premium">Premium Access</button>
+ <button type="button" data-tab="overview">Other Modules</button>
+</nav>
+<section id="studentsSection" class="panel">
+ <div class="eyebrow">Student directory</div><h2>Registered Students</h2>
+ <p class="small">Student accounts registered through the academy login. Admin accounts are excluded.</p>
+ <div class="toolbar"><input id="studentSearch" type="search" placeholder="Search by student name or email…" aria-label="Search students"><button id="refreshBtn" class="secondary" type="button">Refresh</button></div>
+ <div id="studentTable" class="empty">Loading student records…</div>
 </section>
-<div class="notice">This is the secure Admin Panel foundation. Management actions will be enabled module-by-module after their database permissions and storage rules are verified.</div>
+<section id="premiumSection" class="panel hidden">
+ <div class="eyebrow">Access control</div><h2>Premium Access Management</h2>
+ <p class="small">Grant or revoke premium access. Changes are enforced by Supabase Row Level Security and reflected in the student portal.</p>
+ <div class="toolbar"><input id="premiumSearch" type="search" placeholder="Search students…" aria-label="Search premium students"></div>
+ <div id="premiumTable" class="empty">Loading premium records…</div>
+</section>
+<section id="overviewSection" class="hidden">
+ <div class="module-grid">
+  <article class="card"><h2>Courses & Lessons</h2><p>Course and recorded lesson management — planned next.</p></article>
+  <article class="card"><h2>Private Study Materials</h2><p>Protected PDF and Excel resource management — planned next.</p></article>
+  <article class="card"><h2>Class Schedule</h2><p>Batch timings and class calendar — planned next.</p></article>
+  <article class="card"><h2>Announcements & Doubts</h2><p>Academy notices and student questions — planned next.</p></article>
+ </div>
+</section>
+<div class="notice" style="margin-top:18px">Security: only the approved main-admin account can open this panel. Database policies independently verify admin permissions; students cannot grant themselves premium access.</div>
 <p id="pageError" role="alert"></p>
 </main>
 <script type="module">
 try{
- const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.119.2');
+ const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.119.0');
  const supabase=createClient('https://nywctkcgptuszndbyakx.supabase.co','sb_publishable_DJcLrBeCwqv0_Ki-OhekpQ__Q24pJbK');
  const {data:{session},error:sessionError}=await supabase.auth.getSession();
  if(sessionError||!session){location.replace('/admin-login.html');throw new Error('Please sign in with the main-admin account.');}
- const {data:profile,error}=await supabase.from('profiles').select('email,full_name,role').eq('id',session.user.id).single();
- if(error)throw error;
+ const {data:profile,error:profileError}=await supabase.from('profiles').select('email,full_name,role').eq('id',session.user.id).single();
+ if(profileError)throw profileError;
  if(profile.role!=='admin'||(profile.email||session.user.email||'').toLowerCase()!=='rohitmilind19@gmail.com'){
   await supabase.auth.signOut();location.replace('/admin-login.html');throw new Error('Admin authorization failed.');
  }
  document.getElementById('adminName').textContent=profile.full_name||'Mentor';
  document.getElementById('adminEmail').textContent=profile.email||session.user.email;
- document.getElementById('logoutBtn').addEventListener('click',async()=>{await supabase.auth.signOut();location.replace('/admin-login.html');});
-}catch(error){document.getElementById('pageError').textContent=error.message||String(error);}
+ const $=id=>document.getElementById(id);
+ let students=[], premium=[];
+ const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function accessFor(id){return premium.find(x=>x.student_id===id&&x.active===true);}
+ function updateStats(){const active=students.filter(s=>accessFor(s.id)).length;$('totalStudents').textContent=students.length;$('premiumStudents').textContent=active;$('inactiveStudents').textContent=students.length-active;}
+ function renderStudents(){const q=$('studentSearch').value.trim().toLowerCase();const rows=students.filter(s=>(s.full_name||'').toLowerCase().includes(q)||(s.email||'').toLowerCase().includes(q));if(!rows.length){$('studentTable').innerHTML='<div class="empty">No matching student accounts found.</div>';return;}
+ $('studentTable').innerHTML='<div class="table-wrap"><table><thead><tr><th>Student</th><th>Registered</th><th>Premium status</th><th>Action</th></tr></thead><tbody>'+rows.map(s=>{const active=!!accessFor(s.id);return '<tr><td><div class="name">'+esc(s.full_name||'Student')+'</div><div class="email">'+esc(s.email)+'</div></td><td>'+esc(s.created_at?new Date(s.created_at).toLocaleDateString('en-IN'):'—')+'</td><td><span class="pill '+(active?'':'off')+'">'+(active?'ACTIVE':'INACTIVE')+'</span></td><td><button class="action '+(active?'danger':'')+'" data-access="'+esc(s.id)+'" data-mode="'+(active?'revoke':'grant')+'">'+(active?'Revoke access':'Grant access')+'</button></td></tr>';}).join('')+'</tbody></table></div>';
+ }
+ function renderPremium(){const q=$('premiumSearch').value.trim().toLowerCase();const rows=students.filter(s=>(s.full_name||'').toLowerCase().includes(q)||(s.email||'').toLowerCase().includes(q));if(!rows.length){$('premiumTable').innerHTML='<div class="empty">No matching students.</div>';return;}
+ $('premiumTable').innerHTML='<div class="table-wrap"><table><thead><tr><th>Student</th><th>Access</th><th>Granted date</th><th>Manage</th></tr></thead><tbody>'+rows.map(s=>{const item=premium.find(x=>x.student_id===s.id);const active=!!(item&&item.active);return '<tr><td><div class="name">'+esc(s.full_name||'Student')+'</div><div class="email">'+esc(s.email)+'</div></td><td><span class="pill '+(active?'':'off')+'">'+(active?'ACTIVE':'INACTIVE')+'</span></td><td>'+esc(item?.granted_at?new Date(item.granted_at).toLocaleDateString('en-IN'):'—')+'</td><td><button class="action '+(active?'danger':'')+'" data-access="'+esc(s.id)+'" data-mode="'+(active?'revoke':'grant')+'">'+(active?'Revoke':'Grant')+'</button></td></tr>';}).join('')+'</tbody></table></div>';
+ }
+ async function loadData(){ $('pageError').textContent='';$('studentTable').textContent='Loading student records…';$('premiumTable').textContent='Loading premium records…';
+ const [sr,pr]=await Promise.all([supabase.from('profiles').select('id,email,full_name,role,created_at').eq('role','student').order('created_at',{ascending:false}).limit(500),supabase.from('premium_access').select('student_id,active,granted_at,revoked_at')]);
+ if(sr.error)throw new Error('Student list: '+sr.error.message);if(pr.error)throw new Error('Premium access: '+pr.error.message);
+ students=sr.data||[];premium=pr.data||[];updateStats();renderStudents();renderPremium();
+ }
+ async function changeAccess(id,mode,button){if(!id)return;const student=students.find(s=>s.id===id);if(!student)return;const action=mode==='grant'?'grant premium access to':'revoke premium access for';if(!confirm('Are you sure you want to '+action+' '+(student.full_name||student.email)+'?'))return;
+ button.disabled=true;button.textContent='Saving…';let result;
+ if(mode==='grant'){result=await supabase.from('premium_access').upsert({student_id:id,granted_by:session.user.id,active:true,revoked_at:null,updated_at:new Date().toISOString()},{onConflict:'student_id'});}
+ else{result=await supabase.from('premium_access').update({active:false,revoked_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('student_id',id);}
+ if(result.error){$('pageError').textContent='Could not update access: '+result.error.message;button.disabled=false;button.textContent=mode==='grant'?'Grant access':'Revoke access';return;}
+ await loadData();
+ }
+ document.addEventListener('click',e=>{const b=e.target.closest('button[data-access]');if(b)changeAccess(b.dataset.access,b.dataset.mode,b);});
+ document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['students','premium','overview'].forEach(t=>$(t+'Section').classList.toggle('hidden',t!==b.dataset.tab));}));
+ $('studentSearch').addEventListener('input',renderStudents);$('premiumSearch').addEventListener('input',renderPremium);$('refreshBtn').addEventListener('click',async()=>{try{await loadData()}catch(e){$('pageError').textContent=e.message}});
+ $('logoutBtn').addEventListener('click',async()=>{await supabase.auth.signOut();location.replace('/admin-login.html');});
+ await loadData();
+}catch(error){const node=document.getElementById('pageError');if(node)node.textContent=error.message||String(error);}
 </script>
 </body></html>
