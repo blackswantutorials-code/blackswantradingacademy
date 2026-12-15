@@ -23,6 +23,7 @@
 <nav class="tabs" aria-label="Admin sections">
  <button type="button" class="active" data-tab="students">Student Management</button>
  <button type="button" data-tab="premium">Premium Access</button>
+ <button type="button" data-tab="courses">Courses & Lessons</button>
  <button type="button" data-tab="overview">Other Modules</button>
 </nav>
 <section id="studentsSection" class="panel">
@@ -37,9 +38,19 @@
  <div class="toolbar"><input id="premiumSearch" type="search" placeholder="Search students…" aria-label="Search premium students"></div>
  <div id="premiumTable" class="empty">Loading premium records…</div>
 </section>
+<section id="coursesSection" class="panel hidden">
+ <div class="eyebrow">Learning content</div><h2>Courses & Lessons</h2>
+ <p class="small">Create courses, add video lessons and assign courses to registered students.</p>
+ <form id="courseForm" class="toolbar" style="align-items:stretch">
+  <input id="courseTitle" required maxlength="120" placeholder="Course title" aria-label="Course title">
+  <input id="courseDescription" maxlength="500" placeholder="Short course description" aria-label="Course description">
+  <button type="submit">Create Course</button>
+ </form>
+ <div id="coursesList" class="empty">Loading courses…</div>
+</section>
 <section id="overviewSection" class="hidden">
  <div class="module-grid">
-  <article class="card"><h2>Courses & Lessons</h2><p>Course and recorded lesson management — planned next.</p></article>
+  <article class="card"><h2>Courses & Lessons</h2><p>Manage courses and recorded lessons in the Courses & Lessons tab.</p></article>
   <article class="card"><h2>Private Study Materials</h2><p>Protected PDF and Excel resource management — planned next.</p></article>
   <article class="card"><h2>Class Schedule</h2><p>Batch timings and class calendar — planned next.</p></article>
   <article class="card"><h2>Announcements & Doubts</h2><p>Academy notices and student questions — planned next.</p></article>
@@ -62,7 +73,7 @@ try{
  document.getElementById('adminName').textContent=profile.full_name||'Mentor';
  document.getElementById('adminEmail').textContent=profile.email||session.user.email;
  const $=id=>document.getElementById(id);
- let students=[], premium=[];
+ let students=[], premium=[], courses=[], lessons=[];
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function accessFor(id){return premium.find(x=>x.student_id===id&&x.active===true);}
  function updateStats(){const active=students.filter(s=>accessFor(s.id)).length;$('totalStudents').textContent=students.length;$('premiumStudents').textContent=active;$('inactiveStudents').textContent=students.length-active;}
@@ -84,8 +95,58 @@ try{
  if(result.error){$('pageError').textContent='Could not update access: '+result.error.message;button.disabled=false;button.textContent=mode==='grant'?'Grant access':'Revoke access';return;}
  await loadData();
  }
+
+ async function loadCourses(){
+  const [cr,lr]=await Promise.all([
+   supabase.from('courses').select('id,title,description,is_published,created_at').order('created_at',{ascending:false}),
+   supabase.from('lessons').select('id,course_id,title,description,video_url,resource_url,sort_order').order('sort_order')
+  ]);
+  if(cr.error)throw new Error('Courses: '+cr.error.message);
+  if(lr.error)throw new Error('Lessons: '+lr.error.message);
+  courses=cr.data||[];lessons=lr.data||[];renderCourses();
+ }
+ function renderCourses(){
+  if(!courses.length){$('coursesList').innerHTML='<div class="empty">No courses yet. Create your first course above.</div>';return;}
+  $('coursesList').innerHTML=courses.map(course=>{
+   const items=lessons.filter(l=>l.course_id===course.id);
+   const studentOptions=students.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.full_name||s.email)+'</option>').join('');
+   return '<article class="card" style="margin:14px 0"><div class="toolbar" style="justify-content:space-between"><div><h3 style="margin:0 0 6px">'+esc(course.title)+'</h3><p class="small">'+esc(course.description||'No description')+'</p></div><span class="pill '+(course.is_published?'':'off')+'">'+(course.is_published?'PUBLISHED':'DRAFT')+'</span></div>'+
+    '<div class="toolbar"><button class="secondary action" data-course-publish="'+esc(course.id)+'" data-published="'+(!course.is_published)+'">'+(course.is_published?'Unpublish':'Publish')+'</button><button class="danger action" data-course-delete="'+esc(course.id)+'">Delete course</button></div>'+
+    '<div class="notice"><strong>Lessons ('+items.length+')</strong>'+(items.length?'<ol>'+items.map(l=>'<li style="padding:6px 0">'+esc(l.title)+(l.video_url?' · <a target="_blank" rel="noopener" href="'+esc(l.video_url)+'" style="color:#93C5FD">Open video</a>':'')+' <button class="action danger" data-lesson-delete="'+esc(l.id)+'">Delete</button></li>').join('')+'</ol>':'<p class="small">No lessons added yet.</p>')+'</div>'+
+    '<form class="toolbar" data-lesson-form="'+esc(course.id)+'" style="align-items:stretch"><input name="title" required maxlength="120" placeholder="Lesson title"><input name="video_url" type="url" placeholder="Video URL (optional)"><input name="description" placeholder="Lesson notes (optional)"><button type="submit">Add Lesson</button></form>'+
+    '<form class="toolbar" data-assign-form="'+esc(course.id)+'"><select name="student_id" required style="flex:1;min-width:200px;background:#071120;border:1px solid #294568;color:#fff;border-radius:10px;padding:12px"><option value="">Assign to student…</option>'+studentOptions+'</select><button type="submit" class="secondary">Assign Course</button></form></article>';
+  }).join('');
+ }
+ $('courseForm').addEventListener('submit',async e=>{
+  e.preventDefault();const title=$('courseTitle').value.trim(),description=$('courseDescription').value.trim();if(!title)return;
+  const b=e.submitter;b.disabled=true;b.textContent='Creating…';
+  const r=await supabase.from('courses').insert({title,description,created_by:session.user.id});
+  b.disabled=false;b.textContent='Create Course';
+  if(r.error){$('pageError').textContent='Could not create course: '+r.error.message;return;}
+  $('courseForm').reset();await loadCourses();
+ });
+ $('coursesList').addEventListener('submit',async e=>{
+  const lf=e.target.closest('form[data-lesson-form]');
+  const af=e.target.closest('form[data-assign-form]');
+  if(lf){e.preventDefault();const fd=new FormData(lf);const course_id=lf.dataset.lessonForm;const title=String(fd.get('title')||'').trim();const video_url=String(fd.get('video_url')||'').trim();const description=String(fd.get('description')||'').trim();const b=e.submitter;b.disabled=true;
+   const r=await supabase.from('lessons').insert({course_id,title,video_url,description,sort_order:lessons.filter(x=>x.course_id===course_id).length});
+   b.disabled=false;if(r.error){$('pageError').textContent='Could not add lesson: '+r.error.message;return;}await loadCourses();
+  }
+  if(af){e.preventDefault();const course_id=af.dataset.assignForm;const student_id=String(new FormData(af).get('student_id')||'');if(!student_id)return;const b=e.submitter;b.disabled=true;
+   const r=await supabase.from('course_enrollments').upsert({course_id,student_id,assigned_by:session.user.id},{onConflict:'course_id,student_id'});
+   b.disabled=false;if(r.error){$('pageError').textContent='Could not assign course: '+r.error.message;return;}b.textContent='Assigned';}
+ });
+ $('coursesList').addEventListener('click',async e=>{
+  const pub=e.target.closest('[data-course-publish]');
+  const del=e.target.closest('[data-course-delete]');
+  const ld=e.target.closest('[data-lesson-delete]');
+  if(pub){const r=await supabase.from('courses').update({is_published:pub.dataset.published==='true',updated_at:new Date().toISOString()}).eq('id',pub.dataset.coursePublish);if(r.error){$('pageError').textContent=r.error.message;return;}await loadCourses();}
+  if(del&&confirm('Delete this course and all its lessons and assignments?')){const r=await supabase.from('courses').delete().eq('id',del.dataset.courseDelete);if(r.error){$('pageError').textContent=r.error.message;return;}await loadCourses();}
+  if(ld&&confirm('Delete this lesson?')){const r=await supabase.from('lessons').delete().eq('id',ld.dataset.lessonDelete);if(r.error){$('pageError').textContent=r.error.message;return;}await loadCourses();}
+ });
+
  document.addEventListener('click',e=>{const b=e.target.closest('button[data-access]');if(b)changeAccess(b.dataset.access,b.dataset.mode,b);});
- document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['students','premium','overview'].forEach(t=>$(t+'Section').classList.toggle('hidden',t!==b.dataset.tab));}));
+ document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['students','premium','courses','overview'].forEach(t=>$(t+'Section').classList.toggle('hidden',t!==b.dataset.tab));if(b.dataset.tab==='courses')loadCourses().catch(e=>$('pageError').textContent=e.message);}));
  $('studentSearch').addEventListener('input',renderStudents);$('premiumSearch').addEventListener('input',renderPremium);$('refreshBtn').addEventListener('click',async()=>{try{await loadData()}catch(e){$('pageError').textContent=e.message}});
  $('logoutBtn').addEventListener('click',async()=>{await supabase.auth.signOut();location.replace('/admin-login.html');});
  await loadData();
