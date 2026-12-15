@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07110d">
+<title>Price Action Data | BLACKSWAN Trading Academy</title>
+<style>
+:root{color-scheme:dark;--bg:#07110d;--panel:#10241a;--green:#16a34a;--text:#f4f8f1;--muted:#a7b5a9;--line:rgba(22,163,74,.22)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0%,rgba(22,163,74,.13),transparent 40%),var(--bg);color:var(--text);font:15px/1.5 'DM Sans',Arial,sans-serif}
+.wrap{width:min(1200px,calc(100% - 32px));margin:38px auto}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:25px}.brand{font-weight:800;letter-spacing:.08em}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.2em}.back{color:var(--green);text-decoration:none;font-weight:700}
+h1{font-size:clamp(28px,4vw,42px);margin:0 0 5px}.sub{color:var(--muted);margin:0 0 25px}.panel{background:linear-gradient(145deg,#10241a,#0b1811);border:1px solid var(--line);border-radius:18px;padding:20px;margin:18px 0}
+.formgrid{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:12px}label{display:grid;gap:6px;color:#cbd8ca;font-size:12px;font-weight:700}input,select{width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;background:#07130c;color:var(--text);padding:11px;font:inherit}button{border:0;border-radius:9px;padding:11px 17px;background:var(--green);color:#07110d;font-weight:800;cursor:pointer}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.secondary{background:#17291e;color:var(--text);border:1px solid var(--line)}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:850px}th,td{text-align:left;padding:13px 12px;border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap}th{color:var(--green);font-size:12px;text-transform:uppercase;letter-spacing:.06em}td{color:#e5ece3}.empty{text-align:center;color:var(--muted);padding:28px}.note{color:var(--muted);font-size:12px;margin-top:12px}
+@media(max-width:760px){.formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:14px}}@media(max-width:420px){.formgrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><div class="brand">BLACKSWAN<small>TRADING ACADEMY</small></div><a class="back" href="./index.html">← Back to Website</a></header>
+<h1>Price Action Data</h1><p class="sub">Record and review your market observations in one place.</p>
+<section class="panel" aria-label="Add price action record">
+<form id="record-form">
+<div class="formgrid">
+<label>Index<input name="index" list="indices" placeholder="NIFTY 50" required><datalist id="indices"><option>NIFTY 50</option><option>SENSEX</option><option>BANKNIFTY</option><option>FINNIFTY</option></datalist></label>
+<label>Strike Price<input name="strike" type="number" min="0" step="any" placeholder="25000" required></label>
+<label>Call Type<select name="callType" required><option value="">Select</option><option>CALL</option><option>PUT</option></select></label>
+<label>Time Frame<select name="timeframe" required><option value="">Select</option><option>1 Minute</option><option>3 Minutes</option><option>5 Minutes</option><option>15 Minutes</option><option>30 Minutes</option><option>1 Hour</option><option>1 Day</option></select></label>
+<label>Open<input name="open" type="number" step="any" placeholder="Open" required></label>
+<label>High<input name="high" type="number" step="any" placeholder="High" required></label>
+<label>Low<input name="low" type="number" step="any" placeholder="Low" required></label>
+<label>Close<input name="close" type="number" step="any" placeholder="Close" required></label>
+</div><div class="actions"><button type="submit">Add Data</button><button class="secondary" type="button" id="export">Export CSV</button><button class="secondary" type="button" id="clear">Clear All</button></div>
+</form><p class="note">Entries are saved in this browser on this device. This page does not fetch live market prices or sync records between users.</p>
+</section>
+<section class="panel"><div class="tablewrap"><table><thead><tr><th>Index</th><th>Strike Price</th><th>Call Type</th><th>Time Frame</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Action</th></tr></thead><tbody id="records"><tr><td colspan="9" class="empty">No price action records added yet.</td></tr></tbody></table></div></section>
+</main>
+<script>
+(function(){
+const key='blackswan-price-action-records-v1',form=document.getElementById('record-form'),body=document.getElementById('records');
+let rows=[];try{rows=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(rows))rows=[];}catch(e){rows=[];}
+function save(){localStorage.setItem(key,JSON.stringify(rows));render();}
+function render(){body.replaceChildren();if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=9;td.className='empty';td.textContent='No price action records added yet.';tr.append(td);body.append(tr);return;}
+rows.forEach((r,i)=>{const tr=document.createElement('tr');[r.index,r.strike,r.callType,r.timeframe,r.open,r.high,r.low,r.close].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});const td=document.createElement('td'),btn=document.createElement('button');btn.type='button';btn.className='secondary';btn.textContent='Delete';btn.addEventListener('click',()=>{rows.splice(i,1);save();});td.append(btn);tr.append(td);body.append(tr);});}
+form.addEventListener('submit',e=>{e.preventDefault();const d=new FormData(form),r={};['index','strike','callType','timeframe','open','high','low','close'].forEach(k=>r[k]=String(d.get(k)||'').trim());if(Number(r.high)<Number(r.low)){alert('High must be greater than or equal to Low.');return;}rows.unshift(r);save();form.reset();});
+document.getElementById('clear').addEventListener('click',()=>{if(rows.length&&confirm('Delete all saved records from this browser?')){rows=[];save();}});
+document.getElementById('export').addEventListener('click',()=>{if(!rows.length){alert('No records to export.');return;}const cols=['Index','Strike Price','Call Type','Time Frame','Open','High','Low','Close'],keys=['index','strike','callType','timeframe','open','high','low','close'];const csv=[cols.join(','),...rows.map(r=>keys.map(k=>'"'+String(r[k]).replace(/"/g,'""')+'"').join(','))].join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'})),a=document.createElement('a');a.href=url;a.download='blackswan-price-action-data.csv';a.click();URL.revokeObjectURL(url);});
+render();
+})();
+</script></body></html>
