@@ -29,7 +29,7 @@ const form=document.getElementById('loginForm'),btn=document.getElementById('sub
 async function isMainAdmin(user){
  const {data:profile,error}=await supabase.from('profiles').select('email,full_name,role').eq('id',user.id).single();
  if(error)throw error;
- return profile && profile.role==='admin' && (profile.email||user.email||'').toLowerCase()==='rohitmiilnd19@gmail.com';
+ return profile && profile.role==='admin' && (profile.email||user.email||'').toLowerCase()==='rohitmilind19@gmail.com';
 }
 form.addEventListener('submit',async event=>{
  event.preventDefault();btn.disabled=true;status.style.color='#AAB7CA';status.textContent='Verifying admin account…';
