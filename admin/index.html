@@ -38,7 +38,7 @@ try{
  if(sessionError||!session){location.replace('/admin-login.html');throw new Error('Please sign in with the main-admin account.');}
  const {data:profile,error}=await supabase.from('profiles').select('email,full_name,role').eq('id',session.user.id).single();
  if(error)throw error;
- if(profile.role!=='admin'||(profile.email||session.user.email||'').toLowerCase()!=='rohitmiilnd19@gmail.com'){
+ if(profile.role!=='admin'||(profile.email||session.user.email||'').toLowerCase()!=='rohitmilind19@gmail.com'){
   await supabase.auth.signOut();location.replace('/admin-login.html');throw new Error('Admin authorization failed.');
  }
  document.getElementById('adminName').textContent=profile.full_name||'Mentor';
