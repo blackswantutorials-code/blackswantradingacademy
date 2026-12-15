@@ -1,4 +1,5 @@
 name: GitHub Pages Preview
+run-name: Blackswan preview deployment
 
 on:
   push:
