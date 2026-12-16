@@ -29,7 +29,7 @@
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
   const page=document.getElementById('bsw-ai-page');
   const history=[];
-  let count=0,busy=false;
+  let busy=false;
   function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
   function makeChat(parent,full){
     const shell=full?parent:el('section','');if(!full){shell.id='bsw-ai-shell';shell.hidden=true;}
@@ -47,8 +47,7 @@
     shell.append(log,status,form,foot);
     form.addEventListener('submit',async e=>{
       e.preventDefault();const message=input.value.trim();if(!message||busy)return;
-      if(count>=10){status.textContent='This browser session has reached its 10-message test limit. Please try again later.';return;}
-      count++;busy=true;send.disabled=true;input.disabled=true;status.textContent='BLACKSWAN AI is thinking…';
+      busy=true;send.disabled=true;input.disabled=true;status.textContent='BLACKSWAN AI is thinking…';
       log.append(el('div','bsw-ai-msg user',message));input.value='';log.scrollTop=log.scrollHeight;
       try{
         const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history:history.slice(-8)})});
