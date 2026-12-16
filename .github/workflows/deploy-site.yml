@@ -1,0 +1,39 @@
+name: Deploy BLACKSWAN Website
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "*.html"
+      - "ai/**"
+      - "assets/**"
+      - "_redirects"
+      - "_headers"
+      - "wrangler.jsonc"
+      - "sitemap.xml"
+      - "robots.txt"
+      - ".github/workflows/deploy-site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-blackswan-website
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Deploy website to Cloudflare
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Deploy BLACKSWAN website assets
+        run: npx wrangler deploy --config wrangler.jsonc
