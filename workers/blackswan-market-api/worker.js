@@ -544,6 +544,44 @@ async function runIndiaVixBacktest(request, env, headers) {
   }, 200, headers);
 }
 
+
+const PRICE_ACTION_INDICES = new Set(["NIFTY50","BANKNIFTY","SENSEX","BANKEX","FINNIFTY","MIDCAPNIFTY"]);
+async function priceActionApi(request, env, headers) {
+  if (!env.PAPER_DB) return response({success:false,message:"PAPER_DB D1 binding missing"},500,headers);
+  const url = new URL(request.url);
+  const index = String(url.searchParams.get("index") || "NIFTY50").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  const date = url.searchParams.get("date") || new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date());
+  const expiry = url.searchParams.get("expiry") || "ALL";
+  const optionType = String(url.searchParams.get("type") || "CE").toUpperCase();
+  const timeframe = String(url.searchParams.get("timeframe") || "1m").toLowerCase();
+  const strike = url.searchParams.get("strike") || "ALL";
+  if (!PRICE_ACTION_INDICES.has(index)) return response({success:false,message:"Unsupported index"},400,headers);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return response({success:false,message:"Invalid trading date"},400,headers);
+  if (!["CE","PE"].includes(optionType)) return response({success:false,message:"Call type must be CE or PE"},400,headers);
+  if (!["1m","5m"].includes(timeframe)) return response({success:false,message:"Timeframe must be 1m or 5m"},400,headers);
+  try {
+    if (url.pathname === "/api/price-action/expiries") {
+      const result = await env.PAPER_DB.prepare("SELECT DISTINCT expiry_date FROM price_action_candles WHERE underlying = ? AND trade_date = ? ORDER BY expiry_date DESC").bind(index,date).all();
+      return response({success:true,index,date,expiries:(result.results||[]).map(x=>x.expiry_date)},200,headers);
+    }
+    if (url.pathname === "/api/price-action/coverage") {
+      const result = await env.PAPER_DB.prepare("SELECT timeframe, MIN(trade_date) AS first_date, MAX(trade_date) AS last_date, COUNT(*) AS candle_count, COUNT(DISTINCT expiry_date) AS expiry_count FROM price_action_candles WHERE underlying = ? GROUP BY timeframe ORDER BY timeframe").bind(index).all();
+      return response({success:true,index,coverage:result.results||[],note:"Only candles actually stored in D1 are reported; unavailable historical data is not synthesized."},200,headers);
+    }
+    let sql = "SELECT underlying, trade_date, expiry_date, timeframe, option_type, strike_price, candle_time, open, high, low, close, volume, source FROM price_action_candles WHERE underlying = ? AND trade_date = ? AND timeframe = ? AND option_type = ?";
+    const args = [index,date,timeframe,optionType];
+    if (expiry !== "ALL") { sql += " AND expiry_date = ?"; args.push(expiry); }
+    if (strike !== "ALL") { const n = Number(strike); if (!Number.isFinite(n)) return response({success:false,message:"Invalid strike price"},400,headers); sql += " AND strike_price = ?"; args.push(n); }
+    sql += " ORDER BY strike_price ASC, candle_time ASC LIMIT 1500";
+    const result = await env.PAPER_DB.prepare(sql).bind(...args).all();
+    const rows = result.results || [];
+    const strikes = [...new Set(rows.map(x=>Number(x.strike_price)))].sort((a,b)=>a-b);
+    return response({success:true,index,date,expiry,timeframe,optionType,strike,rows,strikes,count:rows.length,source:"Cloudflare D1 archive"},200,headers);
+  } catch (error) {
+    return response({success:false,message:error.message || "Price Action query failed",setupRequired:true},500,headers);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const headers = corsHeaders();
@@ -562,6 +600,10 @@ export default {
       } catch (error) {
         return response({ success: false, message: error.message || "India VIX backtest failed" }, 502, headers);
       }
+    }
+
+    if (path.startsWith("/api/price-action/") && request.method === "GET") {
+      return await priceActionApi(request, env, headers);
     }
 
     if (path === "/api/market/quotes" && request.method === "GET") {
