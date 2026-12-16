@@ -561,8 +561,17 @@ async function priceActionApi(request, env, headers) {
   if (!["1m","5m"].includes(timeframe)) return response({success:false,message:"Timeframe must be 1m or 5m"},400,headers);
   try {
     if (url.pathname === "/api/price-action/expiries") {
-      const result = await env.PAPER_DB.prepare("SELECT DISTINCT expiry_date FROM price_action_candles WHERE underlying = ? AND trade_date = ? ORDER BY expiry_date DESC").bind(index,date).all();
-      return response({success:true,index,date,expiries:(result.results||[]).map(x=>x.expiry_date)},200,headers);
+      const expiryResult = await env.PAPER_DB.prepare(
+        "SELECT DISTINCT expiry_date FROM price_action_candles WHERE underlying = ? ORDER BY expiry_date DESC"
+      ).bind(index).all();
+      const dateResult = await env.PAPER_DB.prepare(
+        "SELECT DISTINCT trade_date FROM price_action_candles WHERE underlying = ? AND (? = 'ALL' OR expiry_date = ?) ORDER BY trade_date DESC LIMIT 1000"
+      ).bind(index, expiry, expiry).all();
+      return response({
+        success:true,index,
+        expiries:(expiryResult.results||[]).map(x=>x.expiry_date),
+        tradeDates:(dateResult.results||[]).map(x=>x.trade_date)
+      },200,headers);
     }
     if (url.pathname === "/api/price-action/coverage") {
       const result = await env.PAPER_DB.prepare("SELECT timeframe, MIN(trade_date) AS first_date, MAX(trade_date) AS last_date, COUNT(*) AS candle_count, COUNT(DISTINCT expiry_date) AS expiry_count FROM price_action_candles WHERE underlying = ? GROUP BY timeframe ORDER BY timeframe").bind(index).all();
@@ -575,7 +584,11 @@ async function priceActionApi(request, env, headers) {
     sql += " ORDER BY strike_price ASC, candle_time ASC LIMIT 1500";
     const result = await env.PAPER_DB.prepare(sql).bind(...args).all();
     const rows = result.results || [];
-    const strikes = [...new Set(rows.map(x=>Number(x.strike_price)))].sort((a,b)=>a-b);
+    let strikeSql = "SELECT DISTINCT strike_price FROM price_action_candles WHERE underlying = ? AND trade_date = ? AND timeframe = ? AND option_type = ?";
+    const strikeArgs = [index,date,timeframe,optionType];
+    if (expiry !== "ALL") { strikeSql += " AND expiry_date = ?"; strikeArgs.push(expiry); }
+    const strikeResult = await env.PAPER_DB.prepare(strikeSql + " ORDER BY strike_price ASC").bind(...strikeArgs).all();
+    const strikes = (strikeResult.results||[]).map(x=>Number(x.strike_price));
     return response({success:true,index,date,expiry,timeframe,optionType,strike,rows,strikes,count:rows.length,source:"Cloudflare D1 archive"},200,headers);
   } catch (error) {
     return response({success:false,message:error.message || "Price Action query failed",setupRequired:true},500,headers);
