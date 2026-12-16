@@ -169,7 +169,7 @@
       try{
         const u=new URL(api+'/api/price-action/expiries');u.searchParams.set('index',index.value);u.searchParams.set('expiry',selectedExpiry);
         const r=await fetch(u,{headers:{Accept:'application/json'},cache:'no-store'});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||'Could not load expiry dates');
-        const expiryDates=[...new Set((d.expiries||[]).filter(x=>/^\\d{4}-\\d{2}-\\d{2}$/.test(x)))];
+        const expiryDates=[...new Set((d.expiries||[]).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)))];
         const currentExpiry=d.currentExpiry||null;
         const previousDates=expiryDates.filter(x=>x!==currentExpiry);
         const addExpiryGroup=(label,dates)=>{if(!dates.length)return;const group=document.createElement('optgroup');group.label=label;dates.forEach(x=>group.append(new Option(x,x)));expiry.append(group);};
