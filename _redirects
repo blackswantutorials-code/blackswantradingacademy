@@ -2,3 +2,5 @@
 /student  /student-dashboard.html  302
 /finance-news  /finance-news.html  200
 /india-vix-analysis  /india-vix-analysis.html  200
+/price-action  /ai/?module=price-action  302
+/price-action/  /ai/?module=price-action  302
