@@ -63,6 +63,7 @@
   .bsw-price-table th{color:#91a8c3;background:#0d1e31}
   .bsw-price-table th:first-child,.bsw-price-table td:first-child{text-align:left}
   .bsw-price-status{color:#9bb4d0;font-size:11px;padding:12px 2px}
+  .bsw-pa-chart-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.bsw-pa-chart{min-width:0;border:1px solid var(--line);border-radius:12px;background:linear-gradient(160deg,#10243b,#081626);padding:12px}.bsw-pa-chart h3{font:700 11px Sora;margin:0 0 5px;color:#cfe2fb;letter-spacing:.06em}.bsw-pa-chart small{display:block;color:#7f9ab8;font-size:9px;margin-bottom:8px}.bsw-pa-chart svg{display:block;width:100%;height:150px;overflow:visible}.bsw-pa-chart-empty{height:150px;display:grid;place-items:center;text-align:center;color:#91a8c3;font-size:11px;padding:12px;border:1px dashed #294665;border-radius:8px}.bsw-pa-chart-meta{display:flex;justify-content:space-between;color:#8ea8c5;font-size:9px;margin-top:6px;gap:6px}@media(max-width:900px){.bsw-pa-chart-grid{grid-template-columns:1fr}}
   .bsw-price-empty{padding:32px;text-align:center;color:#91a8c3;font-size:12px}
   .bsw-price-actions{display:flex;gap:8px;align-items:center;margin-left:auto}
   @media(max-width:850px){.bsw-price-panel{grid-column:1;grid-row:4}.bsw-workspace{grid-column:1;grid-row:4}.bsw-price-field{flex:1}}
@@ -149,6 +150,14 @@
     const actions=el('div','bsw-price-actions');const exportBtn=el('button','bsw-price-tab','↓ Export Excel');exportBtn.type='button';actions.append(exportBtn);toolbar.append(actions);panel.append(toolbar);
     const timeTabs=el('div','bsw-price-tabs');const calendarBtn=el('button','bsw-price-tab','▦ Calendar');calendarBtn.type='button';calendarBtn.addEventListener('click',()=>{date.focus();if(date.showPicker)date.showPicker();});timeTabs.append(calendarBtn);const one=el('button','bsw-price-tab active','1 Minute');const five=el('button','bsw-price-tab','5 Minutes');one.type=five.type='button';timeTabs.append(one,five);panel.append(timeTabs);
     const status=el('div','bsw-price-status','Loading expiry dates and archived Price Action data…');panel.append(status);
+    const chartGrid=el('div','bsw-pa-chart-grid');
+    const makeChartCard=(title,sub)=>{const card=el('div','bsw-pa-chart');card.append(el('h3','',title),el('small','',sub));const area=el('div','bsw-pa-chart-empty','Waiting for real archived candles…');card.append(area);const meta=el('div','bsw-pa-chart-meta','—');card.append(meta);chartGrid.append(card);return {area,meta};};
+    const indexChart=makeChartCard('INDEX • '+index.options[index.selectedIndex].text,'Underlying index • '+timeframe);
+    const ceChart=makeChartCard('CALL PREMIUM • CE','Selected expiry / strike • '+timeframe);
+    const peChart=makeChartCard('PUT PREMIUM • PE','Selected expiry / strike • '+timeframe);
+    panel.append(chartGrid);
+    const drawChart=(target,rows,label)=>{const points=(rows||[]).filter(x=>Number.isFinite(Number(x.close))).sort((a,b)=>String(a.candle_time).localeCompare(String(b.candle_time)));if(!points.length){target.area.className='bsw-pa-chart-empty';target.area.textContent='No archived candles available for this selection.';target.meta.textContent='No data';return;}const vals=points.map(x=>Number(x.close)),min=Math.min(...vals),max=Math.max(...vals),range=max-min||1,w=600,h=150,pad=12;const coords=vals.map((v,i)=>[pad+(points.length===1?0:i*(w-2*pad)/(points.length-1)),h-pad-(v-min)*(h-2*pad)/range]);const line=coords.map(p=>p.join(',')).join(' ');const last=vals[vals.length-1];target.area.className='';target.area.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+label+' close price chart"><line x1="'+pad+'" y1="'+(h-pad)+'" x2="'+(w-pad)+'" y2="'+(h-pad)+'" stroke="#294665" stroke-width="1"/><polyline points="'+line+'" fill="none" stroke="#48a0ff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>';target.meta.textContent=points.length+' candles • Last close '+last+' • '+points[0].candle_time+' – '+points[points.length-1].candle_time;};
+    const refreshCharts=async()=>{const chosenStrike=strike.value||'ALL';const fetchType=async(type)=>{const u=new URL(api+'/api/price-action/candles');[['index',index.value],['date',date.value],['expiry',expiry.value],['type',type],['strike',chosenStrike],['timeframe',timeframe]].forEach(([k,v])=>u.searchParams.set(k,v));const r=await fetch(u,{headers:{Accept:'application/json'},cache:'no-store'});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||'Chart data unavailable');return d.rows||[];};try{const [ce,pe]=await Promise.all([fetchType('CE'),fetchType('PE')]);drawChart(ceChart,ce,'CE premium');drawChart(peChart,pe,'PE premium');}catch(e){ceChart.area.textContent='CE chart unavailable: '+e.message;peChart.area.textContent='PE chart unavailable: '+e.message;}indexChart.area.className='bsw-pa-chart-empty';indexChart.area.textContent='Index candles are not yet archived in D1. This chart will display once the index-candle data feed is added; no sample prices are shown.';indexChart.meta.textContent='Index archive pending';};
     const tableWrap=el('div','bsw-price-tablewrap');const table=el('table','bsw-price-table');const thead=document.createElement('thead');const tr=document.createElement('tr');['INDEX','EXPIRY','TRADING DATE','CALL TYPE','STRIKE PRICE','TIME','OPEN','HIGH','LOW','CLOSE','VOLUME'].forEach(t=>tr.append(el('th','',t)));thead.append(tr);table.append(thead);const tbody=document.createElement('tbody');table.append(tbody);tableWrap.append(table);panel.append(tableWrap);
     const note=el('div','bsw-price-status','Expiry dates, previous trading dates and strike prices are listed only when matching records exist in the D1 archive. Historical candles are never fabricated.');panel.append(note);
     let timeframe='1m',lastRows=[];
@@ -178,13 +187,13 @@
         status.textContent=lastRows.length+' candles loaded • '+d.index+' • '+d.date+' • '+d.timeframe+' • '+(d.strikes||[]).length+' available strikes • '+d.source;
       }catch(e){status.textContent='Data unavailable: '+e.message;lastRows=[];}
     };
-    const refresh=async()=>{await fillExpiryAndDates();await load();};
+    const refresh=async()=>{await fillExpiryAndDates();await load();await refreshCharts();};
     index.addEventListener('change',refresh);
-    expiry.addEventListener('change',async()=>{await fillExpiryAndDates();await load();});
-    date.addEventListener('change',()=>{previousDate.value=date.value;load();});
-    previousDate.addEventListener('change',()=>{if(previousDate.value){date.value=previousDate.value;load();}});
-    call.addEventListener('change',load);strike.addEventListener('change',load);
-    one.addEventListener('click',()=>{timeframe='1m';one.classList.add('active');five.classList.remove('active');load();});five.addEventListener('click',()=>{timeframe='5m';five.classList.add('active');one.classList.remove('active');load();});
+    expiry.addEventListener('change',async()=>{await fillExpiryAndDates();await load();await refreshCharts();});
+    date.addEventListener('change',()=>{previousDate.value=date.value;load();refreshCharts();});
+    previousDate.addEventListener('change',()=>{if(previousDate.value){date.value=previousDate.value;load();refreshCharts();}});
+    call.addEventListener('change',load);strike.addEventListener('change',()=>{load();refreshCharts();});
+    one.addEventListener('click',()=>{timeframe='1m';one.classList.add('active');five.classList.remove('active');load();refreshCharts();});five.addEventListener('click',()=>{timeframe='5m';five.classList.add('active');one.classList.remove('active');load();refreshCharts();});
     exportBtn.addEventListener('click',()=>{
       if(!lastRows.length){status.textContent='No rows to export. Select a date/expiry with archived data first.';return;}
       const cols=[['Index','underlying'],['Expiry Date','expiry_date'],['Trading Date','trade_date'],['Timeframe','timeframe'],['Option Type','option_type'],['Strike Price','strike_price'],['Candle Time','candle_time'],['Open','open'],['High','high'],['Low','low'],['Close','close'],['Volume','volume'],['Source','source']];
