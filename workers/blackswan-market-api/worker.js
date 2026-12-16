@@ -638,7 +638,25 @@ async function priceActionApi(request, env, headers) {
     if (url.pathname === "/api/price-action/expiries") {
       if (!env.ANGEL_CACHE) throw new Error("ANGEL_CACHE KV binding missing");
       const contracts = await getPriceActionContracts(env,index);
-      const expiryDates = [...new Set(contracts.map(x=>x.expiry))].sort().reverse();
+      const expiryDates = [...new Set(contracts.map(x=>x.expiry))].sort();
+      // Current index-option weekly series: NIFTY (NSE) and SENSEX (BSE) only.
+      // All other supported indices in this panel have monthly expiries only.
+      const weeklyExpiryIndices = new Set(["NIFTY50","SENSEX"]);
+      const lastExpiryByMonth = new Map();
+      for (const d of expiryDates) {
+        const month = d.slice(0,7);
+        if (!lastExpiryByMonth.has(month) || d > lastExpiryByMonth.get(month)) lastExpiryByMonth.set(month,d);
+      }
+      const expiryTypes = Object.fromEntries(expiryDates.map(d => [
+        d,
+        weeklyExpiryIndices.has(index) && lastExpiryByMonth.get(d.slice(0,7)) !== d ? "WEEKLY" : "MONTHLY"
+      ]));
+      const expirySchedule = {
+        exchange: ["SENSEX","BANKEX"].includes(index) ? "BSE" : "NSE",
+        weeklyAvailable: weeklyExpiryIndices.has(index),
+        weeklyDay: index === "NIFTY50" ? "Tuesday" : index === "SENSEX" ? "Thursday" : null,
+        monthlyDay: ["SENSEX","BANKEX"].includes(index) ? "Last Thursday" : "Last Tuesday"
+      };
       const dateResult = await env.PAPER_DB.prepare(
         "SELECT DISTINCT trade_date FROM price_action_candles WHERE underlying = ? AND (? = 'ALL' OR expiry_date = ?) ORDER BY trade_date DESC LIMIT 1000"
       ).bind(index, expiry, expiry).all();
@@ -646,7 +664,7 @@ async function priceActionApi(request, env, headers) {
       const expiryLimit = expiry === "ALL" ? null : expiry;
       const candidateDates = recentWeekdayDates(60).filter(x => !expiryLimit || x <= expiryLimit);
       const tradeDates = [...new Set([...archivedDates, ...candidateDates])].sort().reverse();
-      return response({success:true,index,expiries:expiryDates,tradeDates,archivedDates,contractCount:contracts.length,source:"Angel One instrument master + recent weekdays (candles remain data-verified)"},200,headers);
+      return response({success:true,index,expiries:expiryDates.reverse(),expiryTypes,expirySchedule,tradeDates,archivedDates,contractCount:contracts.length,source:"Angel One instrument master + exchange expiry schedule"},200,headers);
     }
     if (url.pathname === "/api/price-action/contracts") {
       if (!env.ANGEL_CACHE) throw new Error("ANGEL_CACHE KV binding missing");
