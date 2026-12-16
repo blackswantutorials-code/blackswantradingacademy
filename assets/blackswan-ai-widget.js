@@ -48,7 +48,25 @@
   @media(max-width:850px){.bsw-terminal{grid-template-columns:1fr;grid-template-rows:auto auto auto auto}.bsw-sidebar{grid-column:1;grid-row:3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.bsw-side-label,.bsw-side-list,.bsw-side-note{display:none}.bsw-workspace{grid-column:1;grid-row:4;min-height:620px}.bsw-tickers{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media(max-width:520px){.bsw-tickers{grid-template-columns:1fr}#bsw-ai-page{padding:9px}.bsw-top{padding:12px}.bsw-brand strong{font-size:14px}.bsw-top-right{font-size:10px}.bsw-ticker{padding:10px}.bsw-sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}.bsw-workspace{min-height:650px}.bsw-log{padding:13px}.bsw-msg{max-width:96%;font-size:12px}.bsw-tool{width:32px;height:34px;flex-basis:32px}.bsw-send{padding:0 11px}}
   `;
-  const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
+  const style=document.createElement('style');style.textContent=css+`
+  .bsw-price-panel{grid-column:2;grid-row:3;min-width:0;border:1px solid var(--line);border-radius:16px;background:#071525;display:none;flex-direction:column;overflow:auto;padding:16px}
+  .bsw-price-panel.open{display:flex}
+  .bsw-price-toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:end;padding:12px 0}
+  .bsw-price-field{display:grid;gap:5px;color:#91a8c3;font-size:10px;min-width:120px}
+  .bsw-price-field select,.bsw-price-field input{background:#081525;color:#edf5ff;border:1px solid #294663;border-radius:8px;padding:9px;min-width:120px}
+  .bsw-price-tabs{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+  .bsw-price-tab{background:#10243b;border:1px solid #294663;color:#c5dcf8;border-radius:8px;padding:8px 12px;cursor:pointer}
+  .bsw-price-tab.active{background:#164a7d;border-color:#2588ff;color:#fff}
+  .bsw-price-tablewrap{overflow:auto;border:1px solid #203a59;border-radius:10px}
+  .bsw-price-table{width:100%;border-collapse:collapse;min-width:760px;font-size:12px}
+  .bsw-price-table th,.bsw-price-table td{text-align:right;padding:11px 12px;border-bottom:1px solid #1c3550;white-space:nowrap}
+  .bsw-price-table th{color:#91a8c3;background:#0d1e31}
+  .bsw-price-table th:first-child,.bsw-price-table td:first-child{text-align:left}
+  .bsw-price-status{color:#9bb4d0;font-size:11px;padding:12px 2px}
+  .bsw-price-empty{padding:32px;text-align:center;color:#91a8c3;font-size:12px}
+  .bsw-price-actions{display:flex;gap:8px;align-items:center;margin-left:auto}
+  @media(max-width:850px){.bsw-price-panel{grid-column:1;grid-row:4}.bsw-workspace{grid-column:1;grid-row:4}.bsw-price-field{flex:1}}
+`;document.head.appendChild(style);
   const page=document.getElementById('bsw-ai-page');const history=[];let busy=false,think=false,attachment=null;
   const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
   const MARKET_API='https://blackswan-market-api.blackswantutorials.workers.dev/api/market/quotes';
@@ -116,14 +134,42 @@
     form.addEventListener('submit',async e=>{e.preventDefault();const typed=input.value.trim();if((!typed&&!attachment)||busy)return;if(attachment&&!typed){status.textContent='Please add a text question with the attachment.';return;}let message=typed;if(think)message='Please provide a deeper, structured analysis with clear reasoning summary, assumptions, risks, and a concise conclusion. Do not reveal hidden chain-of-thought. User question: '+typed;if(attachment)message+=' [Attachment selected: '+attachment.name+'. The file is not yet transmitted for AI visual/document analysis.]';busy=true;send.disabled=true;input.disabled=true;status.textContent='BLACKSWAN AI is thinking…';log.append(el('div','bsw-msg user',typed+(attachment?'\n📎 '+attachment.name:'')));input.value='';try{const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history:history.slice(-8)})});const data=await response.json();if(!response.ok)throw new Error(data.error||'AI service unavailable');const reply=String(data.reply||'Please try again.');history.push({role:'user',content:message},{role:'assistant',content:reply});log.append(el('div','bsw-msg bot',reply));}catch(err){log.append(el('div','bsw-msg bot','Sorry, I could not connect right now. '+err.message));}finally{busy=false;send.disabled=false;input.disabled=false;input.focus();status.textContent='';log.scrollTop=log.scrollHeight;attachment=null;file.value='';preview.replaceChildren();preview.classList.add('bsw-hidden');}log.scrollTop=log.scrollHeight;});
     input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit();}});
   }
+
+  function buildPriceActionPanel(panel){
+    panel.className='bsw-price-panel';
+    const head=el('div','bsw-work-head');const hg=el('div');hg.append(el('h1','','PRICE ACTION • OPTIONS OHLC'),el('p','','1-minute & 5-minute candles • Full expiry archive where data is available'));const back=el('button','bsw-price-tab','← Back to AI');back.type='button';head.append(hg,back);panel.append(head);
+    const toolbar=el('div','bsw-price-toolbar');
+    const makeField=(label,tag,options)=>{const box=el('label','bsw-price-field',label);const input=document.createElement(tag);if(tag==='select'){options.forEach(o=>{const op=document.createElement('option');op.value=o.value;op.textContent=o.label;input.append(op);});}box.append(input);toolbar.append(box);return input;};
+    const index=makeField('INDEX','select',[['NIFTY50','NIFTY 50'],['BANKNIFTY','BANK NIFTY'],['SENSEX','SENSEX'],['BANKEX','BANKEX'],['FINNIFTY','FIN NIFTY'],['MIDCAPNIFTY','MIDCAP NIFTY']].map(x=>({value:x[0],label:x[1]})));
+    const date=makeField('TRADING DATE','input',[]);date.type='date';date.value=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(new Date());
+    const expiry=makeField('EXPIRY','select',[{value:'ALL',label:'All available expiries'}]);
+    const call=makeField('CALL TYPE','select',[{value:'CE',label:'CE'},{value:'PE',label:'PE'}]);
+    const strike=makeField('STRIKE PRICE','select',[{value:'ALL',label:'All strikes'}]);
+    const actions=el('div','bsw-price-actions');const exportBtn=el('button','bsw-price-tab','↓ Export CSV');exportBtn.type='button';actions.append(exportBtn);toolbar.append(actions);panel.append(toolbar);
+    const timeTabs=el('div','bsw-price-tabs');const one=el('button','bsw-price-tab active','1 Minute');const five=el('button','bsw-price-tab','5 Minutes');one.type=five.type='button';timeTabs.append(one,five);panel.append(timeTabs);
+    const status=el('div','bsw-price-status','Loading archived Price Action data…');panel.append(status);
+    const tableWrap=el('div','bsw-price-tablewrap');const table=el('table','bsw-price-table');const thead=document.createElement('thead');const tr=document.createElement('tr');['INDEX','CALL TYPE','STRIKE PRICE','TIME','OPEN','HIGH','LOW','CLOSE'].forEach(t=>tr.append(el('th','',t)));thead.append(tr);table.append(thead);const tbody=document.createElement('tbody');table.append(tbody);tableWrap.append(table);panel.append(tableWrap);
+    const note=el('div','bsw-price-status','Historical coverage depends on the data available from the broker and the date on which BLACKSWAN began archiving. Missing historical candles will not be fabricated.');panel.append(note);
+    let timeframe='1m',lastRows=[];
+    const api='https://blackswan-market-api.blackswantutorials.workers.dev';
+    const fillExpiries=async()=>{expiry.replaceChildren();expiry.append(new Option('All available expiries','ALL'));try{const u=new URL(api+'/api/price-action/expiries');u.searchParams.set('index',index.value);u.searchParams.set('date',date.value);const r=await fetch(u);const d=await r.json();(d.expiries||[]).forEach(x=>expiry.append(new Option(x,x)));}catch(e){}};
+    const load=async()=>{status.textContent='Fetching D1 archive…';tbody.replaceChildren();try{const u=new URL(api+'/api/price-action/candles');[['index',index.value],['date',date.value],['expiry',expiry.value],['type',call.value],['strike',strike.value],['timeframe',timeframe]].forEach(([k,v])=>u.searchParams.set(k,v));const r=await fetch(u,{headers:{Accept:'application/json'},cache:'no-store'});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||'Price Action API unavailable');lastRows=d.rows||[];const selected=strike.value;if(selected==='ALL'){const prior=strike.value;strike.replaceChildren(new Option('All strikes','ALL'));(d.strikes||[]).forEach(x=>strike.append(new Option(String(x),String(x))));strike.value=prior;}if(!lastRows.length){status.textContent='No archived candles found for this selection.';tbody.append(el('tr','', ''));const empty=el('td','bsw-price-empty','No data stored for this date / expiry / strike. Historical records will appear after the ingestion pipeline is enabled.');empty.colSpan=8;const er=document.createElement('tr');er.append(empty);tbody.replaceChildren(er);return;}lastRows.forEach((x,i)=>{const row=document.createElement('tr');[String(i+1),x.option_type||call.value,String(x.strike_price),x.candle_time,x.open,x.high,x.low,x.close].forEach(v=>row.append(el('td','',String(v??'—'))));tbody.append(row);});status.textContent=lastRows.length+' candles loaded • '+d.index+' • '+d.date+' • '+d.timeframe+' • Source: '+d.source;}catch(e){status.textContent='Data unavailable: '+e.message+' (D1 schema migration may still be pending).';lastRows=[];}};
+    const refresh=async()=>{await fillExpiries();await load();};
+    [index,date,expiry,call,strike].forEach(x=>x.addEventListener('change',load));index.addEventListener('change',refresh);date.addEventListener('change',refresh);
+    one.addEventListener('click',()=>{timeframe='1m';one.classList.add('active');five.classList.remove('active');load();});five.addEventListener('click',()=>{timeframe='5m';five.classList.add('active');one.classList.remove('active');load();});
+    exportBtn.addEventListener('click',()=>{if(!lastRows.length){status.textContent='No rows to export.';return;}const cols=['underlying','trade_date','expiry_date','timeframe','option_type','strike_price','candle_time','open','high','low','close','volume'];const csv=[cols.join(','),...lastRows.map(row=>cols.map(k=>JSON.stringify(row[k]??'')).join(','))].join('\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='blackswan-price-action-'+date.value+'.csv';a.click();URL.revokeObjectURL(a.href);});
+    back.addEventListener('click',()=>{panel.classList.remove('open');const chat=panel.parentElement.querySelector('.bsw-workspace');if(chat)chat.style.display='flex';});
+    refresh();
+  }
+
   function mountTerminal(host){
     const app=el('div','bsw-terminal');
     const top=el('header','bsw-top');const brand=el('div','bsw-brand');brand.append(el('div','bsw-orb','◈'));const name=el('div');name.append(el('strong','','BLACKSWAN AI'),el('small','','MARKET INTELLIGENCE TERMINAL'));brand.append(name);const tr=el('div','bsw-top-right');tr.append(el('span','bsw-online','AI READY'),el('span','','IST • INDIA'));top.append(brand,tr);app.append(top);
     const tickers=el('div','bsw-tickers');mountLiveTickers(tickers);app.append(tickers);
     const side=el('aside','bsw-sidebar');side.append(el('div','bsw-side-label','Workspace'));const newChat=el('button','bsw-side-btn active','＋  New conversation');newChat.type='button';newChat.addEventListener('click',()=>{history.length=0;const log=host.querySelector('.bsw-log');log.replaceChildren(el('div','bsw-msg bot','नमस्कार! मी BLACKSWAN AI. नवीन संभाषण सुरू झाले. तुमचा प्रश्न विचारा.'));});side.append(newChat);
-    side.append(el('div','bsw-side-label','AI Modules'));const list=el('div','bsw-side-list');['◈  Market Analyst','⌁  Options Intelligence','◉  India VIX Research','▤  Economic Calendar','▣  Trading Academy Tutor'].forEach(s=>list.append(el('div','bsw-side-item',s)));side.append(list);
+    side.append(el('div','bsw-side-label','AI Modules'));const list=el('div','bsw-side-list');['◈  Market Analyst','⌁  Options Intelligence','◉  India VIX Research','▤  Economic Calendar','▣  Trading Academy Tutor'].forEach(s=>list.append(el('div','bsw-side-item',s)));const paBtn=el('button','bsw-side-btn','▥  Price Action');paBtn.type='button';list.append(paBtn);side.append(list);
     const note=el('div','bsw-side-note','Live index quotes are fetched securely from the BLACKSWAN market-data Worker. If the feed disconnects, the terminal will show its status instead of inventing prices. AI output is educational, not a trade instruction.');side.append(note);app.append(side);
-    const work=el('section','');buildChat(work,true);app.append(work);host.replaceChildren(app);
+    const work=el('section','');buildChat(work,true);app.append(work);const pricePanel=el('section','');buildPriceActionPanel(pricePanel);app.append(pricePanel);paBtn.addEventListener('click',()=>{work.style.display='none';pricePanel.classList.add('open');});host.replaceChildren(app);
   }
   if(page){mountTerminal(page);return;}
   const launch=el('button','');launch.id='bsw-ai-launch';launch.textContent='◈  BLACKSWAN AI';const shell=el('section','');shell.id='bsw-ai-shell';shell.hidden=true;buildChat(shell,false);document.body.append(launch,shell);launch.addEventListener('click',()=>{shell.hidden=!shell.hidden;});
