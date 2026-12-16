@@ -641,12 +641,12 @@ async function priceActionApi(request, env, headers) {
       const today = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date());
       // Keep only the nearest active/upcoming expiry from the live master.
       // Older expiries are sourced from actual archived D1 candle records only.
-      const liveExpiryDates = [...new Set(contracts.map(x=>x.expiry).filter(x=>/^\\d{4}-\\d{2}-\\d{2}$/.test(x) && x >= today))].sort();
+      const liveExpiryDates = [...new Set(contracts.map(x=>x.expiry).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x) && x >= today))].sort();
       const currentExpiry = liveExpiryDates[0] || null;
       const historyResult = await env.PAPER_DB.prepare(
         "SELECT DISTINCT expiry_date FROM price_action_candles WHERE underlying = ? AND expiry_date IS NOT NULL AND expiry_date < ? ORDER BY expiry_date DESC LIMIT 500"
       ).bind(index,today).all();
-      const previousExpiryDates = [...new Set((historyResult.results || []).map(x=>x.expiry_date).filter(x=>/^\\d{4}-\\d{2}-\\d{2}$/.test(x)))].sort().reverse();
+      const previousExpiryDates = [...new Set((historyResult.results || []).map(x=>x.expiry_date).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)))].sort().reverse();
       const expiryDates = [...new Set([...(currentExpiry ? [currentExpiry] : []), ...previousExpiryDates])];
       const weeklyExpiryIndices = new Set(["NIFTY50","SENSEX"]);
       const weeklyDay = index === "NIFTY50" ? 2 : index === "SENSEX" ? 4 : null;
