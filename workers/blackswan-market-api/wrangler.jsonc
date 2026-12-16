@@ -2,6 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "blackswan-market-api",
   "main": "worker.js",
+  "migrations_dir": "migrations",
   "compatibility_date": "2026-12-14",
   "kv_namespaces": [
     {
