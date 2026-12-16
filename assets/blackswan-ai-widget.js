@@ -10,9 +10,9 @@
   .bsw-brand{display:flex;align-items:center;gap:12px}.bsw-orb{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#287bff,#1746a0);box-shadow:0 0 28px #287bff55;font-size:20px}
   .bsw-brand strong{font:800 17px Sora,Inter,sans-serif;letter-spacing:.04em}.bsw-brand small{display:block;color:#9cb5d2;font-size:10px;letter-spacing:.14em;margin-top:4px}
   .bsw-top-right{display:flex;align-items:center;gap:10px;color:#a9bfd9;font-size:12px}.bsw-online{color:#5ee0ac}.bsw-online:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#20c997;margin-right:7px;box-shadow:0 0 10px #20c997}
-  .bsw-tickers{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .bsw-tickers{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
   .bsw-ticker{border:1px solid var(--line);background:linear-gradient(145deg,#0e2137,#091728);border-radius:13px;padding:12px 14px;min-width:0}
-  .bsw-ticker b{display:block;font:700 12px Sora;color:#d9eaff}.bsw-ticker span{display:block;color:#7f9ab8;font-size:10px;margin-top:5px}
+  .bsw-ticker b{display:block;font:700 11px Sora;color:#9db9da;letter-spacing:.08em}.bsw-ticker .bsw-ticker-price{display:block;color:#f0f6ff;font:800 clamp(20px,2.1vw,27px) Sora,Inter,sans-serif;margin-top:8px;letter-spacing:-.04em}.bsw-ticker .bsw-ticker-change{display:block;font:700 11px Inter,sans-serif;margin-top:5px}.bsw-ticker .bsw-ticker-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#7f9ab8;font-size:9px;margin-top:10px}.bsw-ticker .bsw-ticker-state{color:#f5c76b}.bsw-ticker.up .bsw-ticker-change{color:#20c997}.bsw-ticker.down .bsw-ticker-change{color:#ff667a}.bsw-ticker.live .bsw-ticker-state{color:#20c997}.bsw-ticker .bsw-ticker-state:before{content:'●';font-size:8px;margin-right:5px}
   .bsw-sidebar{grid-column:1;grid-row:3;border:1px solid var(--line);border-radius:16px;background:#091729;padding:15px;display:flex;flex-direction:column;gap:16px}
   .bsw-side-label{color:#718ba8;font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
   .bsw-side-btn{width:100%;text-align:left;border:1px solid #294665;border-radius:10px;padding:11px;background:#10243a;color:#dcecff;font:600 12px Inter;cursor:pointer}
@@ -46,11 +46,52 @@
   #bsw-ai-shell{position:fixed;left:18px;bottom:142px;z-index:9999;width:min(420px,calc(100vw - 28px));height:min(640px,calc(100dvh - 110px));display:flex;flex-direction:column;background:var(--bg);color:var(--text);border:1px solid #31517b;border-radius:20px;box-shadow:0 24px 70px #000b;overflow:hidden;font:14px Inter}
   #bsw-ai-shell[hidden]{display:none!important}
   @media(max-width:850px){.bsw-terminal{grid-template-columns:1fr;grid-template-rows:auto auto auto auto}.bsw-sidebar{grid-column:1;grid-row:3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.bsw-side-label,.bsw-side-list,.bsw-side-note{display:none}.bsw-workspace{grid-column:1;grid-row:4;min-height:620px}.bsw-tickers{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  @media(max-width:520px){#bsw-ai-page{padding:9px}.bsw-top{padding:12px}.bsw-brand strong{font-size:14px}.bsw-top-right{font-size:10px}.bsw-ticker{padding:10px}.bsw-sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}.bsw-workspace{min-height:650px}.bsw-log{padding:13px}.bsw-msg{max-width:96%;font-size:12px}.bsw-tool{width:32px;height:34px;flex-basis:32px}.bsw-send{padding:0 11px}}
+  @media(max-width:520px){.bsw-tickers{grid-template-columns:1fr}#bsw-ai-page{padding:9px}.bsw-top{padding:12px}.bsw-brand strong{font-size:14px}.bsw-top-right{font-size:10px}.bsw-ticker{padding:10px}.bsw-sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}.bsw-workspace{min-height:650px}.bsw-log{padding:13px}.bsw-msg{max-width:96%;font-size:12px}.bsw-tool{width:32px;height:34px;flex-basis:32px}.bsw-send{padding:0 11px}}
   `;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
   const page=document.getElementById('bsw-ai-page');const history=[];let busy=false,think=false,attachment=null;
   const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
+  const MARKET_API='https://blackswan-market-api.blackswantutorials.workers.dev/api/market/quotes';
+  const tickerState={};
+  function mountLiveTickers(host){
+    const names=['NIFTY 50','SENSEX','INDIA VIX'];
+    const cards={};
+    names.forEach(name=>{
+      const card=el('div','bsw-ticker');card.dataset.instrument=name;
+      card.append(el('b','',name),el('strong','bsw-ticker-price','—'),el('span','bsw-ticker-change','Waiting for exchange feed'));
+      const meta=el('div','bsw-ticker-meta');meta.append(el('span','bsw-ticker-state','CONNECTING'),el('span','bsw-ticker-time','—'));
+      card.append(meta);host.append(card);cards[name]=card;
+    });
+    const fmt=n=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const norm=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+    const aliases={'NIFTY 50':['NIFTY50','NIFTY'],'SENSEX':['SENSEX'],'INDIA VIX':['INDIAVIX','INDIAVOLATILITYINDEX']};
+    const findQuote=(quotes,name)=>quotes.find(q=>{const key=norm(q.symbol||q.tradingSymbol||q.name);return aliases[name].includes(key);});
+    const refresh=async()=>{
+      try{
+        const url=MARKET_API+'?symbols='+encodeURIComponent('NIFTY50,SENSEX,INDIA VIX');
+        const res=await fetch(url,{method:'GET',headers:{'Accept':'application/json'},cache:'no-store'});
+        if(!res.ok)throw new Error('HTTP '+res.status);
+        const data=await res.json();
+        if(!data||data.success!==true||!Array.isArray(data.quotes))throw new Error(data&&data.error?data.error:'Invalid market feed response');
+        const stamp=data.timestamp?new Date(data.timestamp):new Date();
+        names.forEach(name=>{
+          const card=cards[name],q=findQuote(data.quotes,name);
+          if(!q||q.ltp===undefined||q.ltp===null){card.classList.remove('live','up','down');card.querySelector('.bsw-ticker-state').textContent='NO QUOTE';card.querySelector('.bsw-ticker-change').textContent='Quote unavailable';return;}
+          const change=Number(q.change||0),pct=Number(q.changePercent||0);
+          card.querySelector('.bsw-ticker-price').textContent=fmt(q.ltp);
+          card.querySelector('.bsw-ticker-change').textContent=(change>0?'+':'')+fmt(change)+'  ('+(pct>0?'+':'')+pct.toFixed(2)+'%)';
+          const high=q.high!==undefined?'H '+fmt(q.high):'',low=q.low!==undefined?'L '+fmt(q.low):'';
+          card.querySelector('.bsw-ticker-time').textContent=[high,low].filter(Boolean).join('  ');
+          card.querySelector('.bsw-ticker-state').textContent='LIVE · '+(stamp.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Asia/Kolkata'}));
+          card.classList.add('live');card.classList.toggle('up',change>0);card.classList.toggle('down',change<0);
+        });
+      }catch(err){
+        names.forEach(name=>{const card=cards[name];card.classList.remove('live');card.querySelector('.bsw-ticker-state').textContent='FEED OFFLINE';card.querySelector('.bsw-ticker-change').textContent='Live quote unavailable';});
+        console.warn('BLACKSWAN market feed:',err.message);
+      }
+    };
+    refresh();window.setInterval(refresh,15000);
+  }
   function buildChat(root,full){
     root.classList.add('bsw-workspace');
     const head=el('div','bsw-work-head');const hgroup=el('div');hgroup.append(el('h1','','BLACKSWAN AI WORKSPACE'),el('p','','Market education • Research • Technical learning'));head.append(hgroup,el('span','bsw-mode-tag','● EDUCATION MODE'));root.append(head);
@@ -76,10 +117,10 @@
   function mountTerminal(host){
     const app=el('div','bsw-terminal');
     const top=el('header','bsw-top');const brand=el('div','bsw-brand');brand.append(el('div','bsw-orb','◈'));const name=el('div');name.append(el('strong','','BLACKSWAN AI'),el('small','','MARKET INTELLIGENCE TERMINAL'));brand.append(name);const tr=el('div','bsw-top-right');tr.append(el('span','bsw-online','AI READY'),el('span','','IST • INDIA'));top.append(brand,tr);app.append(top);
-    const tickers=el('div','bsw-tickers');['NIFTY 50','BANKNIFTY','SENSEX','INDIA VIX'].forEach(n=>{const t=el('div','bsw-ticker');t.append(el('b','',n),el('span','','Market feed not connected'));tickers.append(t);});app.append(tickers);
+    const tickers=el('div','bsw-tickers');mountLiveTickers(tickers);app.append(tickers);
     const side=el('aside','bsw-sidebar');side.append(el('div','bsw-side-label','Workspace'));const newChat=el('button','bsw-side-btn active','＋  New conversation');newChat.type='button';newChat.addEventListener('click',()=>{history.length=0;const log=host.querySelector('.bsw-log');log.replaceChildren(el('div','bsw-msg bot','नमस्कार! मी BLACKSWAN AI. नवीन संभाषण सुरू झाले. तुमचा प्रश्न विचारा.'));});side.append(newChat);
     side.append(el('div','bsw-side-label','AI Modules'));const list=el('div','bsw-side-list');['◈  Market Analyst','⌁  Options Intelligence','◉  India VIX Research','▤  Economic Calendar','▣  Trading Academy Tutor'].forEach(s=>list.append(el('div','bsw-side-item',s)));side.append(list);
-    const note=el('div','bsw-side-note','Market prices are hidden until a verified live data feed is connected. AI output is educational, not a trade instruction.');side.append(note);app.append(side);
+    const note=el('div','bsw-side-note','Live index quotes are fetched securely from the BLACKSWAN market-data Worker. If the feed disconnects, the terminal will show its status instead of inventing prices. AI output is educational, not a trade instruction.');side.append(note);app.append(side);
     const work=el('section','');buildChat(work,true);app.append(work);host.replaceChildren(app);
   }
   if(page){mountTerminal(page);return;}
