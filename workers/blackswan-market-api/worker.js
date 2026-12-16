@@ -77,6 +77,21 @@ function angelHeaders(env, request, jwt) {
   };
 }
 
+async function readAngelJson(res, label) {
+  const raw = await res.text();
+  let payload;
+  try {
+    payload = JSON.parse(raw);
+  } catch {
+    const detail = raw.replace(/\s+/g, " ").slice(0, 180) || "empty response";
+    throw new Error(`Angel One ${label} returned non-JSON (HTTP ${res.status}): ${detail}`);
+  }
+  if (!res.ok) {
+    throw new Error(payload.message || `Angel One ${label} failed (HTTP ${res.status})`);
+  }
+  return payload;
+}
+
 async function getAngelSession(env, request) {
   const cached = await env.ANGEL_CACHE.get("angel-session", "json");
   if (cached?.jwtToken) return cached.jwtToken;
@@ -92,7 +107,7 @@ async function getAngelSession(env, request) {
     })
   });
 
-  const result = await login.json();
+  const result = await readAngelJson(login, "login");
   if (!login.ok || result.status !== true || !result.data?.jwtToken) {
     throw new Error(result.message || "Angel One login failed");
   }
@@ -352,8 +367,7 @@ function dateKeyFromCandle(value) {
 }
 
 function angelDateTime(date) {
-  const [y, m, d] = date.split("-");
-  return `${d}-${m}-${y} 00:00`;
+  return `${date} 00:00`;
 }
 
 function shiftIsoDate(date, days) {
@@ -398,7 +412,7 @@ async function fetchDailyHistory(env, request, symbol, fromDate, toDate) {
         todate: angelDateTime(end)
       })
     });
-    const payload = await responseData.json();
+    const payload = await readAngelJson(responseData, "historical candles");
     if (!responseData.ok || payload.status !== true || !Array.isArray(payload.data)) {
       throw new Error(payload.message || `Historical data unavailable for ${symbol}`);
     }
@@ -593,12 +607,12 @@ async function getPriceActionContracts(env, index) {
 async function ingestPriceActionContract(env, request, contract, index, tradeDate, timeframe) {
   const jwt = await getAngelSession(env, request);
   const interval = timeframe === "1m" ? "ONE_MINUTE" : "FIVE_MINUTE";
-  const fromdate = angelDateTime(tradeDate), todate = `${tradeDate.split("-").reverse().join("-")} 23:59`;
+  const fromdate = angelDateTime(tradeDate), todate = `${tradeDate} 23:59`;
   const res = await fetch(`${ANGEL_BASE}/rest/secure/angelbroking/historical/v1/getCandleData`, {
     method:"POST", headers:angelHeaders(env,request,jwt),
     body:JSON.stringify({exchange:contract.exchange,symboltoken:contract.token,interval,fromdate,todate})
   });
-  const payload = await res.json();
+  const payload = await readAngelJson(res, "historical candles");
   if (!res.ok || payload.status !== true || !Array.isArray(payload.data)) {
     throw new Error(payload.message || `Angel One historical candles unavailable for ${contract.symbol}`);
   }
