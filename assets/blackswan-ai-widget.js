@@ -164,19 +164,20 @@
     const api='https://blackswan-market-api.blackswantutorials.workers.dev';
     const fillExpiryAndDates=async()=>{
       const selectedExpiry=expiry.value||'ALL';
-      expiry.replaceChildren(new Option('All expiry dates','ALL'));
+      expiry.replaceChildren(new Option('Current + Previous Historical Expiries','ALL'));
       previousDate.replaceChildren(new Option('Select available date',''));
       try{
         const u=new URL(api+'/api/price-action/expiries');u.searchParams.set('index',index.value);u.searchParams.set('expiry',selectedExpiry);
         const r=await fetch(u,{headers:{Accept:'application/json'},cache:'no-store'});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||'Could not load expiry dates');
-        const expiryDates=[...new Set((d.expiries||[]).filter(x=>/^\\d{4}-\\d{2}-\\d{2}$/.test(x)))].sort().reverse();
-        const weeklyDates=expiryDates.filter(x=>d.expiryTypes?.[x]==='WEEKLY');
-        const monthlyDates=expiryDates.filter(x=>d.expiryTypes?.[x]==='MONTHLY');
+        const expiryDates=[...new Set((d.expiries||[]).filter(x=>/^\\d{4}-\\d{2}-\\d{2}$/.test(x)))];
+        const currentExpiry=d.currentExpiry||null;
+        const previousDates=expiryDates.filter(x=>x!==currentExpiry);
         const addExpiryGroup=(label,dates)=>{if(!dates.length)return;const group=document.createElement('optgroup');group.label=label;dates.forEach(x=>group.append(new Option(x,x)));expiry.append(group);};
-        addExpiryGroup('WEEKLY EXPIRY',weeklyDates);
-        addExpiryGroup('MONTHLY EXPIRY',monthlyDates);
+        addExpiryGroup('CURRENT EXPIRY',currentExpiry?[currentExpiry]:[]);
+        addExpiryGroup('PREVIOUS WEEKLY EXPIRIES',previousDates.filter(x=>d.expiryTypes?.[x]==='WEEKLY'));
+        addExpiryGroup('PREVIOUS MONTHLY EXPIRIES',previousDates.filter(x=>d.expiryTypes?.[x]==='MONTHLY'));
         if(selectedExpiry!=='ALL'&&expiryDates.includes(selectedExpiry))expiry.value=selectedExpiry;
-        if(d.expirySchedule){const s=d.expirySchedule;status.textContent=index.options[index.selectedIndex].text+' • '+(s.weeklyAvailable?'Weekly: '+s.weeklyDay+' • ':'Weekly expiry: Not available • ')+'Monthly: '+s.monthlyDay+' • '+s.exchange;}
+        if(d.expirySchedule){const s=d.expirySchedule;status.textContent=index.options[index.selectedIndex].text+' • Current: '+(currentExpiry||'Not listed')+' • '+(s.weeklyAvailable?'Weekly: '+s.weeklyDay+' • ':'Monthly-only series • ')+'Monthly: '+s.monthlyDay+' • '+s.exchange+' • Previous archived expiries: '+(d.previousExpiryCount||0);}
         (d.tradeDates||[]).forEach(x=>previousDate.append(new Option(x,x)));
         if((d.tradeDates||[]).includes(date.value))previousDate.value=date.value;
       }catch(e){status.textContent='Expiry/date list unavailable: '+e.message;}
