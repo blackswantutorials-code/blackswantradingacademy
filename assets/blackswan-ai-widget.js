@@ -150,6 +150,7 @@
     const actions=el('div','bsw-price-actions');const exportBtn=el('button','bsw-price-tab','↓ Export Excel');exportBtn.type='button';actions.append(exportBtn);toolbar.append(actions);panel.append(toolbar);
     const timeTabs=el('div','bsw-price-tabs');const calendarBtn=el('button','bsw-price-tab','▦ Calendar');calendarBtn.type='button';calendarBtn.addEventListener('click',()=>{date.focus();if(date.showPicker)date.showPicker();});timeTabs.append(calendarBtn);const one=el('button','bsw-price-tab active','1 Minute');const five=el('button','bsw-price-tab','5 Minutes');one.type=five.type='button';timeTabs.append(one,five);panel.append(timeTabs);
     const status=el('div','bsw-price-status','Loading expiry dates and archived Price Action data…');panel.append(status);
+    let timeframe='1m',lastRows=[];
     const chartGrid=el('div','bsw-pa-chart-grid');
     const makeChartCard=(title,sub)=>{const card=el('div','bsw-pa-chart');card.append(el('h3','',title),el('small','',sub));const area=el('div','bsw-pa-chart-empty','Waiting for real archived candles…');card.append(area);const meta=el('div','bsw-pa-chart-meta','—');card.append(meta);chartGrid.append(card);return {area,meta};};
     const indexChart=makeChartCard('INDEX • '+index.options[index.selectedIndex].text,'Underlying index • '+timeframe);
@@ -160,14 +161,13 @@
     const refreshCharts=async()=>{const chosenStrike=strike.value||'ALL';const fetchType=async(type)=>{const u=new URL(api+'/api/price-action/candles');[['index',index.value],['date',date.value],['expiry',expiry.value],['type',type],['strike',chosenStrike],['timeframe',timeframe]].forEach(([k,v])=>u.searchParams.set(k,v));const r=await fetch(u,{headers:{Accept:'application/json'},cache:'no-store'});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||'Chart data unavailable');return d.rows||[];};try{const [ce,pe]=await Promise.all([fetchType('CE'),fetchType('PE')]);drawChart(ceChart,ce,'CE premium');drawChart(peChart,pe,'PE premium');}catch(e){ceChart.area.textContent='CE chart unavailable: '+e.message;peChart.area.textContent='PE chart unavailable: '+e.message;}indexChart.area.className='bsw-pa-chart-empty';indexChart.area.textContent='Index candles are not yet archived in D1. This chart will display once the index-candle data feed is added; no sample prices are shown.';indexChart.meta.textContent='Index archive pending';};
     const tableWrap=el('div','bsw-price-tablewrap');const table=el('table','bsw-price-table');const thead=document.createElement('thead');const tr=document.createElement('tr');['INDEX','EXPIRY','TRADING DATE','CALL TYPE','STRIKE PRICE','TIME','OPEN','HIGH','LOW','CLOSE','VOLUME'].forEach(t=>tr.append(el('th','',t)));thead.append(tr);table.append(thead);const tbody=document.createElement('tbody');table.append(tbody);tableWrap.append(table);panel.append(tableWrap);
     const note=el('div','bsw-price-status','Expiry dates, previous trading dates and strike prices are listed only when matching records exist in the D1 archive. Historical candles are never fabricated.');panel.append(note);
-    let timeframe='1m',lastRows=[];
     const api='https://blackswan-market-api.blackswantutorials.workers.dev';
     const fillExpiryAndDates=async()=>{
       const selectedExpiry=expiry.value||'ALL';
       expiry.replaceChildren(new Option('All expiry dates','ALL'));
       previousDate.replaceChildren(new Option('Select available date',''));
       try{
-        const u=new URL(api+'/api/price-action/expiries');u.searchParams.set('index',index.value);u.searchParams.set('expiry',expiry.value);
+        const u=new URL(api+'/api/price-action/expiries');u.searchParams.set('index',index.value);u.searchParams.set('expiry',selectedExpiry);
         const r=await fetch(u,{headers:{Accept:'application/json'},cache:'no-store'});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||'Could not load expiry dates');
         (d.expiries||[]).forEach(x=>expiry.append(new Option(x,x)));
         if(selectedExpiry!=='ALL'&&(d.expiries||[]).includes(selectedExpiry))expiry.value=selectedExpiry;
