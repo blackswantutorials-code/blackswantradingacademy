@@ -137,27 +137,63 @@
 
   function buildPriceActionPanel(panel){
     panel.className='bsw-price-panel';
-    const head=el('div','bsw-work-head');const hg=el('div');hg.append(el('h1','','PRICE ACTION • OPTIONS OHLC'),el('p','','1-minute & 5-minute candles • Full expiry archive where data is available'));const back=el('button','bsw-price-tab','← Back to AI');back.type='button';head.append(hg,back);panel.append(head);
+    const head=el('div','bsw-work-head');const hg=el('div');hg.append(el('h1','','PRICE ACTION • OPTIONS OHLC'),el('p','','1-minute & 5-minute candles • Expiry-wise archive and previous trading dates'));const back=el('button','bsw-price-tab','← Back to AI');back.type='button';head.append(hg,back);panel.append(head);
     const toolbar=el('div','bsw-price-toolbar');
-    const makeField=(label,tag,options)=>{const box=el('label','bsw-price-field',label);const input=document.createElement(tag);if(tag==='select'){options.forEach(o=>{const op=document.createElement('option');op.value=o.value;op.textContent=o.label;input.append(op);});}box.append(input);toolbar.append(box);return input;};
+    const makeField=(label,tag,options)=>{const box=el('label','bsw-price-field',label);const input=document.createElement(tag);if(tag==='select'){options.forEach(o=>input.append(new Option(o.label,o.value)));}box.append(input);toolbar.append(box);return input;};
     const index=makeField('INDEX','select',[['NIFTY50','NIFTY 50'],['BANKNIFTY','BANK NIFTY'],['SENSEX','SENSEX'],['BANKEX','BANKEX'],['FINNIFTY','FIN NIFTY'],['MIDCAPNIFTY','MIDCAP NIFTY']].map(x=>({value:x[0],label:x[1]})));
     const date=makeField('TRADING DATE','input',[]);date.type='date';date.value=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(new Date());
-    const expiry=makeField('EXPIRY','select',[{value:'ALL',label:'All available expiries'}]);
+    const expiry=makeField('EXPIRY DATE','select',[{value:'ALL',label:'All expiry dates'}]);
+    const previousDate=makeField('PREVIOUS / AVAILABLE DATES','select',[{value:'',label:'Select available date'}]);
     const call=makeField('CALL TYPE','select',[{value:'CE',label:'CE'},{value:'PE',label:'PE'}]);
-    const strike=makeField('STRIKE PRICE','select',[{value:'ALL',label:'All strikes'}]);
-    const actions=el('div','bsw-price-actions');const exportBtn=el('button','bsw-price-tab','↓ Export CSV');exportBtn.type='button';actions.append(exportBtn);toolbar.append(actions);panel.append(toolbar);
+    const strike=makeField('STRIKE PRICE','select',[{value:'ALL',label:'All strike prices'}]);
+    const actions=el('div','bsw-price-actions');const exportBtn=el('button','bsw-price-tab','↓ Export Excel');exportBtn.type='button';actions.append(exportBtn);toolbar.append(actions);panel.append(toolbar);
     const timeTabs=el('div','bsw-price-tabs');const calendarBtn=el('button','bsw-price-tab','▦ Calendar');calendarBtn.type='button';calendarBtn.addEventListener('click',()=>{date.focus();if(date.showPicker)date.showPicker();});timeTabs.append(calendarBtn);const one=el('button','bsw-price-tab active','1 Minute');const five=el('button','bsw-price-tab','5 Minutes');one.type=five.type='button';timeTabs.append(one,five);panel.append(timeTabs);
-    const status=el('div','bsw-price-status','Loading archived Price Action data…');panel.append(status);
-    const tableWrap=el('div','bsw-price-tablewrap');const table=el('table','bsw-price-table');const thead=document.createElement('thead');const tr=document.createElement('tr');['INDEX','CALL TYPE','STRIKE PRICE','TIME','OPEN','HIGH','LOW','CLOSE'].forEach(t=>tr.append(el('th','',t)));thead.append(tr);table.append(thead);const tbody=document.createElement('tbody');table.append(tbody);tableWrap.append(table);panel.append(tableWrap);
-    const note=el('div','bsw-price-status','Historical coverage depends on the data available from the broker and the date on which BLACKSWAN began archiving. Missing historical candles will not be fabricated.');panel.append(note);
+    const status=el('div','bsw-price-status','Loading expiry dates and archived Price Action data…');panel.append(status);
+    const tableWrap=el('div','bsw-price-tablewrap');const table=el('table','bsw-price-table');const thead=document.createElement('thead');const tr=document.createElement('tr');['INDEX','EXPIRY','TRADING DATE','CALL TYPE','STRIKE PRICE','TIME','OPEN','HIGH','LOW','CLOSE','VOLUME'].forEach(t=>tr.append(el('th','',t)));thead.append(tr);table.append(thead);const tbody=document.createElement('tbody');table.append(tbody);tableWrap.append(table);panel.append(tableWrap);
+    const note=el('div','bsw-price-status','Expiry dates, previous trading dates and strike prices are listed only when matching records exist in the D1 archive. Historical candles are never fabricated.');panel.append(note);
     let timeframe='1m',lastRows=[];
     const api='https://blackswan-market-api.blackswantutorials.workers.dev';
-    const fillExpiries=async()=>{expiry.replaceChildren();expiry.append(new Option('All available expiries','ALL'));try{const u=new URL(api+'/api/price-action/expiries');u.searchParams.set('index',index.value);u.searchParams.set('date',date.value);const r=await fetch(u);const d=await r.json();(d.expiries||[]).forEach(x=>expiry.append(new Option(x,x)));}catch(e){}};
-    const load=async()=>{status.textContent='Fetching D1 archive…';tbody.replaceChildren();try{const u=new URL(api+'/api/price-action/candles');[['index',index.value],['date',date.value],['expiry',expiry.value],['type',call.value],['strike',strike.value],['timeframe',timeframe]].forEach(([k,v])=>u.searchParams.set(k,v));const r=await fetch(u,{headers:{Accept:'application/json'},cache:'no-store'});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||'Price Action API unavailable');lastRows=d.rows||[];const selected=strike.value;if(selected==='ALL'){const prior=strike.value;strike.replaceChildren(new Option('All strikes','ALL'));(d.strikes||[]).forEach(x=>strike.append(new Option(String(x),String(x))));strike.value=prior;}if(!lastRows.length){status.textContent='No archived candles found for this selection.';tbody.append(el('tr','', ''));const empty=el('td','bsw-price-empty','No data stored for this date / expiry / strike. Historical records will appear after the ingestion pipeline is enabled.');empty.colSpan=8;const er=document.createElement('tr');er.append(empty);tbody.replaceChildren(er);return;}lastRows.forEach((x,i)=>{const row=document.createElement('tr');[String(i+1),x.option_type||call.value,String(x.strike_price),x.candle_time,x.open,x.high,x.low,x.close].forEach(v=>row.append(el('td','',String(v??'—'))));tbody.append(row);});status.textContent=lastRows.length+' candles loaded • '+d.index+' • '+d.date+' • '+d.timeframe+' • Source: '+d.source;}catch(e){status.textContent='Data unavailable: '+e.message+' (D1 schema migration may still be pending).';lastRows=[];}};
-    const refresh=async()=>{await fillExpiries();await load();};
-    [index,date,expiry,call,strike].forEach(x=>x.addEventListener('change',load));index.addEventListener('change',refresh);date.addEventListener('change',refresh);
+    const fillExpiryAndDates=async()=>{
+      expiry.replaceChildren(new Option('All expiry dates','ALL'));
+      previousDate.replaceChildren(new Option('Select available date',''));
+      try{
+        const u=new URL(api+'/api/price-action/expiries');u.searchParams.set('index',index.value);u.searchParams.set('expiry',expiry.value);
+        const r=await fetch(u,{headers:{Accept:'application/json'},cache:'no-store'});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||'Could not load expiry dates');
+        (d.expiries||[]).forEach(x=>expiry.append(new Option(x,x)));
+        (d.tradeDates||[]).forEach(x=>previousDate.append(new Option(x,x)));
+        if((d.tradeDates||[]).includes(date.value))previousDate.value=date.value;
+      }catch(e){status.textContent='Expiry/date list unavailable: '+e.message;}
+    };
+    const load=async()=>{
+      status.textContent='Fetching archived candles and all matching strike prices…';tbody.replaceChildren();
+      try{
+        const u=new URL(api+'/api/price-action/candles');[['index',index.value],['date',date.value],['expiry',expiry.value],['type',call.value],['strike',strike.value],['timeframe',timeframe]].forEach(([k,v])=>u.searchParams.set(k,v));
+        const r=await fetch(u,{headers:{Accept:'application/json'},cache:'no-store'});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||'Price Action API unavailable');
+        lastRows=d.rows||[];
+        const chosen=strike.value;strike.replaceChildren(new Option('All strike prices','ALL'));(d.strikes||[]).forEach(x=>strike.append(new Option(Number(x).toLocaleString('en-IN'),String(x))));strike.value=(d.strikes||[]).map(String).includes(chosen)?chosen:'ALL';
+        if(!lastRows.length){status.textContent='No archived candles found for this selection. Available strikes: '+(d.strikes||[]).length+'.';const er=document.createElement('tr');const empty=el('td','bsw-price-empty','No candle rows stored for this date / expiry / option type. Select another previous date or expiry.');empty.colSpan=11;er.append(empty);tbody.append(er);return;}
+        lastRows.forEach(x=>{const row=document.createElement('tr');[x.underlying,x.expiry_date,x.trade_date,x.option_type,x.strike_price,x.candle_time,x.open,x.high,x.low,x.close,x.volume].forEach(v=>row.append(el('td','',String(v??'—'))));tbody.append(row);});
+        status.textContent=lastRows.length+' candles loaded • '+d.index+' • '+d.date+' • '+d.timeframe+' • '+(d.strikes||[]).length+' available strikes • '+d.source;
+      }catch(e){status.textContent='Data unavailable: '+e.message;lastRows=[];}
+    };
+    const refresh=async()=>{await fillExpiryAndDates();await load();};
+    index.addEventListener('change',refresh);
+    expiry.addEventListener('change',async()=>{await fillExpiryAndDates();await load();});
+    date.addEventListener('change',()=>{previousDate.value=date.value;load();});
+    previousDate.addEventListener('change',()=>{if(previousDate.value){date.value=previousDate.value;load();}});
+    call.addEventListener('change',load);strike.addEventListener('change',load);
     one.addEventListener('click',()=>{timeframe='1m';one.classList.add('active');five.classList.remove('active');load();});five.addEventListener('click',()=>{timeframe='5m';five.classList.add('active');one.classList.remove('active');load();});
-    exportBtn.addEventListener('click',()=>{if(!lastRows.length){status.textContent='No rows to export.';return;}const cols=['underlying','trade_date','expiry_date','timeframe','option_type','strike_price','candle_time','open','high','low','close','volume'];const csv=[cols.join(','),...lastRows.map(row=>cols.map(k=>JSON.stringify(row[k]??'')).join(','))].join('\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='blackswan-price-action-'+date.value+'.csv';a.click();URL.revokeObjectURL(a.href);});
+    exportBtn.addEventListener('click',()=>{
+      if(!lastRows.length){status.textContent='No rows to export. Select a date/expiry with archived data first.';return;}
+      const cols=[['Index','underlying'],['Expiry Date','expiry_date'],['Trading Date','trade_date'],['Timeframe','timeframe'],['Option Type','option_type'],['Strike Price','strike_price'],['Candle Time','candle_time'],['Open','open'],['High','high'],['Low','low'],['Close','close'],['Volume','volume'],['Source','source']];
+      const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      const cell=(v)=>{const n=Number(v);const numeric=v!==null&&v!==''&&Number.isFinite(n)&&typeof v!=='string'?'<Cell><Data ss:Type="Number">'+n+'</Data></Cell>':'<Cell><Data ss:Type="String">'+esc(v)+'</Data></Cell>';return numeric;};
+      const header='<Row>'+cols.map(c=>'<Cell ss:StyleID="Header"><Data ss:Type="String">'+esc(c[0])+'</Data></Cell>').join('')+'</Row>';
+      const body=lastRows.map(row=>'<Row>'+cols.map(c=>cell(row[c[1]])).join('')+'</Row>').join('');
+      const xml='<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="Header"><Font ss:Bold="1"/></Style></Styles><Worksheet ss:Name="Price Action"><Table>'+header+body+'</Table></Worksheet></Workbook>';
+      const blob=new Blob([xml],{type:'application/vnd.ms-excel;charset=utf-8'});const a=document.createElement('a');const url=URL.createObjectURL(blob);a.href=url;a.download='BLACKSWAN-Price-Action-'+index.value+'-'+date.value+'.xls';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      status.textContent='Excel sheet exported • '+lastRows.length+' rows.';
+    });
     back.addEventListener('click',()=>{panel.classList.remove('open');const chat=panel.parentElement.querySelector('.bsw-workspace');if(chat)chat.style.display='flex';});
     refresh();
   }
