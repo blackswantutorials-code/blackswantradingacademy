@@ -154,12 +154,14 @@
     let timeframe='1m',lastRows=[];
     const api='https://blackswan-market-api.blackswantutorials.workers.dev';
     const fillExpiryAndDates=async()=>{
+      const selectedExpiry=expiry.value||'ALL';
       expiry.replaceChildren(new Option('All expiry dates','ALL'));
       previousDate.replaceChildren(new Option('Select available date',''));
       try{
         const u=new URL(api+'/api/price-action/expiries');u.searchParams.set('index',index.value);u.searchParams.set('expiry',expiry.value);
         const r=await fetch(u,{headers:{Accept:'application/json'},cache:'no-store'});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||'Could not load expiry dates');
         (d.expiries||[]).forEach(x=>expiry.append(new Option(x,x)));
+        if(selectedExpiry!=='ALL'&&(d.expiries||[]).includes(selectedExpiry))expiry.value=selectedExpiry;
         (d.tradeDates||[]).forEach(x=>previousDate.append(new Option(x,x)));
         if((d.tradeDates||[]).includes(date.value))previousDate.value=date.value;
       }catch(e){status.textContent='Expiry/date list unavailable: '+e.message;}
