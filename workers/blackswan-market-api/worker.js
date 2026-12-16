@@ -105,18 +105,38 @@ async function getAngelSession(env, request) {
   return result.data.jwtToken;
 }
 
-async function getInstrumentMaster(env) {
-  let master = await env.ANGEL_CACHE.get("instrument-master", "json");
-  if (master) return master;
+async function getInstrumentMaster(env, requestedSymbols = []) {
+  // Never store Angel One's full ~40 MB master file in one KV value.
+  // Cache only the small instrument records actually needed by this request.
+  const symbols = [...new Set(requestedSymbols.map(s => String(s || "").trim()).filter(Boolean))];
+  const found = new Map();
+  const missing = [];
 
-  const res = await fetch(MASTER_URL);
-  if (!res.ok) throw new Error("Instrument master unavailable");
-  master = await res.json();
+  for (const symbol of symbols) {
+    const cached = await env.ANGEL_CACHE.get(`instrument:${normalize(symbol)}`, "json");
+    if (cached) found.set(symbol, cached);
+    else missing.push(symbol);
+  }
 
-  await env.ANGEL_CACHE.put("instrument-master", JSON.stringify(master), {
-    expirationTtl: 86400
-  });
-  return master;
+  if (missing.length) {
+    const res = await fetch(MASTER_URL);
+    if (!res.ok) throw new Error("Instrument master unavailable");
+    const fullMaster = await res.json();
+
+    for (const symbol of missing) {
+      const instrument = findInstrument(fullMaster, symbol);
+      if (instrument) {
+        found.set(symbol, instrument);
+        await env.ANGEL_CACHE.put(
+          `instrument:${normalize(symbol)}`,
+          JSON.stringify(instrument),
+          { expirationTtl: 86400 }
+        );
+      }
+    }
+  }
+
+  return [...found.values()];
 }
 
 function normalize(value) {
@@ -161,8 +181,14 @@ async function marketQuotes(request, env, headers) {
     return response({ success: false, message: "Provide between 1 and 50 symbols" }, 400, headers);
   }
 
-  const master = await getInstrumentMaster(env);
-  const instruments = symbols.map(symbol => ({ requested: symbol, instrument: findInstrument(master, symbol) }));
+  const master = await getInstrumentMaster(env, symbols);
+  const instruments = symbols.map(symbol => ({
+    requested: symbol,
+    instrument: master.find(item => {
+      const alias = findInstrument([item], symbol);
+      return Boolean(alias);
+    })
+  }));
   const exchangeTokens = {};
 
   for (const item of instruments) {
@@ -337,8 +363,8 @@ function shiftIsoDate(date, days) {
 }
 
 async function fetchDailyHistory(env, request, symbol, fromDate, toDate) {
-  const master = await getInstrumentMaster(env);
-  const instrument = findInstrument(master, symbol);
+  const master = await getInstrumentMaster(env, [symbol]);
+  const instrument = master[0] || null;
   if (!instrument) throw new Error(`Instrument token not found for ${symbol}`);
   const cacheKey = `vixbt:${symbol}:${fromDate}:${toDate}`;
   const cached = await env.ANGEL_CACHE.get(cacheKey, "json");
