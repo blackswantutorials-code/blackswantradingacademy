@@ -49,6 +49,10 @@
   @media(max-width:520px){.bsw-tickers{grid-template-columns:1fr}#bsw-ai-page{padding:9px}.bsw-top{padding:12px}.bsw-brand strong{font-size:14px}.bsw-top-right{font-size:10px}.bsw-ticker{padding:10px}.bsw-sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}.bsw-workspace{min-height:650px}.bsw-log{padding:13px}.bsw-msg{max-width:96%;font-size:12px}.bsw-tool{width:32px;height:34px;flex-basis:32px}.bsw-send{padding:0 11px}}
   `;
   const style=document.createElement('style');style.textContent=css+`
+  .bsw-head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}.bsw-expand-btn{border:1px solid #3b6591;border-radius:9px;background:#123052;color:#dcecff;padding:8px 11px;font:700 11px Inter;cursor:pointer;white-space:nowrap}.bsw-expand-btn:hover{background:#194675;border-color:#559cff}
+  #bsw-ai-shell.bsw-ai-expanded{inset:0!important;left:0!important;bottom:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important;z-index:100000!important}
+  #bsw-ai-page.bsw-ai-expanded{position:fixed!important;inset:0!important;z-index:100000!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:12px!important;background:var(--bg)!important;overflow:auto!important}
+  #bsw-ai-page.bsw-ai-expanded .bsw-terminal{min-height:calc(100dvh - 24px)!important}
   .bsw-price-panel{grid-column:2;grid-row:3;min-width:0;border:1px solid var(--line);border-radius:16px;background:#071525;display:none;flex-direction:column;overflow:auto;padding:16px}
   .bsw-price-panel.open{display:flex}
   .bsw-price-toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:end;padding:12px 0}
@@ -115,7 +119,7 @@
   }
   function buildChat(root,full){
     root.classList.add('bsw-workspace');
-    const head=el('div','bsw-work-head');const hgroup=el('div');hgroup.append(el('h1','','BLACKSWAN AI WORKSPACE'),el('p','','Market education • Research • Technical learning'));head.append(hgroup,el('span','bsw-mode-tag','● EDUCATION MODE'));root.append(head);
+    const head=el('div','bsw-work-head');const hgroup=el('div');hgroup.append(el('h1','','BLACKSWAN AI WORKSPACE'),el('p','','Market education • Research • Technical learning'));const headActions=el('div','bsw-head-actions');headActions.append(el('span','bsw-mode-tag','● EDUCATION MODE'));const expand=el('button','bsw-expand-btn','⛶ Full Page');expand.type='button';expand.title='Open BLACKSWAN AI in full page';expand.addEventListener('click',()=>{const expanded=root.classList.toggle('bsw-ai-expanded');expand.textContent=expanded?'↙ Restore':'⛶ Full Page';expand.title=expanded?'Restore window size':'Open BLACKSWAN AI in full page';});headActions.append(expand);head.append(hgroup,headActions);root.append(head);
     const prompts=el('div','bsw-prompts');
     ['Explain India VIX','NIFTY trend analysis basics','How does option premium work?','Teach me candlestick patterns'].forEach(t=>{const b=el('button','bsw-prompt',t);b.type='button';b.addEventListener('click',()=>{input.value=t;input.focus();});prompts.append(b);});root.append(prompts);
     const log=el('div','bsw-log');log.setAttribute('aria-live','polite');log.append(el('div','bsw-msg bot','नमस्कार! मी BLACKSWAN AI. बाजार, Options Trading, India VIX किंवा Technical Analysis बद्दल विचारा. तुम्ही मराठी, हिंदी किंवा English मध्ये प्रश्न विचारू शकता.'));root.append(log);
