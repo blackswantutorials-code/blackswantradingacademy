@@ -169,15 +169,14 @@
       try{
         const u=new URL(api+'/api/price-action/expiries');u.searchParams.set('index',index.value);u.searchParams.set('expiry',selectedExpiry);
         const r=await fetch(u,{headers:{Accept:'application/json'},cache:'no-store'});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||'Could not load expiry dates');
-        const expiryDates=[...new Set((d.expiries||[]).filter(x=>/^\\d{4}-\\d{2}-\\d{2}$/.test(x)))].sort();
-        const monthLastExpiry=new Map();
-        expiryDates.forEach(x=>{const month=x.slice(0,7);if(!monthLastExpiry.has(month)||x>monthLastExpiry.get(month))monthLastExpiry.set(month,x);});
-        const weeklyDates=expiryDates.filter(x=>monthLastExpiry.get(x.slice(0,7))!==x).reverse();
-        const monthlyDates=expiryDates.filter(x=>monthLastExpiry.get(x.slice(0,7))===x).reverse();
+        const expiryDates=[...new Set((d.expiries||[]).filter(x=>/^\\d{4}-\\d{2}-\\d{2}$/.test(x)))].sort().reverse();
+        const weeklyDates=expiryDates.filter(x=>d.expiryTypes?.[x]==='WEEKLY');
+        const monthlyDates=expiryDates.filter(x=>d.expiryTypes?.[x]==='MONTHLY');
         const addExpiryGroup=(label,dates)=>{if(!dates.length)return;const group=document.createElement('optgroup');group.label=label;dates.forEach(x=>group.append(new Option(x,x)));expiry.append(group);};
         addExpiryGroup('WEEKLY EXPIRY',weeklyDates);
         addExpiryGroup('MONTHLY EXPIRY',monthlyDates);
         if(selectedExpiry!=='ALL'&&expiryDates.includes(selectedExpiry))expiry.value=selectedExpiry;
+        if(d.expirySchedule){const s=d.expirySchedule;status.textContent=index.options[index.selectedIndex].text+' • '+(s.weeklyAvailable?'Weekly: '+s.weeklyDay+' • ':'Weekly expiry: Not available • ')+'Monthly: '+s.monthlyDay+' • '+s.exchange;}
         (d.tradeDates||[]).forEach(x=>previousDate.append(new Option(x,x)));
         if((d.tradeDates||[]).includes(date.value))previousDate.value=date.value;
       }catch(e){status.textContent='Expiry/date list unavailable: '+e.message;}
