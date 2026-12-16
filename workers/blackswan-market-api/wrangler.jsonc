@@ -2,7 +2,6 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "blackswan-market-api",
   "main": "worker.js",
-  "migrations_dir": "migrations",
   "compatibility_date": "2026-12-14",
   "kv_namespaces": [
     {
@@ -14,7 +13,8 @@
     {
       "binding": "PAPER_DB",
       "database_name": "blackswan-paper-trading",
-      "database_id": "88de5c3e-ffc5-4f22-aaec-5d5f0366e064"
+      "database_id": "88de5c3e-ffc5-4f22-aaec-5d5f0366e064",
+      "migrations_dir": "migrations"
     }
   ],
   "triggers": {
