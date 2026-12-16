@@ -362,6 +362,18 @@ function shiftIsoDate(date, days) {
   return d.toISOString().slice(0, 10);
 }
 
+function recentWeekdayDates(limit = 60) {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  const dates = [];
+  let cursor = today;
+  for (let i = 0; i < 120 && dates.length < limit; i++) {
+    const weekday = new Date(cursor + "T00:00:00Z").getUTCDay();
+    if (weekday !== 0 && weekday !== 6) dates.push(cursor);
+    cursor = shiftIsoDate(cursor, -1);
+  }
+  return dates;
+}
+
 async function fetchDailyHistory(env, request, symbol, fromDate, toDate) {
   const master = await getInstrumentMaster(env, [symbol]);
   const instrument = master[0] || null;
@@ -551,7 +563,7 @@ const PRICE_ACTION_MASTER_NAMES = {
   BANKEX:"BANKEX", FINNIFTY:"FINNIFTY", MIDCAPNIFTY:"MIDCPNIFTY"
 };
 function angelExpiryIso(value) {
-  const m = String(value || "").toUpperCase().match(/^(\\d{1,2})(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(\\d{4})$/);
+  const m = String(value || "").toUpperCase().match(/^(\d{1,2})(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(\d{4})$/);
   if (!m) return null;
   const months = {JAN:"01",FEB:"02",MAR:"03",APR:"04",MAY:"05",JUN:"06",JUL:"07",AUG:"08",SEP:"09",OCT:"10",NOV:"11",DEC:"12"};
   return `${m[3]}-${months[m[2]]}-${m[1].padStart(2,"0")}`;
@@ -630,7 +642,11 @@ async function priceActionApi(request, env, headers) {
       const dateResult = await env.PAPER_DB.prepare(
         "SELECT DISTINCT trade_date FROM price_action_candles WHERE underlying = ? AND (? = 'ALL' OR expiry_date = ?) ORDER BY trade_date DESC LIMIT 1000"
       ).bind(index, expiry, expiry).all();
-      return response({success:true,index,expiries:expiryDates,tradeDates:(dateResult.results||[]).map(x=>x.trade_date),contractCount:contracts.length,source:"Angel One instrument master"},200,headers);
+      const archivedDates = (dateResult.results || []).map(x => x.trade_date);
+      const expiryLimit = expiry === "ALL" ? null : expiry;
+      const candidateDates = recentWeekdayDates(60).filter(x => !expiryLimit || x <= expiryLimit);
+      const tradeDates = [...new Set([...archivedDates, ...candidateDates])].sort().reverse();
+      return response({success:true,index,expiries:expiryDates,tradeDates,archivedDates,contractCount:contracts.length,source:"Angel One instrument master + recent weekdays (candles remain data-verified)"},200,headers);
     }
     if (url.pathname === "/api/price-action/contracts") {
       if (!env.ANGEL_CACHE) throw new Error("ANGEL_CACHE KV binding missing");
