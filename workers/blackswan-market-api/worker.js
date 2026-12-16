@@ -638,19 +638,28 @@ async function priceActionApi(request, env, headers) {
     if (url.pathname === "/api/price-action/expiries") {
       if (!env.ANGEL_CACHE) throw new Error("ANGEL_CACHE KV binding missing");
       const contracts = await getPriceActionContracts(env,index);
-      const expiryDates = [...new Set(contracts.map(x=>x.expiry))].sort();
-      // Current index-option weekly series: NIFTY (NSE) and SENSEX (BSE) only.
-      // All other supported indices in this panel have monthly expiries only.
+      const today = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date());
+      // Keep only the nearest active/upcoming expiry from the live master.
+      // Older expiries are sourced from actual archived D1 candle records only.
+      const liveExpiryDates = [...new Set(contracts.map(x=>x.expiry).filter(x=>/^\\d{4}-\\d{2}-\\d{2}$/.test(x) && x >= today))].sort();
+      const currentExpiry = liveExpiryDates[0] || null;
+      const historyResult = await env.PAPER_DB.prepare(
+        "SELECT DISTINCT expiry_date FROM price_action_candles WHERE underlying = ? AND expiry_date IS NOT NULL AND expiry_date < ? ORDER BY expiry_date DESC LIMIT 500"
+      ).bind(index,today).all();
+      const previousExpiryDates = [...new Set((historyResult.results || []).map(x=>x.expiry_date).filter(x=>/^\\d{4}-\\d{2}-\\d{2}$/.test(x)))].sort().reverse();
+      const expiryDates = [...new Set([...(currentExpiry ? [currentExpiry] : []), ...previousExpiryDates])];
       const weeklyExpiryIndices = new Set(["NIFTY50","SENSEX"]);
+      const weeklyDay = index === "NIFTY50" ? 2 : index === "SENSEX" ? 4 : null;
       const lastExpiryByMonth = new Map();
       for (const d of expiryDates) {
         const month = d.slice(0,7);
         if (!lastExpiryByMonth.has(month) || d > lastExpiryByMonth.get(month)) lastExpiryByMonth.set(month,d);
       }
-      const expiryTypes = Object.fromEntries(expiryDates.map(d => [
-        d,
-        weeklyExpiryIndices.has(index) && lastExpiryByMonth.get(d.slice(0,7)) !== d ? "WEEKLY" : "MONTHLY"
-      ]));
+      const expiryTypes = Object.fromEntries(expiryDates.map(d => {
+        const weekday = new Date(d + "T12:00:00Z").getUTCDay();
+        const isMonthly = !weeklyExpiryIndices.has(index) || lastExpiryByMonth.get(d.slice(0,7)) === d;
+        return [d, isMonthly ? "MONTHLY" : "WEEKLY"];
+      }));
       const expirySchedule = {
         exchange: ["SENSEX","BANKEX"].includes(index) ? "BSE" : "NSE",
         weeklyAvailable: weeklyExpiryIndices.has(index),
@@ -664,7 +673,7 @@ async function priceActionApi(request, env, headers) {
       const expiryLimit = expiry === "ALL" ? null : expiry;
       const candidateDates = recentWeekdayDates(60).filter(x => !expiryLimit || x <= expiryLimit);
       const tradeDates = [...new Set([...archivedDates, ...candidateDates])].sort().reverse();
-      return response({success:true,index,expiries:expiryDates.reverse(),expiryTypes,expirySchedule,tradeDates,archivedDates,contractCount:contracts.length,source:"Angel One instrument master + exchange expiry schedule"},200,headers);
+      return response({success:true,index,currentExpiry,expiries:expiryDates,expiryTypes,expirySchedule,tradeDates,archivedDates,contractCount:contracts.length,previousExpiryCount:previousExpiryDates.length,source:"Nearest active expiry from Angel One master + previous expiries with archived D1 candles only"},200,headers);
     }
     if (url.pathname === "/api/price-action/contracts") {
       if (!env.ANGEL_CACHE) throw new Error("ANGEL_CACHE KV binding missing");
