@@ -82,7 +82,9 @@
           card.querySelector('.bsw-ticker-change').textContent=(change>0?'+':'')+fmt(change)+'  ('+(pct>0?'+':'')+pct.toFixed(2)+'%)';
           const high=q.high!==undefined?'H '+fmt(q.high):'',low=q.low!==undefined?'L '+fmt(q.low):'';
           card.querySelector('.bsw-ticker-time').textContent=[high,low].filter(Boolean).join('  ');
-          card.querySelector('.bsw-ticker-state').textContent='LIVE · '+(stamp.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Asia/Kolkata'}));
+          const fresh=Number.isFinite(stamp.getTime())&&(Date.now()-stamp.getTime()<=60000);
+          card.querySelector('.bsw-ticker-state').textContent=(fresh?'LIVE · ':'STALE · ')+(Number.isFinite(stamp.getTime())?stamp.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Asia/Kolkata'}):'TIME UNKNOWN');
+          if(!fresh)card.classList.remove('live');
           card.classList.add('live');card.classList.toggle('up',change>0);card.classList.toggle('down',change<0);
         });
       }catch(err){
