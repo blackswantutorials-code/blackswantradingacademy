@@ -684,23 +684,28 @@ async function getPriceActionATMWindow(env, index, tradeDate) {
       if (Math.abs(allStrikes[i] - reference) < Math.abs(allStrikes[atmIndex] - reference)) atmIndex = i;
     }
   }
-  // Keep 20 listed strikes below and 20 above ATM (41 strikes including ATM).
-  const strikes = allStrikes.slice(Math.max(0, atmIndex - 20), atmIndex + 21);
-  const strikeSet = new Set(strikes);
-  return { currentExpiry, strikes, contracts: expiryContracts.filter(x => strikeSet.has(Number(x.strike))) };
+  // Free-tier archive scope: one ATM strike for CE and one ATM strike for PE.
+  // Both are stored at 1m and 5m; no 41-strike automatic fan-out.
+  const atmStrike = allStrikes[atmIndex];
+  const contracts = expiryContracts.filter(x => Number(x.strike) === atmStrike && ["CE","PE"].includes(x.optionType));
+  return { currentExpiry, strikes: [atmStrike], contracts };
 }
 
 async function seedPriceActionQueue(env, index, tradeDate) {
   const window = await getPriceActionATMWindow(env, index, tradeDate);
   if (!window.currentExpiry) return 0;
   const statements = [];
-  for (const contract of window.contracts) for (const timeframe of ["1m", "5m"]) {
-    statements.push(env.PAPER_DB.prepare(`INSERT OR IGNORE INTO price_action_ingestion_queue
-      (underlying,expiry_date,trade_date,timeframe,option_type,strike_price,contract_symbol,exchange,symbol_token,status)
-      VALUES (?,?,?,?,?,?,?,?,?,'PENDING')`)
-      .bind(index, contract.expiry, tradeDate, timeframe, contract.optionType, contract.strike, contract.symbol, contract.exchange, contract.token));
+  for (const optionType of ["CE", "PE"]) {
+    const contract = window.contracts.find(x => x.optionType === optionType);
+    if (!contract) continue;
+    for (const timeframe of ["1m", "5m"]) {
+      statements.push(env.PAPER_DB.prepare(`INSERT OR IGNORE INTO price_action_ingestion_queue
+        (underlying,expiry_date,trade_date,timeframe,option_type,strike_price,contract_symbol,exchange,symbol_token,status)
+        VALUES (?,?,?,?,?,?,?,?,?,'PENDING')`)
+        .bind(index, contract.expiry, tradeDate, timeframe, optionType, contract.strike, contract.symbol, contract.exchange, contract.token));
+    }
   }
-  for (let i = 0; i < statements.length; i += 80) await env.PAPER_DB.batch(statements.slice(i, i + 80));
+  if (statements.length) await env.PAPER_DB.batch(statements);
   return statements.length;
 }
 
