@@ -771,7 +771,7 @@ async function runPriceActionIngestion(env) {
       option_type,strike_price,contract_symbol,exchange,symbol_token
     FROM price_action_ingestion_queue
     WHERE status='PENDING'
-    ORDER BY trade_date ASC, id ASC
+    ORDER BY CASE WHEN message='MANUAL' THEN 0 ELSE 1 END, trade_date ASC, id ASC
     LIMIT 1`).first();
   if (!job) return;
 
@@ -853,8 +853,8 @@ async function priceActionApi(request, env, headers) {
         if (!contract) return response({success:false,message:type+" contract is not available in the current Angel One instrument master"},404,headers);
         for (const tf of ["1m","5m"]) {
           statements.push(env.PAPER_DB.prepare(`INSERT OR IGNORE INTO price_action_ingestion_queue
-            (underlying,expiry_date,trade_date,timeframe,option_type,strike_price,contract_symbol,exchange,symbol_token,status)
-            VALUES (?,?,?,?,?,?,?,?,?,'PENDING')`)
+            (underlying,expiry_date,trade_date,timeframe,option_type,strike_price,contract_symbol,exchange,symbol_token,status,message)
+            VALUES (?,?,?,?,?,?,?,?,?,'PENDING','MANUAL')`)
             .bind(selectedIndex,selectedExpiry,tradeDate,tf,type,contract.strike,contract.symbol,contract.exchange,contract.token));
         }
       }
