@@ -89,7 +89,10 @@
     const norm=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
     const aliases={'NIFTY 50':['NIFTY50','NIFTY'],'SENSEX':['SENSEX'],'INDIA VIX':['INDIAVIX','INDIAVOLATILITYINDEX']};
     const findQuote=(quotes,name)=>quotes.find(q=>{const key=norm(q.symbol||q.tradingSymbol||q.name);return aliases[name].includes(key);});
+    let refreshing=false;
     const refresh=async()=>{
+      if(refreshing)return;
+      refreshing=true;
       try{
         const url=MARKET_API+'?symbols='+encodeURIComponent('NIFTY50,SENSEX,INDIA VIX');
         const res=await fetch(url,{method:'GET',headers:{'Accept':'application/json'},cache:'no-store'});
@@ -107,15 +110,16 @@
           card.querySelector('.bsw-ticker-time').textContent=[high,low].filter(Boolean).join('  ');
           const fresh=Number.isFinite(stamp.getTime())&&(Date.now()-stamp.getTime()<=60000);
           card.querySelector('.bsw-ticker-state').textContent=(fresh?'LIVE · ':'STALE · ')+(Number.isFinite(stamp.getTime())?stamp.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Asia/Kolkata'}):'TIME UNKNOWN');
-          if(!fresh)card.classList.remove('live');
-          card.classList.add('live');card.classList.toggle('up',change>0);card.classList.toggle('down',change<0);
+          card.classList.toggle('live',fresh);card.classList.toggle('up',change>0);card.classList.toggle('down',change<0);
         });
       }catch(err){
         names.forEach(name=>{const card=cards[name];card.classList.remove('live');card.querySelector('.bsw-ticker-state').textContent='FEED OFFLINE';card.querySelector('.bsw-ticker-change').textContent='Live quote unavailable';});
         console.warn('BLACKSWAN market feed:',err.message);
-      }
+      }finally{refreshing=false;}
     };
-    refresh();window.setInterval(refresh,15000);
+    refresh();
+    window.setInterval(()=>{if(!document.hidden)refresh();},5000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
   }
   function buildChat(root,full){
     root.classList.add('bsw-workspace');
