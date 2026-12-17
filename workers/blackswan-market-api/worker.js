@@ -630,7 +630,13 @@ async function ingestPriceActionContract(env, request, contract, index, tradeDat
       (underlying,trade_date,expiry_date,timeframe,option_type,strike_price,candle_time,open,high,low,close,volume,source)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
       ON CONFLICT(underlying,expiry_date,trade_date,timeframe,option_type,strike_price,candle_time)
-      DO UPDATE SET open=excluded.open,high=excluded.high,low=excluded.low,close=excluded.close,volume=excluded.volume,source=excluded.source,updated_at=CURRENT_TIMESTAMP`)
+      DO UPDATE SET open=excluded.open,high=excluded.high,low=excluded.low,close=excluded.close,volume=excluded.volume,source=excluded.source,updated_at=CURRENT_TIMESTAMP
+      WHERE price_action_candles.open IS NOT excluded.open
+         OR price_action_candles.high IS NOT excluded.high
+         OR price_action_candles.low IS NOT excluded.low
+         OR price_action_candles.close IS NOT excluded.close
+         OR price_action_candles.volume IS NOT excluded.volume
+         OR price_action_candles.source IS NOT excluded.source`)
       .bind(index,tradeDate,contract.expiry,timeframe,contract.optionType,contract.strike,candleTime,...values.slice(0,4),Number(values[4]||0),"ANGEL_ONE_SMARTAPI");
   }).filter(Boolean);
   if (statements.length) await env.PAPER_DB.batch(statements);
@@ -660,7 +666,13 @@ async function ingestPriceActionIndex(env, request, index, tradeDate, timeframe)
       (underlying,trade_date,timeframe,candle_time,open,high,low,close,volume,source)
       VALUES (?,?,?,?,?,?,?,?,?,?)
       ON CONFLICT(underlying,trade_date,timeframe,candle_time)
-      DO UPDATE SET open=excluded.open,high=excluded.high,low=excluded.low,close=excluded.close,volume=excluded.volume,source=excluded.source,updated_at=CURRENT_TIMESTAMP`)
+      DO UPDATE SET open=excluded.open,high=excluded.high,low=excluded.low,close=excluded.close,volume=excluded.volume,source=excluded.source,updated_at=CURRENT_TIMESTAMP
+      WHERE price_action_index_candles.open IS NOT excluded.open
+         OR price_action_index_candles.high IS NOT excluded.high
+         OR price_action_index_candles.low IS NOT excluded.low
+         OR price_action_index_candles.close IS NOT excluded.close
+         OR price_action_index_candles.volume IS NOT excluded.volume
+         OR price_action_index_candles.source IS NOT excluded.source`)
       .bind(index, tradeDate, timeframe, candleTime, ...values.slice(0, 4), Number(values[4] || 0), "ANGEL_ONE_SMARTAPI");
   }).filter(Boolean);
   if (statements.length) await env.PAPER_DB.batch(statements);
