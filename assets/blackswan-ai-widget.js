@@ -167,18 +167,18 @@
     try{
       const url=MARKET_API+'/api/price-action/phases?index='+encodeURIComponent(index)+'&date='+encodeURIComponent(date)+'&timeframe='+timeframe;
       const res=await fetch(url,{method:'GET',headers:{'Accept':'application/json'},cache:'no-store'});
-      if(!res.ok)return '\\n\\n[BLACKSWAN ARCHIVE CONTEXT: Phase archive API returned HTTP '+res.status+'. Do not invent missing phase data.]';
+      if(!res.ok)return '\n\n[BLACKSWAN ARCHIVE CONTEXT: Phase archive API returned HTTP '+res.status+'. Do not invent missing phase data.]';
       const data=await res.json();
-      if(!data||data.success!==true||!Array.isArray(data.phases)||!data.phases.length)return '\\n\\n[BLACKSWAN ARCHIVE CONTEXT: No saved phase selections found for '+index+' on '+date+'. Clearly state that archived phase data is unavailable; do not guess strikes or OHLC.]';
+      if(!data||data.success!==true||!Array.isArray(data.phases)||!data.phases.length)return '\n\n[BLACKSWAN ARCHIVE CONTEXT: No saved phase selections found for '+index+' on '+date+'. Clearly state that archived phase data is unavailable; do not guess strikes or OHLC.]';
       const compact=data.phases.map(p=>({
         phase:p.phase_name,time:p.start_time+'-'+p.end_time,
         indexOpen:p.reference_index_open,atm:p.atm_strike,ceStrike:p.ce_strike,peStrike:p.pe_strike,
         indexCandles:(p.indexCandles||[]).map(c=>[c.candle_time,c.open,c.high,c.low,c.close]),
         optionCandles:(p.optionCandles||[]).map(c=>[c.option_type,c.strike_price,c.candle_time,c.open,c.high,c.low,c.close])
       }));
-      return '\\n\\n[BLACKSWAN VERIFIED ARCHIVE DATA — '+index+' — '+date+' — '+timeframe+' — '+data.source+']\\n'+JSON.stringify({atmBasis:data.atmBasis,ceOffset:data.ceOffset,peOffset:data.peOffset,phases:compact})+'\\n[Use only these actual archived rows. If any phase/candles are missing, say so explicitly. Do not fabricate values.]';
+      return '\n\n[BLACKSWAN VERIFIED ARCHIVE DATA — '+index+' — '+date+' — '+timeframe+' — '+data.source+']\n'+JSON.stringify({atmBasis:data.atmBasis,ceOffset:data.ceOffset,peOffset:data.peOffset,phases:compact})+'\n[Use only these actual archived rows. If any phase/candles are missing, say so explicitly. Do not fabricate values.]';
     }catch(error){
-      return '\\n\\n[BLACKSWAN ARCHIVE CONTEXT: Could not retrieve saved phase data ('+String(error.message||error)+'). Do not invent strikes or OHLC.]';
+      return '\n\n[BLACKSWAN ARCHIVE CONTEXT: Could not retrieve saved phase data ('+String(error.message||error)+'). Do not invent strikes or OHLC.]';
     }
   }
   function buildChat(root,full){
