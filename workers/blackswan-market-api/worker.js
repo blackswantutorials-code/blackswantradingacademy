@@ -684,7 +684,8 @@ async function runPriceActionIngestion(env) {
   if (!isIndianMarketSession() || !env.PAPER_DB || !env.ANGEL_CACHE) return;
   const request = new Request("https://blackswan-market-api.blackswantutorials.workers.dev/");
   const tradeDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
-  const indices = ["NIFTY50", "BANKNIFTY", "SENSEX", "BANKEX"];
+  // Include every index exposed by the Price Action selector.
+  const indices = ["NIFTY50", "BANKNIFTY", "SENSEX", "BANKEX", "FINNIFTY", "MIDCAPNIFTY"];
   for (const index of indices) {
     for (const timeframe of ["1m", "5m"]) {
       const existing = await env.PAPER_DB.prepare("SELECT COUNT(*) AS n FROM price_action_index_candles WHERE underlying=? AND trade_date=? AND timeframe=?")
@@ -697,9 +698,16 @@ async function runPriceActionIngestion(env) {
     }
     await seedPriceActionQueue(env, index, tradeDate);
   }
-  const jobs = await env.PAPER_DB.prepare(`SELECT id,underlying,expiry_date,trade_date,timeframe,option_type,strike_price,contract_symbol
-    FROM price_action_ingestion_queue WHERE status='PENDING' AND trade_date=? ORDER BY id LIMIT 8`).bind(tradeDate).all();
-  for (const [jobIndex, job] of (jobs.results || []).entries()) {
+  // Process one pending contract per index each minute so NIFTY's large queue
+  // cannot starve BANKNIFTY, SENSEX, BANKEX, FINNIFTY or MIDCAPNIFTY.
+  const jobs = [];
+  for (const index of indices) {
+    const next = await env.PAPER_DB.prepare(`SELECT id,underlying,expiry_date,trade_date,timeframe,option_type,strike_price,contract_symbol
+      FROM price_action_ingestion_queue WHERE status='PENDING' AND trade_date=? AND underlying=? ORDER BY id LIMIT 1`)
+      .bind(tradeDate, index).first();
+    if (next) jobs.push(next);
+  }
+  for (const [jobIndex, job] of jobs.entries()) {
     if (jobIndex > 0) await new Promise(resolve => setTimeout(resolve, 450));
     await env.PAPER_DB.prepare("UPDATE price_action_ingestion_queue SET status='PROCESSING',attempts=attempts+1,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(job.id).run();
     try {
