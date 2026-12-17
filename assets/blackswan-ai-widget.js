@@ -158,7 +158,7 @@
 
   async function getPhaseArchiveContext(question){
     const q=String(question||'');
-    if(!/(phase|फेज|टप्पा|strike|स्ट्राइक|atm|ce|pe|option|ऑप्शन|ohlc|candle|कँडल|archive|historic|historical|इतिहास|excel)/i.test(q))return '';
+    if(!/(phase|फेज|टप्पा|strike|स्ट्राइक|atm|\\bce\\b|\\bpe\\b|option|ऑप्शन|ohlc|candle|कँडल|archive|historic|historical|इतिहास|excel)/i.test(q))return '';
     const upper=q.toUpperCase();
     const index=upper.includes('BANKNIFTY')?'BANKNIFTY':upper.includes('SENSEX')?'SENSEX':upper.includes('BANKEX')?'BANKEX':upper.includes('FINNIFTY')?'FINNIFTY':upper.includes('MIDCAP')?'MIDCAPNIFTY':'NIFTY50';
     const dateMatch=q.match(/\b(20\d{2}-\d{2}-\d{2})\b/);
