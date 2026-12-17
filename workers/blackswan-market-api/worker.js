@@ -789,9 +789,13 @@ async function priceActionApi(request, env, headers) {
       return response({success:true,index,date,timeframe,rows:result.results||[],count:(result.results||[]).length,source:"Cloudflare D1 index archive"},200,headers);
     }
     if (url.pathname === "/api/price-action/queue-status") {
-      const result = await env.PAPER_DB.prepare("SELECT status,COUNT(*) AS jobs,COALESCE(SUM(rows_saved),0) AS rows_saved FROM price_action_ingestion_queue WHERE underlying=? AND trade_date=? GROUP BY status")
+      const result = await env.PAPER_DB.prepare("SELECT status,COUNT(*) AS jobs,COALESCE(SUM(rows_saved),0) AS rows_saved,COALESCE(SUM(attempts),0) AS total_attempts FROM price_action_ingestion_queue WHERE underlying=? AND trade_date=? GROUP BY status")
         .bind(index,date).all();
-      return response({success:true,index,date,queue:result.results||[]},200,headers);
+      const failures = await env.PAPER_DB.prepare("SELECT contract_symbol,timeframe,option_type,strike_price,attempts,message,updated_at FROM price_action_ingestion_queue WHERE underlying=? AND trade_date=? AND status='FAILED' ORDER BY updated_at DESC LIMIT 10")
+        .bind(index,date).all();
+      const recent = await env.PAPER_DB.prepare("SELECT contract_symbol,timeframe,option_type,strike_price,status,attempts,rows_saved,message,updated_at FROM price_action_ingestion_queue WHERE underlying=? AND trade_date=? ORDER BY updated_at DESC LIMIT 5")
+        .bind(index,date).all();
+      return response({success:true,index,date,queue:result.results||[],failures:failures.results||[],recent:recent.results||[]},200,headers);
     }
     if (url.pathname === "/api/price-action/coverage") {
       const result = await env.PAPER_DB.prepare("SELECT timeframe, MIN(trade_date) AS first_date, MAX(trade_date) AS last_date, COUNT(*) AS candle_count, COUNT(DISTINCT expiry_date) AS expiry_count FROM price_action_candles WHERE underlying = ? GROUP BY timeframe ORDER BY timeframe").bind(index).all();
