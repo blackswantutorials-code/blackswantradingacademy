@@ -693,7 +693,7 @@ async function runPriceActionIngestion(env) {
       if (!Number(existing?.n)) {
         try { await ingestPriceActionIndex(env, request, index, tradeDate, timeframe); }
         catch (error) { console.log("Price Action index ingestion:", index, timeframe, error.message); }
-        await new Promise(resolve => setTimeout(resolve, 450));
+        await new Promise(resolve => setTimeout(resolve, 1200));
       }
     }
     await seedPriceActionQueue(env, index, tradeDate);
@@ -702,13 +702,18 @@ async function runPriceActionIngestion(env) {
   // cannot starve BANKNIFTY, SENSEX, BANKEX, FINNIFTY or MIDCAPNIFTY.
   const jobs = [];
   for (const index of indices) {
+    const latestIndex = await env.PAPER_DB.prepare(`SELECT close FROM price_action_index_candles
+      WHERE underlying=? AND trade_date=? AND timeframe='1m' ORDER BY candle_time DESC LIMIT 1`)
+      .bind(index, tradeDate).first();
+    const atmReference = Number(latestIndex?.close) || 0;
     const next = await env.PAPER_DB.prepare(`SELECT id,underlying,expiry_date,trade_date,timeframe,option_type,strike_price,contract_symbol
-      FROM price_action_ingestion_queue WHERE status='PENDING' AND trade_date=? AND underlying=? ORDER BY id LIMIT 1`)
-      .bind(tradeDate, index).first();
+      FROM price_action_ingestion_queue WHERE status='PENDING' AND trade_date=? AND underlying=?
+      ORDER BY CASE WHEN ? > 0 THEN ABS(strike_price - ?) ELSE id END ASC, id ASC LIMIT 1`)
+      .bind(tradeDate, index, atmReference, atmReference).first();
     if (next) jobs.push(next);
   }
   for (const [jobIndex, job] of jobs.entries()) {
-    if (jobIndex > 0) await new Promise(resolve => setTimeout(resolve, 450));
+    if (jobIndex > 0) await new Promise(resolve => setTimeout(resolve, 1200));
     await env.PAPER_DB.prepare("UPDATE price_action_ingestion_queue SET status='PROCESSING',attempts=attempts+1,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(job.id).run();
     try {
       const contracts = await getPriceActionContracts(env, job.underlying);
@@ -900,6 +905,12 @@ export default {
   },
 
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(Promise.allSettled([runScheduledSnapshots(env), runPriceActionIngestion(env)]));
+    // Serialize Angel One work to avoid concurrent quote and historical bursts.
+    ctx.waitUntil((async () => {
+      try { await runPriceActionIngestion(env); }
+      catch (error) { console.log("Price Action scheduled ingestion failed:", error.message || error); }
+      try { await runScheduledSnapshots(env); }
+      catch (error) { console.log("Scheduled market snapshots failed:", error.message || error); }
+    })());
   }
 };
