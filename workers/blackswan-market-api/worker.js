@@ -634,6 +634,84 @@ async function ingestPriceActionContract(env, request, contract, index, tradeDat
   return statements.length;
 }
 
+
+async function ingestPriceActionIndex(env, request, index, tradeDate, timeframe) {
+  const master = await getInstrumentMaster(env, [index]);
+  const instrument = master[0];
+  if (!instrument) throw new Error(`Index instrument token not found for ${index}`);
+  const interval = timeframe === "1m" ? "ONE_MINUTE" : "FIVE_MINUTE";
+  const jwt = await getAngelSession(env, request);
+  const res = await fetch(`${ANGEL_BASE}/rest/secure/angelbroking/historical/v1/getCandleData`, {
+    method: "POST", headers: angelHeaders(env, request, jwt),
+    body: JSON.stringify({ exchange: instrument.exch_seg, symboltoken: String(instrument.token), interval, fromdate: angelDateTime(tradeDate), todate: `${tradeDate} 23:59` })
+  });
+  const payload = await readAngelJson(res, "index historical candles");
+  if (!res.ok || payload.status !== true || !Array.isArray(payload.data)) throw new Error(payload.message || `Index candles unavailable for ${index}`);
+  const statements = payload.data.map(row => {
+    if (dateKeyFromCandle(row[0]) !== tradeDate) return null;
+    const stamp = new Date(row[0]);
+    const candleTime = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(stamp);
+    const values = row.slice(1, 6).map(Number);
+    if (values.slice(0, 4).some(v => !Number.isFinite(v))) return null;
+    return env.PAPER_DB.prepare(`INSERT INTO price_action_index_candles
+      (underlying,trade_date,timeframe,candle_time,open,high,low,close,volume,source)
+      VALUES (?,?,?,?,?,?,?,?,?,?)
+      ON CONFLICT(underlying,trade_date,timeframe,candle_time)
+      DO UPDATE SET open=excluded.open,high=excluded.high,low=excluded.low,close=excluded.close,volume=excluded.volume,source=excluded.source,updated_at=CURRENT_TIMESTAMP`)
+      .bind(index, tradeDate, timeframe, candleTime, ...values.slice(0, 4), Number(values[4] || 0), "ANGEL_ONE_SMARTAPI");
+  }).filter(Boolean);
+  if (statements.length) await env.PAPER_DB.batch(statements);
+  return statements.length;
+}
+
+async function seedPriceActionQueue(env, index, tradeDate) {
+  const contracts = await getPriceActionContracts(env, index);
+  const currentExpiry = [...new Set(contracts.map(x => x.expiry).filter(x => x >= tradeDate))].sort()[0];
+  if (!currentExpiry) return 0;
+  const selected = contracts.filter(x => x.expiry === currentExpiry);
+  const statements = [];
+  for (const contract of selected) for (const timeframe of ["1m", "5m"]) {
+    statements.push(env.PAPER_DB.prepare(`INSERT OR IGNORE INTO price_action_ingestion_queue
+      (underlying,expiry_date,trade_date,timeframe,option_type,strike_price,contract_symbol,status)
+      VALUES (?,?,?,?,?,?,?,'PENDING')`)
+      .bind(index, contract.expiry, tradeDate, timeframe, contract.optionType, contract.strike, contract.symbol));
+  }
+  for (let i = 0; i < statements.length; i += 80) await env.PAPER_DB.batch(statements.slice(i, i + 80));
+  return statements.length;
+}
+
+async function runPriceActionIngestion(env) {
+  if (!isIndianMarketSession() || !env.PAPER_DB || !env.ANGEL_CACHE) return;
+  const request = new Request("https://blackswan-market-api.blackswantutorials.workers.dev/");
+  const tradeDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  const indices = ["NIFTY50", "BANKNIFTY", "SENSEX", "BANKEX"];
+  for (const index of indices) {
+    for (const timeframe of ["1m", "5m"]) {
+      const existing = await env.PAPER_DB.prepare("SELECT COUNT(*) AS n FROM price_action_index_candles WHERE underlying=? AND trade_date=? AND timeframe=?")
+        .bind(index, tradeDate, timeframe).first();
+      if (!Number(existing?.n)) {
+        try { await ingestPriceActionIndex(env, request, index, tradeDate, timeframe); }
+        catch (error) { console.log("Price Action index ingestion:", index, timeframe, error.message); }
+      }
+    }
+    await seedPriceActionQueue(env, index, tradeDate);
+  }
+  const jobs = await env.PAPER_DB.prepare(`SELECT id,underlying,expiry_date,trade_date,timeframe,option_type,strike_price,contract_symbol
+    FROM price_action_ingestion_queue WHERE status='PENDING' AND trade_date=? ORDER BY id LIMIT 8`).bind(tradeDate).all();
+  for (const job of jobs.results || []) {
+    await env.PAPER_DB.prepare("UPDATE price_action_ingestion_queue SET status='PROCESSING',attempts=attempts+1,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(job.id).run();
+    try {
+      const contracts = await getPriceActionContracts(env, job.underlying);
+      const contract = contracts.find(x => x.symbol === job.contract_symbol && x.expiry === job.expiry_date);
+      if (!contract) throw new Error("Contract missing from refreshed Angel One master");
+      const saved = await ingestPriceActionContract(env, request, contract, job.underlying, tradeDate, job.timeframe);
+      await env.PAPER_DB.prepare("UPDATE price_action_ingestion_queue SET status='DONE',rows_saved=?,message=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(saved, job.id).run();
+    } catch (error) {
+      await env.PAPER_DB.prepare("UPDATE price_action_ingestion_queue SET status=CASE WHEN attempts>=3 THEN 'FAILED' ELSE 'PENDING' END,message=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(String(error.message || error).slice(0, 500), job.id).run();
+    }
+  }
+}
+
 const PRICE_ACTION_INDICES = new Set(["NIFTY50","BANKNIFTY","SENSEX","BANKEX","FINNIFTY","MIDCAPNIFTY"]);
 async function priceActionApi(request, env, headers) {
   if (!env.PAPER_DB) return response({success:false,message:"PAPER_DB D1 binding missing"},500,headers);
@@ -694,6 +772,16 @@ async function priceActionApi(request, env, headers) {
       const contracts = await getPriceActionContracts(env,index);
       const selected = expiry === "ALL" ? contracts : contracts.filter(x=>x.expiry===expiry);
       return response({success:true,index,expiry,strikes:[...new Set(selected.map(x=>x.strike))].sort((a,b)=>a-b),contractCount:selected.length,source:"Angel One instrument master"},200,headers);
+    }
+    if (url.pathname === "/api/price-action/index-candles") {
+      const result = await env.PAPER_DB.prepare("SELECT underlying,trade_date,timeframe,candle_time,open,high,low,close,volume,source FROM price_action_index_candles WHERE underlying=? AND trade_date=? AND timeframe=? ORDER BY candle_time ASC LIMIT 1000")
+        .bind(index,date,timeframe).all();
+      return response({success:true,index,date,timeframe,rows:result.results||[],count:(result.results||[]).length,source:"Cloudflare D1 index archive"},200,headers);
+    }
+    if (url.pathname === "/api/price-action/queue-status") {
+      const result = await env.PAPER_DB.prepare("SELECT status,COUNT(*) AS jobs,COALESCE(SUM(rows_saved),0) AS rows_saved FROM price_action_ingestion_queue WHERE underlying=? AND trade_date=? GROUP BY status")
+        .bind(index,date).all();
+      return response({success:true,index,date,queue:result.results||[]},200,headers);
     }
     if (url.pathname === "/api/price-action/coverage") {
       const result = await env.PAPER_DB.prepare("SELECT timeframe, MIN(trade_date) AS first_date, MAX(trade_date) AS last_date, COUNT(*) AS candle_count, COUNT(DISTINCT expiry_date) AS expiry_count FROM price_action_candles WHERE underlying = ? GROUP BY timeframe ORDER BY timeframe").bind(index).all();
@@ -798,6 +886,6 @@ export default {
   },
 
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(runScheduledSnapshots(env));
+    ctx.waitUntil(Promise.allSettled([runScheduledSnapshots(env), runPriceActionIngestion(env)]));
   }
 };
