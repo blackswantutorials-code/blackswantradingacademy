@@ -682,6 +682,8 @@ async function seedPriceActionPhaseQueue(env, index, tradeDate) {
   const contracts = await getPriceActionContracts(env, index);
   const expiry = [...new Set(contracts.map(x=>x.expiry).filter(x=>x>=tradeDate))].sort()[0];
   if (!expiry) return 0;
+  const saved = await env.PAPER_DB.prepare("SELECT COUNT(*) AS n FROM price_action_phase_selections WHERE underlying=? AND trade_date=? AND expiry_date=?").bind(index,tradeDate,expiry).first();
+  if (Number(saved?.n||0) >= PRICE_ACTION_PHASES.length) return 0;
   const indexRows = await env.PAPER_DB.prepare("SELECT candle_time,open FROM price_action_index_candles WHERE underlying=? AND trade_date=? AND timeframe='1m' ORDER BY candle_time ASC").bind(index,tradeDate).all();
   const byTime = new Map((indexRows.results||[]).map(x=>[x.candle_time,Number(x.open)]));
   const expiryContracts = contracts.filter(x=>x.expiry===expiry);
@@ -695,7 +697,7 @@ async function seedPriceActionPhaseQueue(env, index, tradeDate) {
     const ce = expiryContracts.filter(x=>x.optionType==="CE").reduce((best,x)=>!best||Math.abs(Number(x.strike)-(atmStrike+85))<Math.abs(Number(best.strike)-(atmStrike+85))?x:best,null);
     const pe = expiryContracts.filter(x=>x.optionType==="PE").reduce((best,x)=>!best||Math.abs(Number(x.strike)-(atmStrike-85))<Math.abs(Number(best.strike)-(atmStrike-85))?x:best,null);
     if (!ce || !pe) continue;
-    await env.PAPER_DB.prepare("INSERT INTO price_action_phase_selections (underlying,trade_date,expiry_date,phase_id,phase_name,start_time,end_time,reference_index_open,atm_strike,ce_strike,pe_strike,ce_symbol,pe_symbol,ce_exchange,pe_exchange,ce_token,pe_token,source) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'ANGEL_ONE_SMARTAPI') ON CONFLICT(underlying,trade_date,expiry_date,phase_id) DO UPDATE SET reference_index_open=excluded.reference_index_open,atm_strike=excluded.atm_strike,ce_strike=excluded.ce_strike,pe_strike=excluded.pe_strike,ce_symbol=excluded.ce_symbol,pe_symbol=excluded.pe_symbol,ce_exchange=excluded.ce_exchange,pe_exchange=excluded.pe_exchange,ce_token=excluded.ce_token,pe_token=excluded.pe_token,updated_at=CURRENT_TIMESTAMP")
+    await env.PAPER_DB.prepare("INSERT OR IGNORE INTO price_action_phase_selections (underlying,trade_date,expiry_date,phase_id,phase_name,start_time,end_time,reference_index_open,atm_strike,ce_strike,pe_strike,ce_symbol,pe_symbol,ce_exchange,pe_exchange,ce_token,pe_token,source) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'ANGEL_ONE_SMARTAPI')")
       .bind(index,tradeDate,expiry,phase.id,phase.name,phase.start,phase.end,referenceOpen,atmStrike,Number(ce.strike),Number(pe.strike),ce.symbol,pe.symbol,ce.exchange,pe.exchange,ce.token,pe.token).run();
     for (const contract of [ce,pe]) for (const timeframe of ["1m","5m"]) {
       const result = await env.PAPER_DB.prepare("INSERT OR IGNORE INTO price_action_ingestion_queue (underlying,expiry_date,trade_date,timeframe,option_type,strike_price,contract_symbol,exchange,symbol_token,status) VALUES (?,?,?,?,?,?,?,?,?,'PENDING')")
