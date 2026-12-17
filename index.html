@@ -282,7 +282,41 @@ body{background:var(--pf-ink)}
 <section id="courses"><div class="wrap"><div class="sectionhead"><div class="eyebrow">What you can learn</div><h2>Explore our learning areas.</h2><p>Course structure, batch schedule and fees are shared directly by the academy. Contact us for the latest admission details.</p></div><div class="grid"><article class="card"><div class="num">01 / FOUNDATION</div><h3>Stock Market Basics</h3><p>Understand market structure, indices, trading terminology and how the stock market works.</p></article><article class="card"><div class="num">02 / SPECIALIZATION</div><h3>Options Trading</h3><p>Explore calls and puts, option premiums, expiry concepts and the mechanics of options trading.</p></article><article class="card"><div class="num">03 / PRACTICAL LEARNING</div><h3>Market Observation</h3><p>Learn to observe price action, plan scenarios and understand risk before making decisions.</p></article></div></div></section>
 <section id="mentor"><div class="wrap"><div class="eyebrow">Meet your mentor</div><div class="mentor-layout"><img class="mentor-photo" src="assets/rohit-ramteke.webp" alt="Rohit M. Ramteke, mentor at BLACKSWAN TRADING ACADEMY" loading="lazy"><div class="mentor-copy"><h3>Rohit M. Ramteke</h3><p class="mentor-role">Mentor · BLACKSWAN TRADING ACADEMY</p><p style="margin-top:14px;max-width:620px;color:var(--muted)">Focused on helping learners develop a logical, concept-based understanding of the stock market.</p><a class="btn" style="margin-top:22px" href="https://wa.me/918446006077?text=Hello%2C%20I%20would%20like%20to%20know%20about%20classes%20with%20Rohit%20Sir." target="_blank" rel="noopener">Ask about classes ↗</a></div></div></div></section>
 
-<section id="market" class="market-section"><div class="wrap"><div class="sectionhead"><div class="eyebrow">Market dashboard</div><h2>India &amp; Global Indices</h2><p>India tab मध्ये निवडक भारतीय indices आणि Global tab मध्ये प्रमुख जागतिक indices. Exchange data availability नुसार काही भाव delayed असू शकतात.</p></div><div class="card" style="padding:8px;overflow:hidden"><div class="tradingview-widget-container" style="width:100%;min-height:620px"><div class="tradingview-widget-container__widget"></div><script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js" async>{ "colorTheme":"dark", "dateRange":"12M", "showChart":false, "locale":"en", "width":"100%", "height":"620", "isTransparent":true, "showSymbolLogo":true, "showFloatingTooltip":false, "tabs":[{"title":"India","symbols":[{"s":"NSE:INDIAVIX","d":"India VIX"},{"s":"NSE:NIFTY","d":"NIFTY 50"},{"s":"NSE:BANKNIFTY","d":"BANKNIFTY"},{"s":"BSE:SENSEX","d":"SENSEX"},{"s":"BSE:BANKEX","d":"BANKEX"}]},{"title":"Global","symbols":[{"s":"SP:SPX","d":"S&P 500"},{"s":"NASDAQ:NDX","d":"NASDAQ 100"},{"s":"DJ:DJI","d":"Dow Jones"},{"s":"TVC:UKX","d":"FTSE 100"},{"s":"XETR:DAX","d":"DAX"},{"s":"EURONEXT:PX1","d":"CAC 40"},{"s":"TVC:NI225","d":"Nikkei 225"},{"s":"HSI:HSI","d":"Hang Seng"},{"s":"SSE:000001","d":"Shanghai Composite"},{"s":"KRX:KOSPI","d":"KOSPI"},{"s":"ASX:XJO","d":"ASX 200"},{"s":"INDEX:STOXX50E","d":"Euro Stoxx 50"}]}]}</script></div></div><p style="color:var(--muted);font-size:12px;margin-top:12px">Market data widget provided by TradingView; it is not connected to Angel One SmartAPI.</p></div></section>
+<section id="market" class="market-section">
+  <div class="wrap">
+    <div class="sectionhead"><div class="eyebrow">BLACKSWAN LIVE MARKET TERMINAL</div><h2>India &amp; Global Indices</h2><p>भारतीय indices साठी Angel One SmartAPI quotes आणि India / Global indices साठी interactive charts.</p></div>
+    <style>
+      #market .bsw-index-live-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:18px 0 10px}
+      #market .bsw-index-live-card{min-width:0;padding:16px;border:1px solid #25415f;border-radius:14px;background:linear-gradient(145deg,#10243b,#081727);color:#eef5ff}
+      #market .bsw-index-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+      #market .bsw-index-name{font-size:12px;font-weight:800;letter-spacing:.05em}
+      #market .bsw-index-exchange{font-size:9px;color:#91a8c3;border:1px solid #31506f;border-radius:20px;padding:3px 7px}
+      #market .bsw-index-ltp{font-size:clamp(20px,2vw,27px);font-weight:800;letter-spacing:-.04em;margin:14px 0 5px;font-variant-numeric:tabular-nums}
+      #market .bsw-index-change{font-size:11px;font-weight:700;color:#b9c9da;min-height:16px;font-variant-numeric:tabular-nums}
+      #market .bsw-index-live-card.positive .bsw-index-change{color:#28d6a0}
+      #market .bsw-index-live-card.negative .bsw-index-change{color:#ff7184}
+      #market .bsw-index-range{display:flex;justify-content:space-between;gap:5px;margin-top:14px;padding-top:10px;border-top:1px solid #203a59;color:#7892af;font-size:8px}
+      #market .bsw-index-range b{display:block;color:#dce9f8;font-size:9px;margin-top:4px;font-weight:700}
+      #market .bsw-index-live-status{font-size:11px;color:#9bb3cf;margin:8px 2px 18px}
+      #market .bsw-market-chart-card{padding:10px;border:1px solid #25415f;border-radius:16px;background:#081727;overflow:hidden}
+      #market .bsw-market-chart-title{padding:8px 8px 14px;color:#dbeaff;font-size:13px;font-weight:800;letter-spacing:.06em}
+      #market .tradingview-widget-container{width:100%;min-height:700px}
+      @media(max-width:900px){#market .bsw-index-live-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+      @media(max-width:600px){#market .bsw-index-live-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#market .bsw-index-live-card{padding:12px}#market .bsw-index-range{font-size:7px}#market .bsw-index-range b{font-size:8px}#market .tradingview-widget-container{min-height:760px}}
+    </style>
+    <div class="bsw-index-live-grid" id="bsw-index-live-grid" aria-live="polite"></div>
+    <div class="bsw-index-live-status" id="bsw-index-live-status">Connecting to Angel One SmartAPI…</div>
+    <div class="bsw-market-chart-card">
+      <div class="bsw-market-chart-title">INTERACTIVE INDEX CHARTS · INDIA &amp; GLOBAL</div>
+      <div class="tradingview-widget-container">
+        <div class="tradingview-widget-container__widget"></div>
+        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js" async>{ "colorTheme":"dark", "dateRange":"12M", "showChart":true, "locale":"en", "width":"100%", "height":"680", "isTransparent":true, "showSymbolLogo":true, "showFloatingTooltip":true, "tabs":[{"title":"India","symbols":[{"s":"NSE:INDIAVIX","d":"India VIX"},{"s":"NSE:NIFTY","d":"NIFTY 50"},{"s":"NSE:BANKNIFTY","d":"BANK NIFTY"},{"s":"BSE:SENSEX","d":"SENSEX"},{"s":"BSE:BANKEX","d":"BANKEX"}]},{"title":"Global","symbols":[{"s":"SP:SPX","d":"S&P 500"},{"s":"NASDAQ:NDX","d":"NASDAQ 100"},{"s":"DJ:DJI","d":"Dow Jones"},{"s":"TVC:UKX","d":"FTSE 100"},{"s":"XETR:DAX","d":"DAX"},{"s":"EURONEXT:PX1","d":"CAC 40"},{"s":"TVC:NI225","d":"Nikkei 225"},{"s":"HSI:HSI","d":"Hang Seng"},{"s":"SSE:000001","d":"Shanghai Composite"},{"s":"KRX:KOSPI","d":"KOSPI"},{"s":"ASX:XJO","d":"ASX 200"},{"s":"INDEX:STOXX50E","d":"Euro Stoxx 50"}]}]}</script>
+      </div>
+    </div>
+    <p style="color:var(--muted);font-size:11px;margin-top:12px">Indian live quote cards: Angel One SmartAPI. Interactive index charts and global-market data: TradingView; exchange-specific real-time access may be delayed or require a TradingView data subscription.</p>
+  </div>
+</section>
+<script src="/assets/market-dashboard.js?v=20261217-1" defer></script>
 
 
 
