@@ -829,6 +829,41 @@ async function priceActionApi(request, env, headers) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return response({success:false,message:"Invalid trading date"},400,headers);
   if (!["CE","PE"].includes(optionType)) return response({success:false,message:"Call type must be CE or PE"},400,headers);
   if (!["1m","5m"].includes(timeframe)) return response({success:false,message:"Timeframe must be 1m or 5m"},400,headers);
+  if (request.method === "POST" && url.pathname === "/api/price-action/archive-selection") {
+    if (!env.ANGEL_CACHE) return response({success:false,message:"ANGEL_CACHE KV binding missing"},500,headers);
+    let body;
+    try { body = await request.json(); } catch { return response({success:false,message:"Invalid JSON body"},400,headers); }
+    const selectedIndex = String(body.index || "").toUpperCase();
+    const tradeDate = String(body.date || "");
+    const selectedExpiry = String(body.expiry || "");
+    if (!PRICE_ACTION_INDICES.has(selectedIndex) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(tradeDate) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(selectedExpiry)) {
+      return response({success:false,message:"Valid index, trading date and expiry are required"},400,headers);
+    }
+    const today = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date());
+    if (tradeDate > today || selectedExpiry < tradeDate) return response({success:false,message:"Trading date or expiry is invalid"},400,headers);
+    const strikes = { CE:Number(body.ceStrike), PE:Number(body.peStrike) };
+    if (!Number.isFinite(strikes.CE) || !Number.isFinite(strikes.PE) || strikes.CE <= 0 || strikes.PE <= 0) {
+      return response({success:false,message:"Choose both CE and PE strike prices"},400,headers);
+    }
+    try {
+      const contracts = await getPriceActionContracts(env,selectedIndex);
+      const statements = [];
+      for (const type of ["CE","PE"]) {
+        const contract = contracts.find(x=>x.expiry===selectedExpiry && x.optionType===type && Number(x.strike)===strikes[type]);
+        if (!contract) return response({success:false,message:type+" contract is not available in the current Angel One instrument master"},404,headers);
+        for (const tf of ["1m","5m"]) {
+          statements.push(env.PAPER_DB.prepare(`INSERT OR IGNORE INTO price_action_ingestion_queue
+            (underlying,expiry_date,trade_date,timeframe,option_type,strike_price,contract_symbol,exchange,symbol_token,status)
+            VALUES (?,?,?,?,?,?,?,?,?,'PENDING')`)
+            .bind(selectedIndex,selectedExpiry,tradeDate,tf,type,contract.strike,contract.symbol,contract.exchange,contract.token));
+        }
+      }
+      await env.PAPER_DB.batch(statements);
+      return response({success:true,message:"Selected CE and PE contracts queued for 1m and 5m historical archiving",queued:statements.length,index:selectedIndex,date:tradeDate,expiry:selectedExpiry,strikes},200,headers);
+    } catch(error) {
+      return response({success:false,message:error.message||"Could not queue selected contracts"},500,headers);
+    }
+  }
   try {
     if (url.pathname === "/api/price-action/expiries") {
       if (!env.ANGEL_CACHE) throw new Error("ANGEL_CACHE KV binding missing");
@@ -934,7 +969,7 @@ export default {
       }
     }
 
-    if (path.startsWith("/api/price-action/") && request.method === "GET") {
+    if (path.startsWith("/api/price-action/") && ["GET","POST"].includes(request.method)) {
       return await priceActionApi(request, env, headers);
     }
 
