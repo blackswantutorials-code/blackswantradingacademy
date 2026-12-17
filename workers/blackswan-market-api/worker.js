@@ -884,17 +884,10 @@ async function priceActionApi(request, env, headers) {
     if (strike !== "ALL") { const n = Number(strike); if (!Number.isFinite(n)) return response({success:false,message:"Invalid strike price"},400,headers); sql += " AND strike_price = ?"; args.push(n); }
     sql += " ORDER BY strike_price ASC, candle_time ASC LIMIT 1500";
     if (!env.ANGEL_CACHE) throw new Error("ANGEL_CACHE KV binding missing");
+    // Page reads must never call Angel One historical APIs directly.
+    // All option-candle downloads are handled by the scheduled, rate-limited
+    // ingestion queue; this endpoint serves only candles already archived in D1.
     const contracts = await getPriceActionContracts(env,index);
-    const selectedContracts = contracts.filter(x=>
-      x.optionType===optionType && x.expiry===expiry && (strike==="ALL" || x.strike===Number(strike))
-    );
-    if (strike !== "ALL" && selectedContracts.length) {
-      for (const contract of selectedContracts.slice(0,1)) {
-        const exists = await env.PAPER_DB.prepare("SELECT COUNT(*) AS n FROM price_action_candles WHERE underlying=? AND trade_date=? AND expiry_date=? AND timeframe=? AND option_type=? AND strike_price=?")
-          .bind(index,date,contract.expiry,timeframe,optionType,contract.strike).first();
-        if (!Number(exists?.n)) await ingestPriceActionContract(env,request,contract,index,date,timeframe);
-      }
-    }
     const result = await env.PAPER_DB.prepare(sql).bind(...args).all();
     const rows = result.results || [];
     const selectedForExpiry = contracts.filter(x=>expiry==="ALL" || x.expiry===expiry);
