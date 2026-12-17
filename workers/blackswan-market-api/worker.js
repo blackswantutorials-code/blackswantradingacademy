@@ -692,13 +692,15 @@ async function runPriceActionIngestion(env) {
       if (!Number(existing?.n)) {
         try { await ingestPriceActionIndex(env, request, index, tradeDate, timeframe); }
         catch (error) { console.log("Price Action index ingestion:", index, timeframe, error.message); }
+        await new Promise(resolve => setTimeout(resolve, 450));
       }
     }
     await seedPriceActionQueue(env, index, tradeDate);
   }
   const jobs = await env.PAPER_DB.prepare(`SELECT id,underlying,expiry_date,trade_date,timeframe,option_type,strike_price,contract_symbol
     FROM price_action_ingestion_queue WHERE status='PENDING' AND trade_date=? ORDER BY id LIMIT 8`).bind(tradeDate).all();
-  for (const job of jobs.results || []) {
+  for (const [jobIndex, job] of (jobs.results || []).entries()) {
+    if (jobIndex > 0) await new Promise(resolve => setTimeout(resolve, 450));
     await env.PAPER_DB.prepare("UPDATE price_action_ingestion_queue SET status='PROCESSING',attempts=attempts+1,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(job.id).run();
     try {
       const contracts = await getPriceActionContracts(env, job.underlying);
