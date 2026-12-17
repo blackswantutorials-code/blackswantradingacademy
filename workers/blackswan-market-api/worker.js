@@ -664,13 +664,34 @@ async function ingestPriceActionIndex(env, request, index, tradeDate, timeframe)
   return statements.length;
 }
 
-async function seedPriceActionQueue(env, index, tradeDate) {
+async function getPriceActionATMWindow(env, index, tradeDate) {
   const contracts = await getPriceActionContracts(env, index);
   const currentExpiry = [...new Set(contracts.map(x => x.expiry).filter(x => x >= tradeDate))].sort()[0];
-  if (!currentExpiry) return 0;
-  const selected = contracts.filter(x => x.expiry === currentExpiry);
+  if (!currentExpiry) return { currentExpiry: null, strikes: [], contracts: [] };
+  const latestIndex = await env.PAPER_DB.prepare(`SELECT close FROM price_action_index_candles
+    WHERE underlying=? AND trade_date=? AND timeframe='1m' ORDER BY candle_time DESC LIMIT 1`)
+    .bind(index, tradeDate).first();
+  const reference = Number(latestIndex?.close) || 0;
+  const expiryContracts = contracts.filter(x => x.expiry === currentExpiry);
+  const allStrikes = [...new Set(expiryContracts.map(x => Number(x.strike)).filter(Number.isFinite))].sort((a,b) => a-b);
+  if (!allStrikes.length) return { currentExpiry, strikes: [], contracts: [] };
+  let atmIndex = Math.floor(allStrikes.length / 2);
+  if (reference > 0) {
+    for (let i = 1; i < allStrikes.length; i++) {
+      if (Math.abs(allStrikes[i] - reference) < Math.abs(allStrikes[atmIndex] - reference)) atmIndex = i;
+    }
+  }
+  // Keep 20 listed strikes below and 20 above ATM (41 strikes including ATM).
+  const strikes = allStrikes.slice(Math.max(0, atmIndex - 20), atmIndex + 21);
+  const strikeSet = new Set(strikes);
+  return { currentExpiry, strikes, contracts: expiryContracts.filter(x => strikeSet.has(Number(x.strike))) };
+}
+
+async function seedPriceActionQueue(env, index, tradeDate) {
+  const window = await getPriceActionATMWindow(env, index, tradeDate);
+  if (!window.currentExpiry) return 0;
   const statements = [];
-  for (const contract of selected) for (const timeframe of ["1m", "5m"]) {
+  for (const contract of window.contracts) for (const timeframe of ["1m", "5m"]) {
     statements.push(env.PAPER_DB.prepare(`INSERT OR IGNORE INTO price_action_ingestion_queue
       (underlying,expiry_date,trade_date,timeframe,option_type,strike_price,contract_symbol,status)
       VALUES (?,?,?,?,?,?,?,'PENDING')`)
@@ -702,14 +723,18 @@ async function runPriceActionIngestion(env) {
   // cannot starve BANKNIFTY, SENSEX, BANKEX, FINNIFTY or MIDCAPNIFTY.
   const jobs = [];
   for (const index of indices) {
+    const window = await getPriceActionATMWindow(env, index, tradeDate);
+    if (!window.strikes.length) continue;
+    const strikePlaceholders = window.strikes.map(() => "?").join(",");
     const latestIndex = await env.PAPER_DB.prepare(`SELECT close FROM price_action_index_candles
       WHERE underlying=? AND trade_date=? AND timeframe='1m' ORDER BY candle_time DESC LIMIT 1`)
       .bind(index, tradeDate).first();
     const atmReference = Number(latestIndex?.close) || 0;
     const next = await env.PAPER_DB.prepare(`SELECT id,underlying,expiry_date,trade_date,timeframe,option_type,strike_price,contract_symbol
       FROM price_action_ingestion_queue WHERE status='PENDING' AND trade_date=? AND underlying=?
-      ORDER BY CASE WHEN ? > 0 THEN ABS(strike_price - ?) ELSE id END ASC, id ASC LIMIT 1`)
-      .bind(tradeDate, index, atmReference, atmReference).first();
+      AND expiry_date=? AND strike_price IN (${strikePlaceholders})
+      ORDER BY ABS(strike_price - ?) ASC, id ASC LIMIT 1`)
+      .bind(tradeDate, index, window.currentExpiry, ...window.strikes, atmReference).first();
     if (next) jobs.push(next);
   }
   for (const [jobIndex, job] of jobs.entries()) {
