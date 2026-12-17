@@ -836,7 +836,7 @@ async function priceActionApi(request, env, headers) {
     const selectedIndex = String(body.index || "").toUpperCase();
     const tradeDate = String(body.date || "");
     const selectedExpiry = String(body.expiry || "");
-    if (!PRICE_ACTION_INDICES.has(selectedIndex) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(tradeDate) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(selectedExpiry)) {
+    if (!PRICE_ACTION_INDICES.has(selectedIndex) || !/^\d{4}-\d{2}-\d{2}$/.test(tradeDate) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(selectedExpiry)) {
       return response({success:false,message:"Valid index, trading date and expiry are required"},400,headers);
     }
     const today = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date());
