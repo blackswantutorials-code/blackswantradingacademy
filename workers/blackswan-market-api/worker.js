@@ -667,6 +667,57 @@ async function ingestPriceActionIndex(env, request, index, tradeDate, timeframe)
   return statements.length;
 }
 
+
+const PRICE_ACTION_PHASES = [
+  {id:"P1",name:"Phase 1",start:"09:30",end:"09:45"},
+  {id:"P2",name:"Phase 2",start:"09:45",end:"10:05"},
+  {id:"P3",name:"Phase 3",start:"10:05",end:"12:00"},
+  {id:"P4",name:"Phase 4",start:"12:00",end:"14:00"},
+  {id:"P5",name:"Phase 5",start:"14:00",end:"14:30"},
+  {id:"P6",name:"Phase 6",start:"14:45",end:"15:05"},
+  {id:"P7",name:"Phase 7",start:"14:55",end:"15:35"}
+];
+
+async function seedPriceActionPhaseQueue(env, index, tradeDate) {
+  const contracts = await getPriceActionContracts(env, index);
+  const expiry = [...new Set(contracts.map(x=>x.expiry).filter(x=>x>=tradeDate))].sort()[0];
+  if (!expiry) return 0;
+  const indexRows = await env.PAPER_DB.prepare("SELECT candle_time,open FROM price_action_index_candles WHERE underlying=? AND trade_date=? AND timeframe='1m' ORDER BY candle_time ASC").bind(index,tradeDate).all();
+  const byTime = new Map((indexRows.results||[]).map(x=>[x.candle_time,Number(x.open)]));
+  const expiryContracts = contracts.filter(x=>x.expiry===expiry);
+  const strikes = [...new Set(expiryContracts.map(x=>Number(x.strike)).filter(Number.isFinite))].sort((a,b)=>a-b);
+  if (!strikes.length) return 0;
+  let queued = 0;
+  for (const phase of PRICE_ACTION_PHASES) {
+    const referenceOpen = byTime.get(phase.start);
+    if (!Number.isFinite(referenceOpen) || referenceOpen<=0) continue;
+    const atmStrike = strikes.reduce((best,value)=>Math.abs(value-referenceOpen)<Math.abs(best-referenceOpen)?value:best,strikes[0]);
+    const ce = expiryContracts.filter(x=>x.optionType==="CE").reduce((best,x)=>!best||Math.abs(Number(x.strike)-(atmStrike+85))<Math.abs(Number(best.strike)-(atmStrike+85))?x:best,null);
+    const pe = expiryContracts.filter(x=>x.optionType==="PE").reduce((best,x)=>!best||Math.abs(Number(x.strike)-(atmStrike-85))<Math.abs(Number(best.strike)-(atmStrike-85))?x:best,null);
+    if (!ce || !pe) continue;
+    await env.PAPER_DB.prepare("INSERT INTO price_action_phase_selections (underlying,trade_date,expiry_date,phase_id,phase_name,start_time,end_time,reference_index_open,atm_strike,ce_strike,pe_strike,ce_symbol,pe_symbol,ce_exchange,pe_exchange,ce_token,pe_token,source) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'ANGEL_ONE_SMARTAPI') ON CONFLICT(underlying,trade_date,expiry_date,phase_id) DO UPDATE SET reference_index_open=excluded.reference_index_open,atm_strike=excluded.atm_strike,ce_strike=excluded.ce_strike,pe_strike=excluded.pe_strike,ce_symbol=excluded.ce_symbol,pe_symbol=excluded.pe_symbol,ce_exchange=excluded.ce_exchange,pe_exchange=excluded.pe_exchange,ce_token=excluded.ce_token,pe_token=excluded.pe_token,updated_at=CURRENT_TIMESTAMP")
+      .bind(index,tradeDate,expiry,phase.id,phase.name,phase.start,phase.end,referenceOpen,atmStrike,Number(ce.strike),Number(pe.strike),ce.symbol,pe.symbol,ce.exchange,pe.exchange,ce.token,pe.token).run();
+    for (const contract of [ce,pe]) for (const timeframe of ["1m","5m"]) {
+      const result = await env.PAPER_DB.prepare("INSERT OR IGNORE INTO price_action_ingestion_queue (underlying,expiry_date,trade_date,timeframe,option_type,strike_price,contract_symbol,exchange,symbol_token,status) VALUES (?,?,?,?,?,?,?,?,?,'PENDING')")
+        .bind(index,expiry,tradeDate,timeframe,contract.optionType,contract.strike,contract.symbol,contract.exchange,contract.token).run();
+      if (Number(result.meta?.changes||0)>0) queued++;
+    }
+  }
+  return queued;
+}
+
+async function getPriceActionPhaseArchive(env,index,date,timeframe,expiryFilter) {
+  const selection = await env.PAPER_DB.prepare("SELECT * FROM price_action_phase_selections WHERE underlying=? AND trade_date=? AND (?='ALL' OR expiry_date=?) ORDER BY phase_id ASC").bind(index,date,expiryFilter,expiryFilter).all();
+  const phases = [];
+  for (const phase of selection.results||[]) {
+    const indexRows = await env.PAPER_DB.prepare("SELECT candle_time,open,high,low,close,volume FROM price_action_index_candles WHERE underlying=? AND trade_date=? AND timeframe=? AND candle_time>=? AND candle_time<=? ORDER BY candle_time ASC").bind(index,date,timeframe,phase.start_time,phase.end_time).all();
+    const optionRows = await env.PAPER_DB.prepare("SELECT option_type,strike_price,candle_time,open,high,low,close,volume FROM price_action_candles WHERE underlying=? AND trade_date=? AND expiry_date=? AND timeframe=? AND ((option_type='CE' AND strike_price=?) OR (option_type='PE' AND strike_price=?)) AND candle_time>=? AND candle_time<=? ORDER BY candle_time ASC,option_type ASC")
+      .bind(index,date,phase.expiry_date,timeframe,phase.ce_strike,phase.pe_strike,phase.start_time,phase.end_time).all();
+    phases.push({...phase,indexCandles:indexRows.results||[],optionCandles:optionRows.results||[]});
+  }
+  return phases;
+}
+
 async function getPriceActionATMWindow(env, index, tradeDate) {
   const contracts = await getPriceActionContracts(env, index);
   const currentExpiry = [...new Set(contracts.map(x => x.expiry).filter(x => x >= tradeDate))].sort()[0];
@@ -747,10 +798,10 @@ async function runPriceActionIngestion(env) {
     return;
   }
 
-  // Store exchange/token with each queued contract so it remains fetchable after expiry.
+  // Phase-wise strike selection uses the INDEX 1m candle OPEN at each fixed phase start.
   for (const index of indices) {
-    try { await seedPriceActionQueue(env, index, tradeDate); }
-    catch (error) { console.log("Price Action queue seed failed:", index, error.message || error); }
+    try { await seedPriceActionPhaseQueue(env, index, tradeDate); }
+    catch (error) { console.log("Price Action phase queue seed failed:", index, error.message || error); }
   }
 
   // Recover interrupted work and retry transient rate-limit failures across all dates.
@@ -910,6 +961,12 @@ async function priceActionApi(request, env, headers) {
       const contracts = await getPriceActionContracts(env,index);
       const selected = expiry === "ALL" ? contracts : contracts.filter(x=>x.expiry===expiry);
       return response({success:true,index,expiry,strikes:[...new Set(selected.map(x=>x.strike))].sort((a,b)=>a-b),contractCount:selected.length,source:"Angel One instrument master"},200,headers);
+    }
+    if (url.pathname === "/api/price-action/phases") {
+      const phaseTimeframe = String(url.searchParams.get("timeframe") || "5m").toLowerCase();
+      if (!["1m","5m"].includes(phaseTimeframe)) return response({success:false,message:"Timeframe must be 1m or 5m"},400,headers);
+      const phases = await getPriceActionPhaseArchive(env,index,date,phaseTimeframe,expiry);
+      return response({success:true,index,date,expiry,timeframe:phaseTimeframe,atmBasis:"INDEX phase-start 1-minute candle OPEN",ceOffset:85,peOffset:-85,phases,count:phases.length,source:"Actual Cloudflare D1 archived candles only; missing candles are not generated"},200,headers);
     }
     if (url.pathname === "/api/price-action/index-candles") {
       const result = await env.PAPER_DB.prepare("SELECT underlying,trade_date,timeframe,candle_time,open,high,low,close,volume,source FROM price_action_index_candles WHERE underlying=? AND trade_date=? AND timeframe=? ORDER BY candle_time ASC LIMIT 1000")
