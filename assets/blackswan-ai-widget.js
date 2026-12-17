@@ -223,7 +223,17 @@
     expiry.addEventListener('change',async()=>{await fillExpiryAndDates();await load();await refreshCharts();});
     date.addEventListener('change',async()=>{previousDate.value=date.value;await load();await refreshCharts();});
     previousDate.addEventListener('change',async()=>{if(previousDate.value){date.value=previousDate.value;await load();await refreshCharts();}});
-    call.addEventListener('change',load);strike.addEventListener('change',async()=>{await load();await refreshCharts();});[ceChart,peChart].forEach(target=>target.strikeSelect?.addEventListener('change',refreshCharts));
+    const queueSelectedArchive=async()=>{
+      const ceStrike=ceChart.strikeSelect?.value,peStrike=peChart.strikeSelect?.value;
+      if(!expiry.value||expiry.value==='ALL'||!ceStrike||!peStrike)return;
+      try{
+        const r=await fetch(api+'/api/price-action/archive-selection',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({index:index.value,date:date.value,expiry:expiry.value,ceStrike,peStrike})});
+        const d=await parseApiResponse(r,'Archive selection API');
+        if(!r.ok||!d.success)throw new Error(d.message||'Selected strikes could not be queued');
+        status.textContent='Selected CE '+ceStrike+' and PE '+peStrike+' queued for permanent 1m / 5m archive. '+d.queued+' series.';
+      }catch(e){status.textContent='Archive queue unavailable: '+e.message;}
+    };
+    call.addEventListener('change',load);strike.addEventListener('change',async()=>{await load();await refreshCharts();});[ceChart,peChart].forEach(target=>target.strikeSelect?.addEventListener('change',async()=>{await refreshCharts();await queueSelectedArchive();}));
     one.addEventListener('click',async()=>{timeframe='1m';one.classList.add('active');five.classList.remove('active');await load();await refreshCharts();});five.addEventListener('click',async()=>{timeframe='5m';five.classList.add('active');one.classList.remove('active');await load();await refreshCharts();});
     exportBtn.addEventListener('click',()=>{
       if(!lastRows.length){status.textContent='No rows to export. Select a date/expiry with archived data first.';return;}
