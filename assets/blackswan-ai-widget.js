@@ -227,7 +227,7 @@
     const previousDate=makeField('PREVIOUS / AVAILABLE DATES','select',[{value:'',label:'Select available date'}]);
     const call=makeField('CALL TYPE','select',[{value:'CE',label:'CE'},{value:'PE',label:'PE'}]);
     const strike=makeField('STRIKE PRICE','select',[{value:'ALL',label:'All strike prices'}]);
-    const actions=el('div','bsw-price-actions');const exportBtn=el('button','bsw-price-tab','↓ Export Excel');exportBtn.type='button';actions.append(exportBtn);toolbar.append(actions);panel.append(toolbar);
+    const actions=el('div','bsw-price-actions');const exportBtn=el('button','bsw-price-tab','↓ Export Excel');exportBtn.type='button';const phaseExportBtn=el('button','bsw-price-tab','↓ Export 7 Phases');phaseExportBtn.type='button';actions.append(exportBtn,phaseExportBtn);toolbar.append(actions);panel.append(toolbar);
     const timeTabs=el('div','bsw-price-tabs');const calendarBtn=el('button','bsw-price-tab','▦ Calendar');calendarBtn.type='button';calendarBtn.addEventListener('click',()=>{date.focus();if(date.showPicker)date.showPicker();});timeTabs.append(calendarBtn);const one=el('button','bsw-price-tab active','1 Minute');const five=el('button','bsw-price-tab','5 Minutes');one.type=five.type='button';timeTabs.append(one,five);panel.append(timeTabs);
     const status=el('div','bsw-price-status','Loading expiry dates and archived Price Action data…');panel.append(status);
     let timeframe='1m',lastRows=[];
@@ -310,6 +310,35 @@
       const xml='<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="Header"><Font ss:Bold="1"/></Style></Styles><Worksheet ss:Name="Price Action"><Table>'+header+body+'</Table></Worksheet></Workbook>';
       const blob=new Blob([xml],{type:'application/vnd.ms-excel;charset=utf-8'});const a=document.createElement('a');const url=URL.createObjectURL(blob);a.href=url;a.download='BLACKSWAN-Price-Action-'+index.value+'-'+date.value+'.xls';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
       status.textContent='Excel sheet exported • '+lastRows.length+' rows.';
+    });
+
+    phaseExportBtn.addEventListener('click',async()=>{
+      phaseExportBtn.disabled=true;status.textContent='Preparing phase-wise Excel from verified archived candles…';
+      try{
+        const u=new URL(api+'/api/price-action/phases');u.searchParams.set('index',index.value);u.searchParams.set('date',date.value);u.searchParams.set('expiry',expiry.value||'ALL');u.searchParams.set('timeframe',timeframe);
+        const r=await fetch(u,{headers:{Accept:'application/json'},cache:'no-store'});const d=await parseApiResponse(r,'Phase archive API');
+        if(!r.ok||!d.success)throw new Error(d.message||'Phase archive unavailable');
+        if(!Array.isArray(d.phases)||!d.phases.length)throw new Error('No saved phase selections exist for this date. Phase data will appear after the archive is deployed and the market data is collected.');
+        const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        const cell=v=>{if(v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v)))return '<Cell><Data ss:Type="Number">'+Number(v)+'</Data></Cell>';return '<Cell><Data ss:Type="String">'+esc(v??'')+'</Data></Cell>';};
+        const sheets=d.phases.map(p=>{
+          const ix=new Map((p.indexCandles||[]).map(x=>[x.candle_time,x]));
+          const ce=new Map((p.optionCandles||[]).filter(x=>x.option_type==='CE').map(x=>[x.candle_time,x]));
+          const pe=new Map((p.optionCandles||[]).filter(x=>x.option_type==='PE').map(x=>[x.candle_time,x]));
+          const times=[...new Set([...ix.keys(),...ce.keys(),...pe.keys()])].sort();
+          const header=['Time','INDEX Open','INDEX High','INDEX Low','INDEX Close','CE Strike','CE Open','CE High','CE Low','CE Close','PE Strike','PE Open','PE High','PE Low','PE Close'];
+          const rows=[];
+          rows.push('<Row>'+['Phase',p.phase_name,'Time',p.start_time+'-'+p.end_time,'Reference INDEX Open',p.reference_index_open,'ATM',p.atm_strike,'CE Strike',p.ce_strike,'PE Strike',p.pe_strike].map(cell).join('')+'</Row>');
+          rows.push('<Row>'+header.map(x=>'<Cell ss:StyleID="Header"><Data ss:Type="String">'+esc(x)+'</Data></Cell>').join('')+'</Row>');
+          times.forEach(t=>{const a=ix.get(t)||{},c=ce.get(t)||{},v=pe.get(t)||{};rows.push('<Row>'+[t,a.open,a.high,a.low,a.close,p.ce_strike,c.open,c.high,c.low,c.close,p.pe_strike,v.open,v.high,v.low,v.close].map(cell).join('')+'</Row>');});
+          const name=String(p.phase_id||p.phase_name||'Phase').replace(/[^A-Za-z0-9 ]/g,'').slice(0,31);
+          return '<Worksheet ss:Name="'+esc(name)+'"><Table>'+rows.join('')+'</Table></Worksheet>';
+        });
+        const xml='<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="Header"><Font ss:Bold="1"/></Style></Styles>'+sheets.join('')+'</Workbook>';
+        const blob=new Blob([xml],{type:'application/vnd.ms-excel;charset=utf-8'});const a=document.createElement('a');const url=URL.createObjectURL(blob);a.href=url;a.download='BLACKSWAN-7-Phase-OHLC-'+index.value+'-'+date.value+'.xls';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+        status.textContent='7-phase Excel exported • '+d.phases.length+' phase sheets • '+d.timeframe+' actual archived OHLC.';
+      }catch(e){status.textContent='Phase Excel unavailable: '+e.message;}
+      finally{phaseExportBtn.disabled=false;}
     });
     back.addEventListener('click',()=>{panel.classList.remove('open');const chat=panel.parentElement.querySelector('.bsw-workspace');if(chat)chat.style.display='flex';});
     refresh();
