@@ -468,9 +468,11 @@ function buildTargetStats(rows, targetKey, labelKey) {
 function walkForwardAccuracy(rows, targetKey, labelKey) {
   let correct = 0, tested = 0;
   const prior = new Map();
-  for (const row of rows) {
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    // Start evaluating only after 180 earlier observations are available.
     const counts = prior.get(row.bucket);
-    if (tested >= 180) {
+    if (i >= 180) {
       const usable = counts && counts.total >= 12 ? counts : prior.get("__all__");
       if (usable && usable.total) {
         const prediction = ["UP", "DOWN", "FLAT"].sort((a, b) => usable[b] - usable[a])[0];
@@ -478,6 +480,7 @@ function walkForwardAccuracy(rows, targetKey, labelKey) {
         tested++;
       }
     }
+    // Add the actual outcome only after the prediction to avoid look-ahead leakage.
     for (const key of [row.bucket, "__all__"]) {
       if (!prior.has(key)) prior.set(key, { UP: 0, DOWN: 0, FLAT: 0, total: 0 });
       const c = prior.get(key);
@@ -945,7 +948,7 @@ async function priceActionApi(request, env, headers) {
     const selectedIndex = String(body.index || "").toUpperCase();
     const tradeDate = String(body.date || "");
     const selectedExpiry = String(body.expiry || "");
-    if (!PRICE_ACTION_INDICES.has(selectedIndex) || !/^\d{4}-\d{2}-\d{2}$/.test(tradeDate) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(selectedExpiry)) {
+    if (!PRICE_ACTION_INDICES.has(selectedIndex) || !/^\d{4}-\d{2}-\d{2}$/.test(tradeDate) || !/^\d{4}-\d{2}-\d{2}$/.test(selectedExpiry)) {
       return response({success:false,message:"Valid index, trading date and expiry are required"},400,headers);
     }
     const today = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date());
