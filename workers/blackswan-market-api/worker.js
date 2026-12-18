@@ -471,7 +471,7 @@ async function optionChainApi(request, env, headers) {
     success: true,
     source: "ANGEL ONE SMARTAPI FULL QUOTE",
     mode: "FULL",
-    dataStatus: returnedContracts === expectedContracts ? "LIVE" : "PARTIAL",
+    dataStatus: returnedContracts === expectedContracts ? "BROKER_QUOTE" : "PARTIAL",\n    marketSessionOpen: isIndianMarketSession(),
     timestamp: new Date().toISOString(),
     index,
     expiry,
