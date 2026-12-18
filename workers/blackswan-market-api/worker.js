@@ -301,6 +301,22 @@ async function optionChainApi(request, env, headers) {
     return response({ success: false, message: "Range must be between 1 and 30 strikes on each side of ATM." }, 400, headers);
   }
 
+  // Protect the linked Angel One account from repeated public refreshes.
+  const clientIp = request.headers.get("CF-Connecting-IP");
+  if (clientIp) {
+    const rateKey = `option-chain-rate:${clientIp}`;
+    const now = Date.now();
+    const previousRequest = Number(await env.ANGEL_CACHE.get(rateKey));
+    if (previousRequest > 0 && now - previousRequest < 5000) {
+      return response({
+        success: false,
+        message: "Option Chain refresh is limited to once every 5 seconds.",
+        retryAfterSeconds: Math.ceil((5000 - (now - previousRequest)) / 1000)
+      }, 429, headers);
+    }
+    await env.ANGEL_CACHE.put(rateKey, String(now), { expirationTtl: 60 });
+  }
+
   const contracts = await getPriceActionContracts(env, index);
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
   const expiries = [...new Set(contracts.map(item => item.expiry).filter(value =>
