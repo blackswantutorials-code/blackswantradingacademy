@@ -281,6 +281,228 @@ async function marketQuotes(request, env, headers) {
   }, 200, headers);
 }
 
+
+const OPTION_CHAIN_INDICES = new Set(["NIFTY50","BANKNIFTY","SENSEX","BANKEX"]);
+
+async function optionChainApi(request, env, headers) {
+  if (!env.ANGEL_CACHE) {
+    return response({ success: false, message: "ANGEL_CACHE KV binding missing" }, 500, headers);
+  }
+
+  const url = new URL(request.url);
+  const index = normalize(url.searchParams.get("index") || "NIFTY50");
+  const range = Number(url.searchParams.get("range") || "20");
+  const requestedExpiry = String(url.searchParams.get("expiry") || "").trim();
+
+  if (!OPTION_CHAIN_INDICES.has(index)) {
+    return response({ success: false, message: "Unsupported index. Choose NIFTY50, BANKNIFTY, SENSEX or BANKEX." }, 400, headers);
+  }
+  if (!Number.isInteger(range) || range < 1 || range > 30) {
+    return response({ success: false, message: "Range must be between 1 and 30 strikes on each side of ATM." }, 400, headers);
+  }
+
+  const contracts = await getPriceActionContracts(env, index);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  const expiries = [...new Set(contracts.map(item => item.expiry).filter(value =>
+    /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && value >= today
+  ))].sort();
+  if (!expiries.length) {
+    return response({ success: false, message: "No upcoming Angel One option contracts found for this index." }, 404, headers);
+  }
+
+  const expiry = requestedExpiry || expiries[0];
+  if (!expiries.includes(expiry)) {
+    return response({ success: false, message: "Selected expiry is not available in the current Angel One instrument master.", expiries }, 400, headers);
+  }
+
+  const spotInstruments = await getInstrumentMaster(env, [index]);
+  const spotInstrument = spotInstruments.find(item => Boolean(item));
+  if (!spotInstrument) {
+    return response({ success: false, message: "Underlying index token was not found in Angel One instrument master." }, 404, headers);
+  }
+
+  const expiryContracts = contracts.filter(item => item.expiry === expiry);
+  const strikeList = [...new Set(expiryContracts.map(item => Number(item.strike)).filter(Number.isFinite))].sort((a, b) => a - b);
+  if (!strikeList.length) {
+    return response({ success: false, message: "No strikes are available for the selected expiry." }, 404, headers);
+  }
+
+  const spotRef = { exchange: spotInstrument.exch_seg, token: String(spotInstrument.token) };
+  const jwt = await getAngelSession(env, request);
+  const spotKey = `${spotRef.exchange}:${spotRef.token}`;
+  const quoteByKey = new Map();
+  const unfetched = [];
+
+  // First fetch the underlying index quote so ATM is selected from a live Angel One price.
+  async function fetchFullQuoteBatch(batch, sessionToken) {
+    const exchangeTokens = {};
+    for (const item of batch) {
+      if (!exchangeTokens[item.exchange]) exchangeTokens[item.exchange] = [];
+      if (!exchangeTokens[item.exchange].includes(item.token)) exchangeTokens[item.exchange].push(item.token);
+    }
+    return fetch(`${ANGEL_BASE}/rest/secure/angelbroking/market/v1/quote/`, {
+      method: "POST",
+      headers: angelHeaders(env, request, sessionToken),
+      body: JSON.stringify({ mode: "FULL", exchangeTokens })
+    });
+  }
+
+  let sessionToken = jwt;
+  let spotResponse = await fetchFullQuoteBatch([spotRef], sessionToken);
+  let spotPayload = await spotResponse.json().catch(() => null);
+  if (spotResponse.status === 401 || spotPayload?.errorcode === "AG8001" || spotPayload?.errorcode === "AG8002") {
+    await env.ANGEL_CACHE.delete("angel-session");
+    sessionToken = await getAngelSession(env, request);
+    spotResponse = await fetchFullQuoteBatch([spotRef], sessionToken);
+    spotPayload = await spotResponse.json().catch(() => null);
+  }
+  if (!spotResponse.ok || spotPayload?.status !== true) {
+    return response({
+      success: false,
+      message: spotPayload?.message || "Angel One underlying quote request failed.",
+      errorcode: spotPayload?.errorcode || "UNDERLYING_QUOTE_ERROR"
+    }, 502, headers);
+  }
+  for (const quote of spotPayload.data?.fetched || []) {
+    quoteByKey.set(`${quote.exchange}:${String(quote.symbolToken)}`, quote);
+  }
+  unfetched.push(...(spotPayload.data?.unfetched || []));
+  const spotQuote = quoteByKey.get(spotKey);
+  const spot = Number(spotQuote?.ltp);
+  if (!Number.isFinite(spot) || spot <= 0) {
+    return response({ success: false, message: "Angel One did not return a valid live underlying price." }, 502, headers);
+  }
+
+  let atmStrike = strikeList[0];
+  for (const strike of strikeList) {
+    if (Math.abs(strike - spot) < Math.abs(atmStrike - spot)) atmStrike = strike;
+  }
+  const centerIndex = strikeList.indexOf(atmStrike);
+  const selectedStrikes = strikeList.slice(
+    Math.max(0, centerIndex - range),
+    Math.min(strikeList.length, centerIndex + range + 1)
+  );
+  const selectedContracts = expiryContracts.filter(item => selectedStrikes.includes(Number(item.strike)));
+  const contractByKey = new Map(selectedContracts.map(item => [
+    `${item.exchange}:${String(item.token)}`,
+    item
+  ]));
+  const quoteRefs = selectedContracts.map(item => ({ exchange: item.exchange, token: String(item.token) }));
+  const uniqueRefs = [...new Map(quoteRefs.map(item => [`${item.exchange}:${item.token}`, item])).values()];
+
+  // SmartAPI FULL quote supports at most 50 tokens per request and documents a
+  // one-request-per-second limit. Keep batches sequential and leave a small gap.
+  const batches = [];
+  for (let i = 0; i < uniqueRefs.length; i += 50) batches.push(uniqueRefs.slice(i, i + 50));
+  for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
+    if (batchIndex > 0) await new Promise(resolve => setTimeout(resolve, 1100));
+    let quoteResponse = await fetchFullQuoteBatch(batches[batchIndex], sessionToken);
+    let payload = await quoteResponse.json().catch(() => null);
+    if (quoteResponse.status === 401 || payload?.errorcode === "AG8001" || payload?.errorcode === "AG8002") {
+      await env.ANGEL_CACHE.delete("angel-session");
+      sessionToken = await getAngelSession(env, request);
+      quoteResponse = await fetchFullQuoteBatch(batches[batchIndex], sessionToken);
+      payload = await quoteResponse.json().catch(() => null);
+    }
+    if (!quoteResponse.ok || payload?.status !== true) {
+      return response({
+        success: false,
+        message: payload?.message || "Angel One option quote request failed.",
+        errorcode: payload?.errorcode || "OPTION_QUOTE_ERROR",
+        expiry,
+        completedBatches: batchIndex
+      }, 502, headers);
+    }
+    for (const quote of payload.data?.fetched || []) {
+      quoteByKey.set(`${quote.exchange}:${String(quote.symbolToken)}`, quote);
+    }
+    unfetched.push(...(payload.data?.unfetched || []));
+  }
+
+  function presentQuote(contract) {
+    if (!contract) return null;
+    const raw = quoteByKey.get(`${contract.exchange}:${String(contract.token)}`);
+    if (!raw) return null;
+    const numeric = value => {
+      const number = Number(value);
+      return Number.isFinite(number) ? number : null;
+    };
+    return {
+      symbol: contract.symbol,
+      exchange: contract.exchange,
+      ltp: numeric(raw.ltp),
+      open: numeric(raw.open),
+      high: numeric(raw.high),
+      low: numeric(raw.low),
+      close: numeric(raw.close),
+      change: numeric(raw.netChange),
+      changePercent: numeric(raw.percentChange),
+      openInterest: numeric(raw.opnInterest),
+      volume: numeric(raw.tradeVolume),
+      lastTradeQty: numeric(raw.lastTradeQty),
+      averagePrice: numeric(raw.avgPrice),
+      feedTime: raw.exchFeedTime || null,
+      tradeTime: raw.exchTradeTime || null,
+      depth: raw.depth || null
+    };
+  }
+
+  const rows = selectedStrikes.map(strike => {
+    const callContract = selectedContracts.find(item => Number(item.strike) === strike && item.optionType === "CE");
+    const putContract = selectedContracts.find(item => Number(item.strike) === strike && item.optionType === "PE");
+    return {
+      strike,
+      ce: presentQuote(callContract),
+      pe: presentQuote(putContract)
+    };
+  });
+  const callOi = rows.map(row => row.ce?.openInterest).filter(value => value !== null && value !== undefined);
+  const putOi = rows.map(row => row.pe?.openInterest).filter(value => value !== null && value !== undefined);
+  const totalCallOi = callOi.length ? callOi.reduce((sum, value) => sum + value, 0) : null;
+  const totalPutOi = putOi.length ? putOi.reduce((sum, value) => sum + value, 0) : null;
+  const returnedContracts = rows.reduce((count, row) => count + Number(Boolean(row.ce)) + Number(Boolean(row.pe)), 0);
+  const expectedContracts = selectedStrikes.length * 2;
+  const missingContracts = rows.flatMap(row => [
+    ...(!row.ce ? [{ strike: row.strike, optionType: "CE" }] : []),
+    ...(!row.pe ? [{ strike: row.strike, optionType: "PE" }] : [])
+  ]);
+
+  return response({
+    success: true,
+    source: "ANGEL ONE SMARTAPI FULL QUOTE",
+    mode: "FULL",
+    dataStatus: returnedContracts === expectedContracts ? "LIVE" : "PARTIAL",
+    timestamp: new Date().toISOString(),
+    index,
+    expiry,
+    expiries,
+    spot: {
+      ltp: spot,
+      open: Number(spotQuote.open) || null,
+      high: Number(spotQuote.high) || null,
+      low: Number(spotQuote.low) || null,
+      close: Number(spotQuote.close) || null,
+      feedTime: spotQuote.exchFeedTime || null
+    },
+    atmStrike,
+    range: { eachSide: range, returnedStrikes: selectedStrikes.length },
+    totals: {
+      callOi: totalCallOi,
+      putOi: totalPutOi,
+      pcr: totalCallOi && totalPutOi !== null ? totalPutOi / totalCallOi : null
+    },
+    counts: {
+      expectedContracts,
+      returnedContracts,
+      missingContracts: missingContracts.length,
+      unfetched: unfetched.length
+    },
+    missingContracts,
+    unfetched,
+    rows
+  }, 200, headers);
+}
+
 function isIndianMarketSession(now = new Date()) {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Kolkata",
@@ -1084,6 +1306,18 @@ export default {
         return await runIndiaVixBacktest(request, env, headers);
       } catch (error) {
         return response({ success: false, message: error.message || "India VIX backtest failed" }, 502, headers);
+      }
+    }
+
+    if (path === "/api/option-chain" && request.method === "GET") {
+      try {
+        const required = ["ANGEL_API_KEY", "ANGEL_CLIENT_CODE", "ANGEL_PIN", "ANGEL_TOTP_SECRET"];
+        for (const name of required) {
+          if (!env[name]) return response({ success: false, message: `Missing server secret: ${name}` }, 500, headers);
+        }
+        return await optionChainApi(request, env, headers);
+      } catch (error) {
+        return response({ success: false, message: error.message || "Option Chain request failed" }, 502, headers);
       }
     }
 
