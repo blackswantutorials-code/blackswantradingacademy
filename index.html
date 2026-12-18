@@ -170,6 +170,17 @@ section:not(.hero){scroll-margin-top:90px}
  .navcta{padding:8px 9px;font-size:10px}
 }
 
+
+/* Home header polish: clear active state and usable tablet navigation */
+.links a[aria-current="page"]{color:#BFDBFE!important;position:relative;font-weight:800}
+.links a[aria-current="page"]::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:2px;border-radius:2px;background:#60A5FA}
+@media (min-width:801px) and (max-width:1080px){
+ .navin{height:auto;min-height:76px;flex-wrap:wrap;padding:10px 0;row-gap:8px}
+ .links{display:flex;order:5;flex:1 1 100%;min-width:0;overflow-x:auto;white-space:nowrap;gap:16px;padding:6px 2px 5px;font-size:12px;scrollbar-width:none}
+ .links::-webkit-scrollbar{display:none}
+ .links a{flex:0 0 auto}
+ .site-search{margin-left:auto;flex:0 1 210px}
+}
 </style>
 <!-- Website tracking -->
 <script>
@@ -244,7 +255,7 @@ body{background:var(--pf-ink)}
   <link rel="stylesheet" href="/assets/blackswan-design-system.css?v=1">
 </head>
 <body id="top">
-<header class="nav"><div class="wrap navin"><a class="brand" href="#home"><img src="/assets/blackswan-logo.webp" alt="BLACKSWAN Trading Academy original logo" style="width:54px;height:54px;object-fit:contain;background:#fff;border-radius:9px;padding:2px"><span>BLACKSWAN<small>TRADING ACADEMY · AMRAVATI</small></span></a><nav class="links"><a href="#about">About</a><a href="#courses">Courses</a><a href="#mentor">Mentor</a><a href="#market">Market Watch</a><a href="/ai/?module=price-action">BLACKSWAN AI</a><a href="/ai/?module=price-action">Price Action</a><a href="/paper-trading">Paper Trading</a><a href="/india-vix-analysis">India VIX Analysis</a><a href="/auth" target="_blank" rel="noopener">Student Login</a><a href="/calendar">Economic Calendar</a><a href="/finance-news">Finance News</a><a href="#reviews">Reviews</a><a href="#contact">Contact</a></nav><form class="site-search" id="site-search" role="search" action="https://www.google.com/search" method="get"><input type="search" name="q" id="site-search-input" placeholder="Search website..." aria-label="Search BLACKSWAN website" autocomplete="off"><button type="submit" aria-label="Search">⌕</button></form><a class="navcta" href="https://wa.me/918446006077?text=Hello%20BLACKSWAN%20TUTORIALS%2C%20I%20want%20to%20know%20about%20the%20course." target="_blank" rel="noopener">Enquire Now ↗</a></div></header>
+<header class="nav"><div class="wrap navin"><a class="brand" href="#home"><img src="/assets/blackswan-logo.webp" alt="BLACKSWAN Trading Academy original logo" style="width:54px;height:54px;object-fit:contain;background:#fff;border-radius:9px;padding:2px"><span>BLACKSWAN<small>TRADING ACADEMY · AMRAVATI</small></span></a><nav class="links"><a href="#home" aria-current="page">Home</a><a href="#about">About</a><a href="#courses">Courses</a><a href="#mentor">Mentor</a><a href="#market">Market Watch</a><a href="/ai/?module=price-action">BLACKSWAN AI</a><a href="/ai/?module=price-action">Price Action</a><a href="/paper-trading">Paper Trading</a><a href="/india-vix-analysis">India VIX Analysis</a><a href="/auth" target="_blank" rel="noopener">Student Login</a><a href="/calendar">Economic Calendar</a><a href="/finance-news">Finance News</a><a href="#reviews">Reviews</a><a href="#contact">Contact</a></nav><form class="site-search" id="site-search" role="search" action="https://www.google.com/search" method="get"><input type="search" name="q" id="site-search-input" placeholder="Search website..." aria-label="Search BLACKSWAN website" autocomplete="off"><button type="submit" aria-label="Search">⌕</button></form><a class="navcta" href="https://wa.me/918446006077?text=Hello%20BLACKSWAN%20TUTORIALS%2C%20I%20want%20to%20know%20about%20the%20course." target="_blank" rel="noopener">Enquire Now ↗</a></div></header>
 <div class="budget-banner">BLACKSWAN TRADING ACADEMY <span>BUDGET SPECIAL BATCH LAUNCH</span>Admissions Open · Enquire on WhatsApp for batch details</div>
 <main>
 <section class="hero pf-hero" id="home">
