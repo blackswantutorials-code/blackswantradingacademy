@@ -740,8 +740,8 @@ async function getPriceActionATMWindow(env, index, tradeDate) {
   // Free-tier archive scope: one ATM strike for CE and one ATM strike for PE.
   // Both are stored at 1m and 5m; no 41-strike automatic fan-out.
   const atmStrike = allStrikes[atmIndex];
-  const contracts = expiryContracts.filter(x => Number(x.strike) === atmStrike && ["CE","PE"].includes(x.optionType));
-  return { currentExpiry, strikes: [atmStrike], contracts };
+  const atmContracts = expiryContracts.filter(x => Number(x.strike) === atmStrike && ["CE","PE"].includes(x.optionType));
+  return { currentExpiry, strikes: [atmStrike], contracts: atmContracts };
 }
 
 async function seedPriceActionQueue(env, index, tradeDate) {
