@@ -383,10 +383,6 @@ async function optionChainApi(request, env, headers) {
     Math.min(strikeList.length, centerIndex + range + 1)
   );
   const selectedContracts = expiryContracts.filter(item => selectedStrikes.includes(Number(item.strike)));
-  const contractByKey = new Map(selectedContracts.map(item => [
-    `${item.exchange}:${String(item.token)}`,
-    item
-  ]));
   const quoteRefs = selectedContracts.map(item => ({ exchange: item.exchange, token: String(item.token) }));
   const uniqueRefs = [...new Map(quoteRefs.map(item => [`${item.exchange}:${item.token}`, item])).values()];
 
