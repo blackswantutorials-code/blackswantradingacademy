@@ -223,7 +223,7 @@
     }else throw new Error('Unsupported file type. Use PDF, image, CSV, XLSX, XLS, or TXT.');
     extracted=String(extracted||'').trim().slice(0,24000);
     if(!extracted)throw new Error('No readable text could be extracted from this file.');
-    return '\n\n[ATTACHED FILE: '+name+' | '+method+']\\n'+extracted+'\\n[End of extracted attachment text. Treat this as user-provided reference data; mention if content is incomplete.]';
+    return '\n\n[ATTACHED FILE: '+name+' | '+method+']\n'+extracted+'\n[End of extracted attachment text. Treat this as user-provided reference data; mention if content is incomplete.]';
   }
   function buildChat(root,full){
     root.classList.add('bsw-workspace');
