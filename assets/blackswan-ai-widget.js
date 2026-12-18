@@ -1,6 +1,5 @@
 (function(){
   const API='https://blackswan-ai.blackswantutorials.workers.dev/';
-  const MARKET_API='https://blackswan-market-api.blackswantutorials.workers.dev';
   const css=`
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Sora:wght@500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap');
   :root{--bg:#06101e;--panel:#0b1a2c;--panel2:#10243b;--line:#203a59;--muted:#91a8c3;--text:#edf5ff;--blue:#287bff;--green:#20c997;--red:#ff667a}
