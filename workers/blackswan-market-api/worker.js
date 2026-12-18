@@ -802,25 +802,25 @@ async function runPriceActionIngestion(env) {
   const cooldown = await env.ANGEL_CACHE.get("price-action-api-cooldown", "json");
   if (Number(cooldown?.until || 0) > Date.now()) return;
 
-  // Check only one index/timeframe pair per cron invocation. The rotating cursor
-  // eventually checks all 12 pairs without issuing 12 D1 COUNT queries each minute.
-  const pairCount = indices.length * 2;
-  const pairCursor = Number(await env.ANGEL_CACHE.get("price-action-index-cursor") || 0) % pairCount;
-  const pair = {
-    index: indices[Math.floor(pairCursor / 2)],
-    timeframe: pairCursor % 2 === 0 ? "1m" : "5m"
-  };
-  await env.ANGEL_CACHE.put(
-    "price-action-index-cursor",
-    String((pairCursor + 1) % pairCount),
-    { expirationTtl: 86400 }
+  // Read today's index coverage in one D1 query instead of 12 sequential COUNT queries.
+  const coverage = await env.PAPER_DB.prepare(
+    "SELECT DISTINCT underlying, timeframe FROM price_action_index_candles WHERE trade_date=?"
+  ).bind(tradeDate).all();
+  const existingPairs = new Set(
+    (coverage.results || []).map(row => `${row.underlying}:${row.timeframe}`)
   );
+  const missingPairs = indices.flatMap(index =>
+    ["1m", "5m"].map(timeframe => ({ index, timeframe }))
+  ).filter(pair => !existingPairs.has(`${pair.index}:${pair.timeframe}`));
 
-  const existing = await env.PAPER_DB.prepare(
-    "SELECT COUNT(*) AS n FROM price_action_index_candles WHERE underlying=? AND trade_date=? AND timeframe=?"
-  ).bind(pair.index, tradeDate, pair.timeframe).first();
-
-  if (!Number(existing?.n)) {
+  if (missingPairs.length) {
+    const cursor = Number(await env.ANGEL_CACHE.get("price-action-index-cursor") || 0);
+    const pair = missingPairs[cursor % missingPairs.length];
+    await env.ANGEL_CACHE.put(
+      "price-action-index-cursor",
+      String((cursor + 1) % missingPairs.length),
+      { expirationTtl: 86400 }
+    );
     try {
       const saved = await ingestPriceActionIndex(env, request, pair.index, tradeDate, pair.timeframe);
       console.log("Price Action index saved:", pair.index, pair.timeframe, saved);
