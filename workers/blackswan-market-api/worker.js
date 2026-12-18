@@ -304,7 +304,7 @@ async function optionChainApi(request, env, headers) {
   const contracts = await getPriceActionContracts(env, index);
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
   const expiries = [...new Set(contracts.map(item => item.expiry).filter(value =>
-    /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && value >= today
+    /^\d{4}-\d{2}-\d{2}$/.test(value) && value >= today
   ))].sort();
   if (!expiries.length) {
     return response({ success: false, message: "No upcoming Angel One option contracts found for this index." }, 404, headers);
@@ -394,6 +394,7 @@ async function optionChainApi(request, env, headers) {
   // one-request-per-second limit. Keep batches sequential and leave a small gap.
   const batches = [];
   for (let i = 0; i < uniqueRefs.length; i += 50) batches.push(uniqueRefs.slice(i, i + 50));
+  if (batches.length) await new Promise(resolve => setTimeout(resolve, 1100));
   for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
     if (batchIndex > 0) await new Promise(resolve => setTimeout(resolve, 1100));
     let quoteResponse = await fetchFullQuoteBatch(batches[batchIndex], sessionToken);
