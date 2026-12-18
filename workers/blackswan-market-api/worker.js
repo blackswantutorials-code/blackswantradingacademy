@@ -588,24 +588,53 @@ function angelExpiryIso(value) {
 async function getPriceActionContracts(env, index) {
   const cacheKey = `pa-contracts:${index}`;
   const cached = await env.ANGEL_CACHE.get(cacheKey, "json");
-  if (Array.isArray(cached) && cached.length) return cached;
+  if (Array.isArray(cached)) return cached;
+
+  // One instrument-master download warms all six index caches instead of
+  // downloading and parsing the ~40 MB master separately for every index.
   const res = await fetch(MASTER_URL);
   if (!res.ok) throw new Error("Angel One instrument master unavailable");
   const master = await res.json();
-  const name = PRICE_ACTION_MASTER_NAMES[index];
-  const contracts = master.filter(x =>
-    x && x.instrumenttype === "OPTIDX" &&
-    normalize(x.name) === normalize(name) &&
-    ["NFO","BFO"].includes(String(x.exch_seg || "").toUpperCase()) &&
-    x.expiry && x.strike && x.symbol && x.token
-  ).map(x => ({
-    exchange: x.exch_seg, token: String(x.token), symbol: x.symbol,
-    expiry: angelExpiryIso(x.expiry),
-    strike: Number(x.strike) / 100,
-    optionType: String(x.symbol).endsWith("CE") ? "CE" : String(x.symbol).endsWith("PE") ? "PE" : null
-  })).filter(x => x.expiry && Number.isFinite(x.strike) && x.optionType);
-  if (contracts.length) await env.ANGEL_CACHE.put(cacheKey, JSON.stringify(contracts), {expirationTtl:3600});
-  return contracts;
+  const indexByName = new Map(
+    Object.entries(PRICE_ACTION_MASTER_NAMES).map(([key, name]) => [normalize(name), key])
+  );
+  const contractsByIndex = Object.fromEntries(
+    Object.keys(PRICE_ACTION_MASTER_NAMES).map(key => [key, []])
+  );
+
+  for (const item of master) {
+    if (!item || item.instrumenttype !== "OPTIDX" ||
+        !["NFO", "BFO"].includes(String(item.exch_seg || "").toUpperCase()) ||
+        !item.expiry || !item.strike || !item.symbol || !item.token) continue;
+
+    const targetIndex = indexByName.get(normalize(item.name));
+    if (!targetIndex) continue;
+
+    const expiry = angelExpiryIso(item.expiry);
+    const strike = Number(item.strike) / 100;
+    const symbol = String(item.symbol);
+    const optionType = symbol.endsWith("CE") ? "CE" : symbol.endsWith("PE") ? "PE" : null;
+    if (!expiry || !Number.isFinite(strike) || !optionType) continue;
+
+    contractsByIndex[targetIndex].push({
+      exchange: item.exch_seg,
+      token: String(item.token),
+      symbol,
+      expiry,
+      strike,
+      optionType
+    });
+  }
+
+  for (const [targetIndex, contracts] of Object.entries(contractsByIndex)) {
+    await env.ANGEL_CACHE.put(
+      `pa-contracts:${targetIndex}`,
+      JSON.stringify(contracts),
+      { expirationTtl: 3600 }
+    );
+  }
+
+  return contractsByIndex[index] || [];
 }
 async function ingestPriceActionContract(env, request, contract, index, tradeDate, timeframe) {
   const jwt = await getAngelSession(env, request);
@@ -769,55 +798,79 @@ async function runPriceActionIngestion(env) {
   const indices = ["NIFTY50", "BANKNIFTY", "SENSEX", "BANKEX", "FINNIFTY", "MIDCAPNIFTY"];
   const isRateLimit = message => /HTTP 403|HTTP 429|rate.?limit|access rate|too many requests|exceeding access rate/i.test(String(message || ""));
 
-  // Keep Angel One requests serialized and respect its rate-limit cooldown.
+  // Respect Angel One cooldown before doing any D1 or historical API work.
   const cooldown = await env.ANGEL_CACHE.get("price-action-api-cooldown", "json");
   if (Number(cooldown?.until || 0) > Date.now()) return;
 
-  // Capture today's index series first, including after market close.
-  const missingPairs = [];
-  for (const index of indices) {
-    for (const timeframe of ["1m", "5m"]) {
-      const existing = await env.PAPER_DB.prepare(
-        "SELECT COUNT(*) AS n FROM price_action_index_candles WHERE underlying=? AND trade_date=? AND timeframe=?"
-      ).bind(index, tradeDate, timeframe).first();
-      if (!Number(existing?.n)) missingPairs.push({ index, timeframe });
-    }
-  }
+  // Read today's index coverage in one D1 query instead of 12 sequential COUNT queries.
+  const coverage = await env.PAPER_DB.prepare(
+    "SELECT DISTINCT underlying, timeframe FROM price_action_index_candles WHERE trade_date=?"
+  ).bind(tradeDate).all();
+  const existingPairs = new Set(
+    (coverage.results || []).map(row => `${row.underlying}:${row.timeframe}`)
+  );
+  const missingPairs = indices.flatMap(index =>
+    ["1m", "5m"].map(timeframe => ({ index, timeframe }))
+  ).filter(pair => !existingPairs.has(`${pair.index}:${pair.timeframe}`));
+
   if (missingPairs.length) {
     const cursor = Number(await env.ANGEL_CACHE.get("price-action-index-cursor") || 0);
     const pair = missingPairs[cursor % missingPairs.length];
+    await env.ANGEL_CACHE.put(
+      "price-action-index-cursor",
+      String((cursor + 1) % missingPairs.length),
+      { expirationTtl: 86400 }
+    );
     try {
       const saved = await ingestPriceActionIndex(env, request, pair.index, tradeDate, pair.timeframe);
       console.log("Price Action index saved:", pair.index, pair.timeframe, saved);
-      await env.ANGEL_CACHE.put("price-action-index-cursor", String((cursor + 1) % 12), { expirationTtl: 86400 });
     } catch (error) {
       console.log("Price Action index ingestion:", pair.index, pair.timeframe, error.message || error);
-      await env.ANGEL_CACHE.put("price-action-index-cursor", String((cursor + 1) % 12), { expirationTtl: 86400 });
       if (isRateLimit(error.message)) {
-        await env.ANGEL_CACHE.put("price-action-api-cooldown", JSON.stringify({ until: Date.now() + 120000, reason: String(error.message).slice(0, 180) }), { expirationTtl: 180 });
+        await env.ANGEL_CACHE.put(
+          "price-action-api-cooldown",
+          JSON.stringify({ until: Date.now() + 120000, reason: String(error.message).slice(0, 180) }),
+          { expirationTtl: 180 }
+        );
       }
     }
     return;
   }
 
-  // Phase-wise strike selection uses the INDEX 1m candle OPEN at each fixed phase start.
-  for (const index of indices) {
-    try { await seedPriceActionPhaseQueue(env, index, tradeDate); }
-    catch (error) { console.log("Price Action phase queue seed failed:", index, error.message || error); }
+  // Seed phase selections for one underlying per run, not all six on every minute.
+  const phaseCursor = Number(await env.ANGEL_CACHE.get("price-action-phase-cursor") || 0) % indices.length;
+  const phaseIndex = indices[phaseCursor];
+  await env.ANGEL_CACHE.put(
+    "price-action-phase-cursor",
+    String((phaseCursor + 1) % indices.length),
+    { expirationTtl: 86400 }
+  );
+  try {
+    await seedPriceActionPhaseQueue(env, phaseIndex, tradeDate);
+  } catch (error) {
+    console.log("Price Action phase queue seed failed:", phaseIndex, error.message || error);
   }
 
-  // Recover interrupted work and retry transient rate-limit failures across all dates.
-  await env.PAPER_DB.prepare(`UPDATE price_action_ingestion_queue
-    SET status='PENDING', updated_at=CURRENT_TIMESTAMP
-    WHERE status='PROCESSING' AND updated_at <= datetime('now','-10 minutes')`).run();
+  // Run queue maintenance periodically instead of issuing two UPDATE statements
+  // on every cron invocation.
+  const maintenanceTick = (Number(await env.ANGEL_CACHE.get("price-action-maintenance-tick") || 0) + 1) % 30;
+  await env.ANGEL_CACHE.put("price-action-maintenance-tick", String(maintenanceTick), { expirationTtl: 86400 });
 
-  await env.PAPER_DB.prepare(`UPDATE price_action_ingestion_queue
-    SET status='PENDING', attempts=0, updated_at=CURRENT_TIMESTAMP
-    WHERE status='FAILED'
-      AND updated_at <= datetime('now','-15 minutes')
-      AND (LOWER(message) LIKE '%403%' OR LOWER(message) LIKE '%429%'
-        OR LOWER(message) LIKE '%rate limit%' OR LOWER(message) LIKE '%access rate%'
-        OR LOWER(message) LIKE '%too many requests%')`).run();
+  if (maintenanceTick % 10 === 0) {
+    await env.PAPER_DB.prepare(`UPDATE price_action_ingestion_queue
+      SET status='PENDING', updated_at=CURRENT_TIMESTAMP
+      WHERE status='PROCESSING' AND updated_at <= datetime('now','-10 minutes')`).run();
+  }
+
+  if (maintenanceTick % 15 === 0) {
+    await env.PAPER_DB.prepare(`UPDATE price_action_ingestion_queue
+      SET status='PENDING', attempts=0, updated_at=CURRENT_TIMESTAMP
+      WHERE status='FAILED'
+        AND updated_at <= datetime('now','-15 minutes')
+        AND (LOWER(message) LIKE '%403%' OR LOWER(message) LIKE '%429%'
+          OR LOWER(message) LIKE '%rate limit%' OR LOWER(message) LIKE '%access rate%'
+          OR LOWER(message) LIKE '%too many requests%')`).run();
+  }
 
   // Drain oldest pending dates first; yesterday's work is never skipped when the date rolls over.
   const job = await env.PAPER_DB.prepare(`SELECT id,underlying,expiry_date,trade_date,timeframe,
@@ -859,7 +912,11 @@ async function runPriceActionIngestion(env) {
     if (isRateLimit(message)) {
       await env.PAPER_DB.prepare(`UPDATE price_action_ingestion_queue
         SET status='FAILED',message=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(message, job.id).run();
-      await env.ANGEL_CACHE.put("price-action-api-cooldown", JSON.stringify({ until: Date.now() + 120000, reason: message.slice(0, 180) }), { expirationTtl: 180 });
+      await env.ANGEL_CACHE.put(
+        "price-action-api-cooldown",
+        JSON.stringify({ until: Date.now() + 120000, reason: message.slice(0, 180) }),
+        { expirationTtl: 180 }
+      );
     } else {
       await env.PAPER_DB.prepare(`UPDATE price_action_ingestion_queue
         SET status=CASE WHEN attempts>=3 THEN 'FAILED' ELSE 'PENDING' END,
@@ -867,7 +924,6 @@ async function runPriceActionIngestion(env) {
     }
   }
 }
-
 const PRICE_ACTION_INDICES = new Set(["NIFTY50","BANKNIFTY","SENSEX","BANKEX","FINNIFTY","MIDCAPNIFTY"]);
 async function priceActionApi(request, env, headers) {
   if (!env.PAPER_DB) return response({success:false,message:"PAPER_DB D1 binding missing"},500,headers);
@@ -1080,12 +1136,33 @@ export default {
   },
 
   async scheduled(controller, env, ctx) {
-    // Serialize Angel One work to avoid concurrent quote and historical bursts.
+    // Do not run historical ingestion and live snapshots in the same CPU budget.
+    // Snapshot ticks stay on the existing five-minute cadence; ingestion uses the
+    // other four minute ticks so neither task competes with the other.
+    const localMinute = Number(
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Kolkata",
+        minute: "2-digit",
+        hourCycle: "h23"
+      }).formatToParts(new Date()).find(part => part.type === "minute")?.value || 0
+    );
+    const snapshotTick = localMinute % 5 === 0;
+
     ctx.waitUntil((async () => {
-      try { await runPriceActionIngestion(env); }
-      catch (error) { console.log("Price Action scheduled ingestion failed:", error.message || error); }
-      try { await runScheduledSnapshots(env); }
-      catch (error) { console.log("Scheduled market snapshots failed:", error.message || error); }
+      if (snapshotTick) {
+        try {
+          await runScheduledSnapshots(env);
+        } catch (error) {
+          console.log("Scheduled market snapshots failed:", error.message || error);
+        }
+        return;
+      }
+
+      try {
+        await runPriceActionIngestion(env);
+      } catch (error) {
+        console.log("Price Action scheduled ingestion failed:", error.message || error);
+      }
     })());
-  }
+  },
 };
