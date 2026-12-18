@@ -1,6 +1,10 @@
 name: Validate Market API Worker
 
 on:
+  push:
+    paths:
+      - "workers/blackswan-market-api/**"
+      - ".github/workflows/validate-market-api.yml"
   pull_request:
     paths:
       - "workers/blackswan-market-api/**"
