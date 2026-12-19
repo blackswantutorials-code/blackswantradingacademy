@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "BLACKSWAN TRADING",
+    "slug": "blackswan-trading",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "scheme": "blackswan",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "in.blackswantutorials.app",
+      "infoPlist": {
+        "UIUserInterfaceStyle": "Dark"
+      }
+    },
+    "android": {
+      "package": "in.blackswantutorials.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#080A0F"
+      }
+    },
+    "plugins": [
+      "react-native-webview"
+    ],
+    "extra": {
+      "websiteUrl": "https://blackswantutorials.in"
+    },
+    "splash": {
+      "backgroundColor": "#080A0F",
+      "resizeMode": "contain"
+    }
+  }
+}
