@@ -79,10 +79,12 @@ body{background:#07111f;color:#edf5ff}
 </div>
 </div>
 <div class="card" id="optionChain" style="margin-top:14px">
-<div class="rowhead"><h2>Options Chain Simulator</h2><span class="pill">ILLUSTRATIVE PREMIUMS</span></div>
-<div class="toolbar"><select id="optionUnderlying"><option value="NIFTY 50">NIFTY 50</option><option value="BANKNIFTY">BANKNIFTY</option><option value="SENSEX">SENSEX</option></select><select id="expiry"><option>Nearest expiry (demo)</option><option>Next expiry (demo)</option></select></div>
-<div class="tablewrap"><table><thead><tr><th>Call LTP</th><th>Call OI</th><th>Strike</th><th>Put OI</th><th>Put LTP</th><th>Trade</th></tr></thead><tbody id="chainRows"></tbody></table></div>
-<p class="footnote">Option chain premiums and OI are generated for practice only. They do not represent exchange quotes or executable market prices.</p>
+<div class="rowhead"><h2>Angel One Option Chain</h2><span class="pill" id="optionFeedStatus">CONNECTING TO BROKER</span></div>
+<div class="toolbar"><select id="optionUnderlying"><option value="NIFTY50">NIFTY 50</option><option value="BANKNIFTY">BANKNIFTY</option><option value="SENSEX">SENSEX</option><option value="BANKEX">BANKEX</option></select><select id="expiry" aria-label="Option expiry"><option value="">Loading expiries…</option></select><button class="btn soft" id="refreshOptionChain" type="button">Refresh</button></div>
+<div class="chart-metrics"><div><small>SPOT LTP</small><b id="optionSpot">—</b></div><div><small>ATM STRIKE</small><b id="optionAtm">—</b></div><div><small>PUT / CALL OI</small><b id="optionPcr">—</b></div><div><small>LAST UPDATED</small><b id="optionUpdated">Waiting…</b></div></div>
+<div class="rowhead"><span class="muted" id="optionFeedNote">Fetching Angel One broker quotes…</span><span class="muted" id="optionCounts"></span></div>
+<div class="tablewrap"><table><thead><tr><th>CE LTP</th><th>CE OI</th><th>CE Vol</th><th>Strike</th><th>PE Vol</th><th>PE OI</th><th>PE LTP</th><th>Trade</th></tr></thead><tbody id="chainRows"><tr><td colspan="8" class="empty">Connecting to Angel One…</td></tr></tbody></table></div>
+<p class="footnote">Quotes are fetched from Angel One SmartAPI FULL QUOTE. During market hours the chain refreshes automatically; after hours it shows the last broker data available. Paper trades are virtual only and never send broker orders. Quote polling is not tick-by-tick WebSocket streaming.</p>
 </div>
 <div class="card" id="accountBook" style="margin-top:14px">
 <div class="tabs"><button class="tab active" data-tab="positions">Positions</button><button class="tab" data-tab="orders">Order Book</button><button class="tab" data-tab="history">Trade History</button><button class="tab" data-tab="funds">Funds</button></div>
@@ -99,6 +101,8 @@ const initial=[
 ];
 const key="blackswanPaperTradingV1";let state;
 const QUOTE_URL="https://blackswan-market-api.blackswantutorials.workers.dev/api/market/quotes";
+const OPTION_CHAIN_URL="https://blackswan-market-api.blackswantutorials.workers.dev/api/option-chain";
+let optionChainData=null,optionChainBusy=false,optionRefreshTimer=null;
 let feedBusy=false,lastQuoteAt=null,quoteBySymbol=new Map();
 const fresh=()=>({cash:1000000,positions:{},orders:[],history:[],realized:0,optionPrices:{}});
 try{state=JSON.parse(localStorage.getItem(key))||fresh()}catch(e){state=fresh()}state.optionPrices=state.optionPrices||{};
@@ -181,12 +185,73 @@ function fill(side,symbol,qty,px,product){
  state.history.unshift({symbol,side,qty,price:px,value,time:new Date().toLocaleString(),product});$("orderMsg").textContent=side+" "+qty+" "+symbol+" filled at demo price "+fmt(px)+".";
  save();render();return true;
 }
+function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
+function optionIndex(){return $("optionUnderlying").value}
 function renderChain(){
- const u=$("optionUnderlying").value,base=price(u),step=u==="BANKNIFTY"?100: u==="SENSEX"?100:50,atm=Math.round(base/step)*step;
- $("chainRows").innerHTML=Array.from({length: nine()},(_,i)=>{const strike=atm+(i-4)*step,d=Math.abs(strike-atm)/step,call=Math.max(8,Math.round(190-d*34)),put=Math.max(8,Math.round(190-d*34));return '<tr><td>'+call+'</td><td>'+fmt(85000+Math.round((5-d)*12000))+'</td><td><b>'+fmt(strike)+'</b></td><td>'+fmt(78000+Math.round((5-d)*11000))+'</td><td>'+put+'</td><td><button class="btn soft" data-opt="'+u+' '+strike+' CE" data-price="'+call+'">CE</button> <button class="btn soft" data-opt="'+u+' '+strike+' PE" data-price="'+put+'">PE</button></td></tr>'}).join("");
- document.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{const sym=b.dataset.opt;state.optionPrices[sym]=Number(b.dataset.price);save(); if(!initial.some(x=>x.s===sym))initial.push({s:sym,p:Number(b.dataset.price),c:0,t:"stock"});renderInstrument();$("instrument").value=sym;$("product").value="OPTIONS";$("qty").value=1;updateEstimate();$("orderMsg").textContent=sym+" demo contract selected. Premium is illustrative."});
+ const data=optionChainData;
+ if(!data){return}
+ $("optionSpot").textContent=data.spot?.ltp?money(data.spot.ltp):"—";
+ $("optionAtm").textContent=data.atmStrike?fmt(data.atmStrike):"—";
+ $("optionPcr").textContent=data.totals?.pcr==null?"—":Number(data.totals.pcr).toFixed(3);
+ $("optionCounts").textContent=(data.counts?.returnedContracts??0)+"/"+(data.counts?.expectedContracts??0)+" contracts";
+ const expiry=$("expiry"),selected=expiry.value;
+ if(Array.isArray(data.expiries)&&data.expiries.length){
+  expiry.innerHTML=data.expiries.map(d=>'<option value="'+escapeHtml(d)+'">'+escapeHtml(d)+'</option>').join("");
+  expiry.value=data.expiries.includes(selected)?selected:data.expiry;
+ }
+ const rows=Array.isArray(data.rows)?data.rows:[];
+ $("chainRows").innerHTML=rows.map(row=>{
+  const ce=row.ce||{},pe=row.pe||{};
+  const ceLtp=ce.ltp==null?"—":fmt(ce.ltp),peLtp=pe.ltp==null?"—":fmt(pe.ltp);
+  const ceSymbol=ce.symbol||"",peSymbol=pe.symbol||"";
+  const ceButton=ce.ltp!=null&&ceSymbol?'<button class="btn soft" data-opt="'+escapeHtml(ceSymbol)+'" data-price="'+Number(ce.ltp)+'">CE</button>':"—";
+  const peButton=pe.ltp!=null&&peSymbol?'<button class="btn soft" data-opt="'+escapeHtml(peSymbol)+'" data-price="'+Number(pe.ltp)+'">PE</button>':"—";
+  return '<tr><td class="'+(Number(ce.change)>=0?"green":"red")+'">'+ceLtp+'</td><td>'+fmt(ce.openInterest??0)+'</td><td>'+fmt(ce.volume??0)+'</td><td><b>'+fmt(row.strike)+'</b></td><td>'+fmt(pe.volume??0)+'</td><td>'+fmt(pe.openInterest??0)+'</td><td class="'+(Number(pe.change)>=0?"green":"red")+'">'+peLtp+'</td><td>'+ceButton+' '+peButton+'</td></tr>';
+ }).join("")||'<tr><td colspan="8" class="empty">No broker contracts returned for this expiry.</td></tr>';
+ document.querySelectorAll("#chainRows [data-opt]").forEach(button=>button.onclick=()=>{
+  const symbol=button.dataset.opt,px=Number(button.dataset.price);
+  if(!symbol||!Number.isFinite(px)||px<=0)return;
+  state.optionPrices[symbol]=px;
+  if(!initial.some(item=>item.s===symbol))initial.push({s:symbol,p:px,c:0,t:"stock"});
+  save();renderInstrument();$("instrument").value=symbol;$("product").value="OPTIONS";$("qty").value=1;updateEstimate();
+  $("orderMsg").textContent=symbol+" selected at Angel One quoted premium for a virtual paper trade.";
+ });
 }
-function nine(){return 9}
+async function refreshOptionChain(){
+ if(optionChainBusy)return;
+ optionChainBusy=true;
+ $("optionFeedStatus").textContent="FETCHING ANGEL ONE";
+ $("optionFeedNote").textContent="Requesting broker FULL QUOTE data…";
+ try{
+  const params=new URLSearchParams({index:optionIndex(),range:"5"});
+  if($("expiry").value)params.set("expiry",$("expiry").value);
+  const response=await fetch(OPTION_CHAIN_URL+"?"+params.toString(),{cache:"no-store",headers:{"Accept":"application/json"}});
+  const data=await response.json();
+  if(!response.ok||data.success!==true)throw new Error(data.message||"Angel One option chain unavailable");
+  optionChainData=data;renderChain();
+  const updated=new Date(data.timestamp||Date.now());
+  $("optionUpdated").textContent=updated.toLocaleTimeString("en-IN");
+  if(data.marketSessionOpen){
+   $("optionFeedStatus").textContent=data.dataStatus==="BROKER_QUOTE"?"BROKER QUOTES · MARKET OPEN":"PARTIAL BROKER DATA";
+   $("optionFeedNote").textContent="Market open · Angel One feed time: "+(data.spot?.feedTime||"not supplied");
+  }else{
+   $("optionFeedStatus").textContent="MARKET CLOSED · LAST AVAILABLE";
+   $("optionFeedNote").textContent="Market closed · Last Angel One feed time: "+(data.spot?.feedTime||"not supplied");
+  }
+  $("optionFeedStatus").style.color=data.dataStatus==="BROKER_QUOTE"?"#19c784":"#ffd27a";
+ }catch(error){
+  $("optionFeedStatus").textContent="BROKER FEED ERROR";
+  $("optionFeedNote").textContent=String(error.message||"Option Chain request failed").slice(0,180);
+  $("chainRows").innerHTML='<tr><td colspan="8" class="empty">Live broker data unavailable. No demo premiums or OI are displayed.</td></tr>';
+ }finally{
+  optionChainBusy=false;
+  scheduleOptionRefresh();
+ }
+}
+function scheduleOptionRefresh(){
+ clearTimeout(optionRefreshTimer);
+ optionRefreshTimer=setTimeout(refreshOptionChain,optionChainData?.marketSessionOpen?10000:60000);
+}
 function renderTab(tab){
  const box=$("tabContent");document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
  if(tab==="positions"){const a=Object.values(state.positions);box.innerHTML=a.length?'<div class="tablewrap"><table><thead><tr><th>Symbol</th><th>Qty</th><th>Avg</th><th>Demo LTP</th><th>Unrealized P&amp;L</th></tr></thead><tbody>'+a.map(p=>{const pl=(price(p.symbol)-p.avg)*p.qty;return '<tr><td>'+p.symbol+'</td><td>'+p.qty+'</td><td>'+fmt(p.avg)+'</td><td>'+fmt(price(p.symbol))+'</td><td class="'+(pl>=0?"green":"red")+'">'+money(pl)+'</td></tr>'}).join("")+'</tbody></table></div>':'<div class="empty">No open positions. Place a virtual order to begin.</div>'}
@@ -201,11 +266,14 @@ $("buyBtn").onclick=()=>trade("BUY",$("instrument").value,$("qty").value,$("orde
 $("sellBtn").onclick=()=>trade("SELL",$("instrument").value,$("qty").value,$("orderType").value==="LIMIT"?$("limitPrice").value:price($("instrument").value),$("product").value,$("orderType").value);
 $("orderType").onchange=()=>{$("limitField").hidden=$("orderType").value!=="LIMIT"};
 ["instrument","qty"].forEach(id=>$(id).addEventListener("change",()=>{updateEstimate();renderChart()}));$("qty").addEventListener("input",updateEstimate);
-$("search").oninput=renderWatch;$("watchSelect").onchange=renderWatch;$("optionUnderlying").onchange=renderChain;
+$("search").oninput=renderWatch;$("watchSelect").onchange=renderWatch;$("optionUnderlying").onchange=()=>{optionChainData=null;$("expiry").innerHTML='<option value="">Loading expiries…</option>';refreshOptionChain()};
+$("expiry").onchange=refreshOptionChain;
+$("refreshOptionChain").onclick=()=>{clearTimeout(optionRefreshTimer);refreshOptionChain()};
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>renderTab(b.dataset.tab));
 $("reset").onclick=()=>{if(confirm("Reset your virtual account to ₹10,00,000? All local paper trades will be deleted.")){state=fresh();save();render();$("orderMsg").textContent="Paper account reset."}};
 render();
 refreshMarketQuotes();
+refreshOptionChain();
 setInterval(refreshMarketQuotes,5000);
 })();
 </script>
