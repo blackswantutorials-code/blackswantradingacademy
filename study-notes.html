@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Research Analyst – Research Analyst | Animated Classroom</title>
+<style>
+:root{--navy:#142a45;--blue:#2563eb;--green:#16a34a;--ink:#172033;--muted:#64748b;--line:#e5eaf1;--bg:#f4f7fb;--card:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Arial,"Noto Sans Devanagari",sans-serif}
+.wrap{max-width:1120px;margin:auto;padding:26px 18px 60px}.hero{background:linear-gradient(120deg,#10243d,#1c4168);color:#fff;padding:28px;border-radius:18px;margin-bottom:18px;box-shadow:0 12px 30px #10243d20}
+.hero h1{font-size:clamp(23px,4vw,32px);margin:0 0 8px}.hero p{margin:0;color:#d7e4f2}.stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:17px}.stat{background:#ffffff18;border:1px solid #ffffff2c;border-radius:10px;padding:8px 12px;font-size:13px}
+.progress-card,.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0;box-shadow:0 3px 14px #142a4508}
+.progress-head{display:flex;justify-content:space-between;gap:12px;align-items:center}.bar{height:9px;background:#e6ebf2;border-radius:20px;overflow:hidden;margin-top:10px}.bar>span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),#19b77b);transition:width .25s}
+h2{font-size:19px;margin:0 0 8px}h3{font-size:16px;margin:0 0 8px}.muted,.note{color:var(--muted);font-size:13px}.chart-wrap{background:#f7f9fc;border-radius:12px;padding:8px;margin:12px 0}.chart-wrap canvas{width:100%;height:250px;display:block}
+.controls{display:flex;flex-wrap:wrap;gap:9px;align-items:center}.btn{border:1px solid #cbd5e1;background:#fff;color:var(--navy);border-radius:9px;padding:9px 13px;cursor:pointer;font-weight:600}.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}.btn:hover{filter:brightness(.96)}.value{font-size:22px;font-weight:800;color:var(--green)}
+.range{margin:14px 0}.range label{display:flex;justify-content:space-between;gap:10px;font-weight:600}.range input{width:100%;accent-color:var(--blue)}
+.result{background:#f1f5f9;border-radius:9px;padding:10px 12px;margin:8px 0;font-weight:700}.result.green{background:#e8f7ee;color:#13743a}.result.blue{background:#eaf1ff;color:#1d4ed8}
+.switches{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.pattern{height:180px;width:100%;background:#fff;border-radius:10px}.pattern svg{width:100%;height:100%}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.chapter{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff;margin:9px 0}.chapter input{width:19px;height:19px;accent-color:var(--green);margin-top:3px;flex-shrink:0}.chapter strong{display:block}.marks{display:inline-block;background:#e8efff;color:#2456bd;border-radius:20px;padding:1px 8px;font-size:12px;margin-left:5px}.chapter ul{margin:5px 0 0;padding-left:19px;color:#475569;font-size:13px}
+footer{text-align:center;color:#94a3b8;font-size:12px;margin:28px 0 0}
+@media(max-width:700px){.wrap{padding:14px 11px 40px}.hero{padding:21px}.card,.progress-card{padding:15px}.grid2{grid-template-columns:1fr}.chart-wrap canvas{height:210px}.progress-head{align-items:flex-start;flex-direction:column}}
+
+.ai-tutor{border:1px solid #cbdaf0;background:linear-gradient(145deg,#10243d,#183b60);color:#fff;border-radius:16px;padding:20px;margin:16px 0;box-shadow:0 8px 24px #10243d18}
+.ai-tutor h2{color:#fff}.ai-tutor .muted{color:#d3e1f2}.ai-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.ai-controls label{font-size:13px;color:#e4eefb}.ai-controls select,.ai-input{width:100%;border:1px solid #b9c9dc;border-radius:9px;padding:10px;font:inherit;background:#fff;color:#172033}.ai-log{height:300px;overflow:auto;background:#f7f9fc;color:#172033;border-radius:12px;padding:12px;margin:12px 0}.ai-msg{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 12px;border-radius:10px;margin:8px 0;max-width:92%}.ai-msg.user{background:#dceafe;margin-left:auto}.ai-msg.bot{background:#e8f7ee;margin-right:auto}.ai-compose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px}.ai-input{min-height:54px;resize:vertical}.ai-send{border:0;border-radius:9px;background:#20c997;color:#062b27;font-weight:800;padding:10px 18px;cursor:pointer}.ai-send:disabled{opacity:.6;cursor:wait}.ai-status{min-height:22px;color:#d3e1f2;font-size:13px;margin-top:8px}.ai-note{font-size:12px;color:#d3e1f2;margin:10px 0 0}
+@media(max-width:700px){.ai-controls{grid-template-columns:1fr}.ai-log{height:260px}.ai-compose{grid-template-columns:1fr}.ai-send{min-height:44px}}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <h1>📈 Research Analyst – Research Analyst: Animated Classroom</h1>
+  <p>अभ्यासासाठी interactive classroom • आकडे व chart हे simulated उदाहरणे आहेत; खरे live market भाव नाहीत.</p>
+  <div class="stats"><span class="stat">100 गुण</span><span class="stat">2 तास</span><span class="stat">पास होण्यासाठी 60 गुण</span><span class="stat">चुकीच्या उत्तरांना 25% negative marking</span></div>
+</header>
+
+<section class="progress-card">
+  <div class="progress-head"><strong>तुमची प्रगती</strong><span id="progressText">0/15 पूर्ण</span></div>
+  <div class="bar"><span id="progressBar"></span></div>
+</section>
+
+<section class="card">
+  <h2>🕯 Live Market Simulation (Ch. 4 &amp; 15)</h2>
+  <p class="muted">हिरवी कॅंडल = बंद भाव उघडण्यापेक्षा जास्त; लाल = कमी. पिवळी रेषा = 5-कॅंडल Moving Average (trend दाखवते).</p>
+  <div class="chart-wrap"><canvas id="candleChart" width="1000" height="350" aria-label="Simulated candlestick chart"></canvas></div>
+  <div class="controls"><button class="btn primary" id="pauseBtn">⏸ थांबवा</button><button class="btn" id="maBtn">MA चालू/बंद</button><button class="btn" id="newChartBtn">नवीन चार्ट</button><span class="value" id="lastPrice">₹130.69</span></div>
+  <p class="note">हा chart केवळ शैक्षणिक simulation आहे. तो कोणत्याही live exchange शी जोडलेला नाही.</p>
+</section>
+
+<section class="card">
+  <h2>💰 Compounding (Ch. 12)</h2>
+  <div class="range"><label>गुंतवणूक <span id="principalLabel">₹1,00,000</span></label><input id="principal" type="range" min="10000" max="1000000" step="10000" value="100000"></div>
+  <div class="range"><label>परतावा: <span id="rateLabel">12%</span> वार्षिक</label><input id="rate" type="range" min="1" max="30" step="0.5" value="12"></div>
+  <div class="range"><label>कालावधी: <span id="yearsLabel">10 वर्षे</span></label><input id="years" type="range" min="1" max="30" value="10"></div>
+  <div class="result" id="simpleResult">साधे: ₹2,20,000</div><div class="result green" id="compoundResult">चक्रवाढ: ₹3,10,585</div>
+  <p class="note">साधे व्याज = P(1+r×t) · चक्रवाढ = P(1+r)^t. वेळ वाढवा आणि दुसरी पद्धत किती वेगाने वाढते ते पाहा.</p>
+</section>
+
+<section class="card">
+  <h2>⚖️ P/E Valuation (Ch. 10)</h2>
+  <div class="range"><label>शेअर भाव <span id="priceLabel">₹400</span></label><input id="sharePrice" type="range" min="50" max="2000" step="10" value="400"></div>
+  <div class="range"><label>EPS (प्रति शेअर नफा) <span id="epsLabel">₹20</span></label><input id="eps" type="range" min="1" max="100" step="1" value="20"></div>
+  <div class="value" id="peValue">P/E = 20.0</div><div class="bar"><span id="peBar" style="width:40%;background:#2563eb"></span></div>
+  <p class="note">P/E = भाव ÷ EPS. उदाहरणार्थ क्षेत्राचा सरासरी P/E 20 धरला तर त्यापेक्षा खूप वर = महाग दिसू शकतो; पण फक्त P/E वर निर्णय नको. DCF व इतर पद्धतीही वापरा.</p>
+</section>
+
+<section class="card">
+  <h2>🎁 Corporate Actions (Ch. 9)</h2>
+  <p class="muted">तुमच्याकडे 100 शेअर, भाव ₹200, एकूण मूल्य ₹20,000.</p>
+  <div class="switches">
+    <button class="btn primary actionBtn" data-action="base">मूळ स्थिती</button>
+    <button class="btn actionBtn" data-action="bonus">Bonus 1:1</button>
+    <button class="btn actionBtn" data-action="split">Split 1:5</button>
+    <button class="btn actionBtn" data-action="consolidation">Consolidation 5:1</button>
+  </div>
+  <div class="value" id="actionResult" style="color:#172033;font-size:20px">शेअर: 100 · भाव: ₹200 · एकूण: ₹20,000</div>
+  <div style="height:5px;background:repeating-linear-gradient(90deg,#2563eb 0 4px,transparent 4px 7px);margin:14px 0"></div>
+  <p class="note">Bonus व Split मध्ये शेअर संख्या वाढते, भाव सैद्धांतिकदृष्ट्या कमी होतो; एकूण मूल्य तेवढेच राहते. प्रत्यक्ष corporate action चे नियम कंपनीनुसार बदलू शकतात.</p>
+</section>
+
+<section class="card">
+  <h2>📊 DuPont Analysis (Ch. 8)</h2>
+  <div class="range"><label>Net Profit Margin <span id="marginLabel">10%</span></label><input id="margin" type="range" min="1" max="40" value="10"></div>
+  <div class="range"><label>Asset Turnover <span id="turnoverLabel">1.0x</span></label><input id="turnover" type="range" min="0.2" max="4" step="0.1" value="1"></div>
+  <div class="range"><label>Equity Multiplier (कर्ज) <span id="multiplierLabel">2.0x</span></label><input id="multiplier" type="range" min="1" max="5" step="0.1" value="2"></div>
+  <div class="value" id="roeValue">ROE = 20.0%</div><div class="bar"><span id="roeBar" style="background:#16a34a;width:20%"></span></div>
+  <p class="note">ROE = Margin × Asset Turnover × Equity Multiplier. कर्ज वाढवल्याने ROE वाढू शकतो, पण जोखीमही वाढते.</p>
+</section>
+
+<section class="card">
+  <h2>🔮 DCF Valuation (Ch. 10)</h2>
+  <p class="muted">पहिल्या वर्षाचा Free Cash Flow ₹100, 5 वर्षे वाढ, नंतर 4% terminal growth.</p>
+  <div class="range"><label>वार्षिक वाढ <span id="growthLabel">10%</span></label><input id="growth" type="range" min="0" max="25" value="10"></div>
+  <div class="range"><label>Discount Rate <span id="discountLabel">12%</span></label><input id="discount" type="range" min="5" max="25" value="12"></div>
+  <div class="value" id="dcfValue">आजचे मूल्य ≈ ₹1,511</div>
+  <div class="result blue" id="dcfBreakdown">5 वर्षांचे रोख प्रवाह + Terminal Value</div>
+  <p class="note">Discount rate वाढला की आजचे मूल्य कमी होते; भविष्यातील पैशाची किंमत आज कमी असते. ही सोपी शैक्षणिक गणना आहे.</p>
+</section>
+
+<section class="card">
+  <h2>📐 Chart Patterns (Ch. 15)</h2>
+  <div class="switches"><button class="btn primary patternBtn" data-pattern="double">Double Top</button><button class="btn patternBtn" data-pattern="head">Head &amp; Shoulders</button><button class="btn patternBtn" data-pattern="support">Support / Resistance</button></div>
+  <div class="pattern" id="patternDrawing"></div>
+  <p class="note" id="patternDescription">Double Top: किंमत दोनदा जवळपास त्याच उंचीवर अपयशी; neckline तुटली की घसरण (bearish reversal) होऊ शकते.</p>
+</section>
+
+<section class="card">
+  <h2>📚 15 प्रकरणे – तपासून पुढे जा</h2>
+  <p class="muted">प्रत्येक प्रकरण पूर्ण झाल्यावर checkbox निवडा. प्रगती वर update होईल.</p>
+  <div id="chapters"></div>
+</section>
+
+
+<section class="ai-tutor" id="Research AnalystAiTutor">
+  <h2>🤖 BLACKSWAN AI – Research Analyst Tutor</h2>
+  <p class="muted">Research Analyst मधील संकल्पना, सूत्रे आणि उदाहरणे समजून घेण्यासाठी प्रश्न विचारा. उत्तरांसाठी इंटरनेट कनेक्शन आवश्यक आहे.</p>
+  <div class="ai-controls">
+    <label>प्रकरण निवडा
+      <select id="aiChapter"><option value="संपूर्ण Research Analyst">संपूर्ण Research Analyst</option></select>
+    </label>
+    <label>उत्तराची भाषा
+      <select id="aiLanguage"><option value="Marathi">मराठी</option><option value="Hindi">हिंदी</option><option value="English">English</option></select>
+    </label>
+  </div>
+  <div class="ai-log" id="aiLog" role="log" aria-live="polite"><div class="ai-msg bot">नमस्कार! मी BLACKSWAN AI Research Analyst Tutor. कोणताही प्रश्न विचारा.</div></div>
+  <form class="ai-compose" id="aiForm">
+    <textarea class="ai-input" id="aiQuestion" maxlength="4000" placeholder="उदा. P/E Ratio सोप्या उदाहरणासह समजावून सांगा…" aria-label="Research Analyst साठी प्रश्न" required></textarea>
+    <button class="ai-send" id="aiSend" type="submit">प्रश्न विचारा</button>
+  </form>
+  <div class="ai-status" id="aiStatus" role="status"></div>
+  <p class="ai-note">शैक्षणिक वापरासाठी. AI चे उत्तर चुकीचे असू शकते; परीक्षेच्या अभ्यासासाठी अधिकृत Research Analyst workbook तपासा. हा Tutor कोणताही trade call देत नाही.</p>
+</section>
+
+<footer>टीप: हे पान पुस्तकी सारांश + प्रात्यक्षिक आहे. पूर्ण मजकूर, सूत्रे व Annexures साठी Research Analyst चा मूळ workbook वापरा.<br>BLACKSWAN Learning • Educational simulation only</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id), money=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+function updateCompounding(){let p=+$('principal').value,r=+$('rate').value/100,t=+$('years').value; $('principalLabel').textContent=money(p);$('rateLabel').textContent=(r*100)+'%';$('yearsLabel').textContent=t+' वर्षे';$('simpleResult').textContent='साधे: '+money(p*(1+r*t));$('compoundResult').textContent='चक्रवाढ: '+money(p*Math.pow(1+r,t))}
+['principal','rate','years'].forEach(id=>$(id).addEventListener('input',updateCompounding));updateCompounding();
+function updatePE(){let p=+$('sharePrice').value,e=+$('eps').value,pe=p/e;$('priceLabel').textContent=money(p);$('epsLabel').textContent=money(e);$('peValue').textContent='P/E = '+pe.toFixed(1)+'x';$('peBar').style.width=Math.min(100,pe/50*100)+'%'}
+['sharePrice','eps'].forEach(id=>$(id).addEventListener('input',updatePE));updatePE();
+document.querySelectorAll('.actionBtn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.actionBtn').forEach(x=>x.classList.remove('primary'));b.classList.add('primary');let a=b.dataset.action,n=100,p=200;if(a==='bonus')n=200,p=100;if(a==='split')n=500,p=40;if(a==='consolidation')n=20,p=1000;$('actionResult').textContent=`शेअर: ${n} · भाव: ${money(p)} · एकूण: ${money(n*p)}`});
+function updateDuPont(){let m=+$('margin').value,t=+$('turnover').value,e=+$('multiplier').value,roe=m*t*e;$('marginLabel').textContent=m+'%';$('turnoverLabel').textContent=t.toFixed(1)+'x';$('multiplierLabel').textContent=e.toFixed(1)+'x';$('roeValue').textContent='ROE = '+roe.toFixed(1)+'%';$('roeBar').style.width=Math.min(100,roe/100*100)+'%'}
+['margin','turnover','multiplier'].forEach(id=>$(id).addEventListener('input',updateDuPont));updateDuPont();
+function updateDCF(){let g=+$('growth').value/100,d=+$('discount').value/100,fcf=100,pv=0;for(let y=1;y<=5;y++){fcf*=1+g;pv+=fcf/Math.pow(1+d,y)}let terminal=fcf*(1.04)/(d-0.04);let tv=terminal/Math.pow(1+d,5);$('growthLabel').textContent=(g*100)+'%';$('discountLabel').textContent=(d*100)+'%';$('dcfValue').textContent='आजचे मूल्य ≈ '+money(pv+tv);$('dcfBreakdown').textContent='5 वर्षांचे FCF: '+money(pv)+' · Terminal Value चे आजचे मूल्य: '+money(tv)}
+['growth','discount'].forEach(id=>$(id).addEventListener('input',updateDCF));updateDCF();
+const patterns={
+double:{pts:'20,140 130,35 230,85 340,35 450,140 620,165',desc:'Double Top: किंमत दोनदा जवळपास त्याच उंचीवर अपयशी; neckline तुटली की घसरण (bearish reversal) होऊ शकते.'},
+head:{pts:'20,140 120,75 210,20 300,75 390,140 500,75 620,140',desc:'Head & Shoulders: मधला शिखर (Head) दोन्ही बाजूंच्या Shoulders पेक्षा उंच असतो. Neckline खाली तुटल्यास bearish reversal चा संकेत मिळू शकतो.'},
+support:{pts:'20,65 100,145 180,70 260,145 340,75 420,145 500,65 620,140',desc:'Support म्हणजे मागणीमुळे किंमत थांबू शकणारा स्तर; Resistance म्हणजे पुरवठ्यामुळे वाढ थांबू शकणारा स्तर.'}
+};
+function drawPattern(k){let p=patterns[k];$('patternDrawing').innerHTML=`<svg viewBox="0 0 640 180" role="img" aria-label="${k} chart pattern"><line x1="10" y1="100" x2="630" y2="100" stroke="#64748b" stroke-dasharray="8 7" stroke-width="2"/><polyline points="${p.pts}" fill="none" stroke="#2563eb" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;$('patternDescription').textContent=p.desc;document.querySelectorAll('.patternBtn').forEach(b=>b.classList.toggle('primary',b.dataset.pattern===k))}
+document.querySelectorAll('.patternBtn').forEach(b=>b.onclick=()=>drawPattern(b.dataset.pattern));drawPattern('double');
+const chapters=[
+['Research Analyst व्यवसाय परिचय',1,['भूमिका: विश्लेषण करून निष्पक्ष शिफारस','जबाबदारी, गोपनीयता, ग्राहकांशी वर्तन']],
+['Securities Market परिचय',2,['Primary व Secondary बाजार; सहभागी: गुंतवणूकदार, दलाल, depositories','Demat/Remat: कागदी शेअर ↔ इलेक्ट्रॉनिक']],
+['Equity व Debt शब्दावली',2,['Equity: market cap, dividend, EPS; Debt: coupon, YTM, bond प्रकार','Commodity बाजारातील मूलभूत संज्ञा']],
+['संशोधनाची मूलतत्त्वे',5,['Technical, Fundamental, Quantitative, Behavioural पद्धती','संशोधनाची गुंतवणुकीतील भूमिका व case studies']],
+['आर्थिक विश्लेषण',5,['Micro/Macro: GDP, महागाई, व्याजदर, चलन','Secular, Cyclical, Seasonal trends']],
+['उद्योग विश्लेषण',8,['उद्योगाची व्याख्या, cyclicality, market sizing, life cycle','Porter-प्रकारची स्पर्धा, KPIs, नियम व कर']],
+['कंपनी – व्यवसाय व governance',6,['Business model, pricing power, competitive advantage, SWOT','व्यवस्थापन गुणवत्ता, जोखीम, credit rating, ESG']],
+['कंपनी – आर्थिक विश्लेषण',12,['Balance Sheet: Assets = Liabilities + Equity; P&L; Cash Flow','Ratios, DuPont, peer comparison, audit report वाचन']],
+['Corporate Actions',5,['Dividend, Rights, Bonus, Split, Consolidation','M&A, Demerger, Buyback, Delisting, Share Swap']],
+['Valuation तंत्रे',12,['Price ≠ Value; DCF, relative valuation (P/E, P/B)','SOTP, new-age व्यवसाय, मूल्यांकनातील objectivity']],
+['Commodities चे fundamental विश्लेषण',5,['मागणी-पूरवठा, डॉलर index, हवामान/पीक अहवाल','Inventory data, सरकारी धोरणे, hedging']],
+['Risk आणि Return',7,['Simple/Annualised/Compounded return; Beta; Margin of Safety','Behavioural biases, risk-adjusted return, liquidity']],
+['चांगला Research Report',5,['स्पष्टता, पुरावे, निष्पक्षता','Checklist पद्धत']],
+['कायदेशीर व नियामक वातावरण',5,['SEBI (Research Analysts) Regulations, 2014; Code of Conduct','Conflict of interest, disclosures, GSM/ASM, Investor Charter, CSCRF']],
+['Technical Analysis',8,['चार्ट प्रकार, Dow Theory, trends, support/resistance','Reversal/Consolidation patterns, trendlines, indicators']]
+];
+$('chapters').innerHTML=chapters.map((c,i)=>`<label class="chapter"><input type="checkbox" class="chapterCheck"><span><strong>प्रकरण ${i+1}: ${c[0]} <span class="marks">${c[1]} गुण</span></strong><ul>${c[2].map(x=>'<li>'+x+'</li>').join('')}</ul></span></label>`).join('');
+function updateProgress(){let n=document.querySelectorAll('.chapterCheck:checked').length;$('progressText').textContent=n+'/15 पूर्ण';$('progressBar').style.width=(n/15*100)+'%'}document.querySelectorAll('.chapterCheck').forEach(c=>c.addEventListener('change',updateProgress));
+const canvas=$('candleChart'),ctx=canvas.getContext('2d');let candles=[],running=true,showMA=true,timer;
+function makeCandles(){let v=125;candles=Array.from({length:42},(_,i)=>{let o=v,cl=o+(Math.random()-.46)*9,hi=Math.max(o,cl)+Math.random()*6,lo=Math.min(o,cl)-Math.random()*6;v=cl;return{o,cl,hi,lo}});drawChart()}
+function drawChart(){let w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);ctx.strokeStyle='#e5eaf1';ctx.lineWidth=1;for(let y=40;y<h;y+=55){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}let gap=w/candles.length; candles.forEach((c,i)=>{let x=i*gap+gap/2,scale=2.1,y=p=>h-25-(p-80)*2.1;ctx.strokeStyle=c.cl>=c.o?'#16a34a':'#dc3545';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y(c.hi));ctx.lineTo(x,y(c.lo));ctx.stroke();let top=y(Math.max(c.o,c.cl)),bh=Math.max(4,Math.abs(c.o-c.cl)*2.1);ctx.fillRect(x-gap*.28,top,gap*.56,bh)});if(showMA){ctx.strokeStyle='#eab308';ctx.lineWidth=4;ctx.beginPath();candles.forEach((c,i)=>{if(i<4)return;let avg=candles.slice(i-4,i+1).reduce((s,x)=>s+x.cl,0)/5,x=i*gap+gap/2,y=h-25-(avg-80)*2.1;i===4?ctx.moveTo(x,y):ctx.lineTo(x,y)});ctx.stroke()}$('lastPrice').textContent=money(candles[candles.length-1].cl)}
+function tick(){if(!running)return;let last=candles[candles.length-1].cl,o=last,cl=o+(Math.random()-.48)*5,hi=Math.max(o,cl)+Math.random()*4,lo=Math.min(o,cl)-Math.random()*4;candles.push({o,cl,hi,lo});if(candles.length>42)candles.shift();drawChart()}
+$('pauseBtn').onclick=()=>{running=!running;$('pauseBtn').textContent=running?'⏸ थांबवा':'▶ सुरू करा'};$('maBtn').onclick=()=>{showMA=!showMA;drawChart()};$('newChartBtn').onclick=makeCandles;makeCandles();timer=setInterval(tick,850);
+
+// BLACKSWAN AI Research Analyst Tutor integration. Existing AI Worker is called without changing it.
+const Research Analyst_AI_API='https://blackswan-ai.blackswantutorials.workers.dev/';
+const aiHistory=[];
+const aiChapter=$('aiChapter'), aiLog=$('aiLog'), aiForm=$('aiForm'), aiQuestion=$('aiQuestion'), aiSend=$('aiSend'), aiStatus=$('aiStatus');
+chapters.forEach((c,i)=>{const opt=document.createElement('option');opt.value=`प्रकरण ${i+1}: ${c[0]}`;opt.textContent=`प्रकरण ${i+1}: ${c[0]}`;aiChapter.append(opt)});
+function addAiMessage(role,text){const node=document.createElement('div');node.className='ai-msg '+(role==='user'?'user':'bot');node.textContent=text;aiLog.append(node);aiLog.scrollTop=aiLog.scrollHeight}
+aiForm.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const question=aiQuestion.value.trim();
+  if(!question||aiSend.disabled)return;
+  const language=$('aiLanguage').value;
+  const chapter=aiChapter.value;
+  const message=`You are BLACKSWAN AI, an educational tutor for Research Analyst. Answer in ${language}. Teach clearly with simple examples and step-by-step calculations where useful. Stay focused on Research Analyst education. Do not provide personalized investment advice, trade calls, entry/target/stop-loss, or account handling. Selected chapter: ${chapter}. Student question: ${question}`;
+  addAiMessage('user',question);
+  aiQuestion.value='';aiSend.disabled=true;aiQuestion.disabled=true;aiStatus.textContent='BLACKSWAN AI उत्तर तयार करत आहे…';
+  try{
+    const response=await fetch(Research Analyst_AI_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history:aiHistory.slice(-8)})});
+    let data;try{data=await response.json()}catch{throw new Error('AI Worker कडून योग्य JSON उत्तर मिळाले नाही.')}
+    if(!response.ok)throw new Error(data.error||`AI service error (${response.status})`);
+    const reply=String(data.reply||'माफ करा, उत्तर मिळाले नाही. पुन्हा प्रयत्न करा.');
+    aiHistory.push({role:'user',content:message},{role:'assistant',content:reply});
+    addAiMessage('assistant',reply);
+  }catch(err){addAiMessage('assistant','सध्या BLACKSWAN AI शी कनेक्ट होता आले नाही. '+(err.message||'कृपया इंटरनेट किंवा Worker उपलब्धता तपासा.'));}
+  finally{aiSend.disabled=false;aiQuestion.disabled=false;aiStatus.textContent='';aiQuestion.focus()}
+});
+
+</script>
+</body>
+</html>
