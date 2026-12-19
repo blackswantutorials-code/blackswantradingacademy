@@ -1,0 +1,101 @@
+name: BLACKSWAN Website and Market API Health Check
+
+on:
+  schedule:
+    - cron: "13 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blackswan-health-monitor
+  cancel-in-progress: true
+
+jobs:
+  smoke-check:
+    name: Website browser and Angel One API checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Install temporary browser test dependency
+        run: |
+          npm init -y
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+
+      - name: Check live website and market API
+        env:
+          SITE_URL: https://blackswantutorials.in/
+          MARKET_API_URL: https://blackswan-market-api.blackswantutorials.workers.dev/api/market/quotes?symbols=NIFTY50
+        run: |
+          node <<'NODE'
+          const { chromium } = require("playwright");
+
+          (async () => {
+            const browser = await chromium.launch({ headless: true });
+            const page = await browser.newPage();
+            const pageErrors = [];
+            page.on("pageerror", error => pageErrors.push(error.message));
+
+            try {
+              const siteResponse = await page.goto(process.env.SITE_URL, {
+                waitUntil: "domcontentloaded",
+                timeout: 45000
+              });
+              if (!siteResponse || siteResponse.status() !== 200) {
+                throw new Error(`Website returned HTTP ${siteResponse?.status() ?? "no response"}`);
+              }
+
+              const title = (await page.title()).trim();
+              const bodyText = (await page.locator("body").innerText()).trim();
+              if (!title) throw new Error("Website page title is empty");
+              if (bodyText.length < 30) throw new Error("Website body content is unexpectedly short");
+              if (pageErrors.length) {
+                throw new Error("Browser JavaScript errors: " + pageErrors.join(" | "));
+              }
+
+              console.log(JSON.stringify({
+                check: "website",
+                status: siteResponse.status(),
+                finalUrl: page.url(),
+                title,
+                bodyCharacters: bodyText.length,
+                pageErrors
+              }));
+
+              const apiResponse = await fetch(process.env.MARKET_API_URL, {
+                headers: { "Accept": "application/json" },
+                signal: AbortSignal.timeout(30000)
+              });
+              const payload = await apiResponse.json();
+              if (!apiResponse.ok || payload.success !== true) {
+                throw new Error(`Market API failed (HTTP ${apiResponse.status}): ${payload.message || "success=false"}`);
+              }
+              if (!Array.isArray(payload.quotes) || !payload.quotes.some(q => q.symbol === "NIFTY50" && Number.isFinite(Number(q.ltp)))) {
+                throw new Error("Market API did not return a valid NIFTY50 quote");
+              }
+
+              console.log(JSON.stringify({
+                check: "market-api",
+                status: apiResponse.status,
+                source: payload.source,
+                quoteCount: payload.quotes.length,
+                timestamp: payload.timestamp
+              }));
+            } finally {
+              await browser.close();
+            }
+          })().catch(error => {
+            console.error(error);
+            process.exitCode = 1;
+          });
+          NODE
