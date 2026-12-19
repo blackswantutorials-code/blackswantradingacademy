@@ -21,15 +21,13 @@
     "kv_namespaces": [
       {
         "binding": "ANGEL_CACHE",
-        "id": "cb94e300-fbd2-4e7a-8f8c-6733fe48d6ed"
+        "id": "414b8eb4c4044840ada771af771ce390"
       }
     ],
     "d1_databases": [
       {
         "binding": "PAPER_DB",
-        "database_name": "blackswan-preview-paper-db",
-        "database_id": "aa3da345-1d60-494c-a3d0-19927e94d73c",
-        "migrations_dir": "migrations"
+        "database_id": "88de5c3e-ffc5-4f22-aaec-5d5f0366e064"
       }
     ]
   },
