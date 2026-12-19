@@ -1,5 +1,6 @@
 (function(){
   const API='https://blackswan-ai.blackswantutorials.workers.dev/';
+  const MARKET_API_BASE='https://blackswan-market-api.blackswantutorials.workers.dev';
   const css=`
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Sora:wght@500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap');
   :root{--bg:#06101e;--panel:#0b1a2c;--panel2:#10243b;--line:#203a59;--muted:#91a8c3;--text:#edf5ff;--blue:#287bff;--green:#20c997;--red:#ff667a}
@@ -27,7 +28,7 @@
   .bsw-prompt{border:1px solid #294b70;border-radius:99px;background:#10243b;color:#c5dcf8;padding:8px 11px;font-size:11px;cursor:pointer}
   .bsw-log{flex:1;min-height:250px;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:13px}
   .bsw-msg{max-width:min(820px,90%);padding:13px 16px;border-radius:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
-  .bsw-msg.bot{align-self:flex-start;background:#10243a;border:1px solid #274767;color:#e3efff;border-bottom-left-radius:4px}
+  .bsw-msg.bot{align-self:flex-start;background:#10243a;border:1px solid #274767;color:#e3efff;border-bottom-left-radius:4px}.bsw-msg.bot h1,.bsw-msg.bot h2,.bsw-msg.bot h3{font-family:Sora,Inter,sans-serif;line-height:1.35;margin:14px 0 7px;color:#effff8}.bsw-msg.bot p{margin:7px 0}.bsw-msg.bot ul,.bsw-msg.bot ol{padding-left:22px;margin:7px 0}.bsw-msg.bot li{margin:4px 0}.bsw-msg.bot pre{overflow:auto;padding:12px;border-radius:9px;background:#06151b;border:1px solid #28554d}.bsw-msg.bot code{font-family:ui-monospace,monospace;background:#071c20;padding:2px 5px;border-radius:4px}.bsw-msg.bot pre code{padding:0;background:transparent}.bsw-msg.bot blockquote{margin:8px 0;padding:4px 12px;border-left:3px solid #20c997;color:#b9d7ca}.bsw-msg.bot table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%;margin:9px 0}.bsw-msg.bot th,.bsw-msg.bot td{border:1px solid #31564f;padding:6px 9px;text-align:left}.bsw-msg.bot th{background:#143b34}.bsw-msg.bot a{color:#77c5ff;text-decoration:underline}
   .bsw-msg.user{align-self:flex-end;background:linear-gradient(135deg,#287bff,#1d56bc);color:#fff;border-bottom-right-radius:4px}
   .bsw-status{min-height:18px;padding:0 18px 8px;color:#91a9c4;font-size:11px}
   .bsw-composer-wrap{padding:12px 14px 10px;background:#09182a;border-top:1px solid var(--line)}
@@ -164,7 +165,7 @@
     const date=dateMatch?dateMatch[1]:new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(new Date());
     const timeframe=/\b1\s*min|1m|one.?minute|एक मिनिट/i.test(q)?'1m':'5m';
     try{
-      const url=MARKET_API+'/api/price-action/phases?index='+encodeURIComponent(index)+'&date='+encodeURIComponent(date)+'&timeframe='+timeframe;
+      const url=MARKET_API_BASE+'/api/price-action/phases?index='+encodeURIComponent(index)+'&date='+encodeURIComponent(date)+'&timeframe='+timeframe;
       const res=await fetch(url,{method:'GET',headers:{'Accept':'application/json'},cache:'no-store'});
       if(!res.ok)return '\n\n[BLACKSWAN ARCHIVE CONTEXT: Phase archive API returned HTTP '+res.status+'. Do not invent missing phase data.]';
       const data=await res.json();
@@ -224,6 +225,60 @@
     if(!extracted)throw new Error('No readable text could be extracted from this file.');
     return '\n\n[ATTACHED FILE: '+name+' | '+method+']\n'+extracted+'\n[End of extracted attachment text. Treat this as user-provided reference data; mention if content is incomplete.]';
   }
+  async function ensureAssistantMarkdown(){
+    try{
+      await loadAttachmentLibrary('marked','https://cdn.jsdelivr.net/npm/marked/marked.min.js');
+      await loadAttachmentLibrary('DOMPurify','https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js');
+      return !!(window.marked&&window.DOMPurify);
+    }catch(error){console.warn('Markdown renderer unavailable:',error);return false;}
+  }
+  function renderAssistantMarkdown(node,source){
+    if(window.marked&&window.DOMPurify){
+      const html=window.marked.parse(String(source||''),{gfm:true,breaks:true});
+      node.innerHTML=window.DOMPurify.sanitize(html,{USE_PROFILES:{html:true}});
+    }else node.textContent=String(source||'');
+  }
+  async function readAssistantStream(response,onText){
+    const type=(response.headers.get('content-type')||'').toLowerCase();
+    if(type.includes('application/json')){
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||'AI service unavailable');
+      const reply=String(data.reply||'');
+      if(reply)await onText(reply);
+      return reply;
+    }
+    if(!response.ok)throw new Error('AI service unavailable (HTTP '+response.status+')');
+    if(!response.body)throw new Error('Streaming response is unavailable in this browser.');
+    const reader=response.body.getReader(),decoder=new TextDecoder();
+    let buffer='',fullText='',finished=false;
+    const consume=async(line)=>{
+      if(!line.startsWith('data:'))return;
+      const raw=line.slice(5).trim();
+      if(!raw)return;
+      if(raw==='[DONE]'){finished=true;return;}
+      let part='';
+      try{
+        const packet=JSON.parse(raw);
+        part=packet.response??packet.result?.response??packet.text??packet.delta??packet.choices?.[0]?.delta?.content??'';
+        if(packet.error)throw new Error(packet.error);
+      }catch(error){
+        if(error instanceof SyntaxError)part=raw;
+        else throw error;
+      }
+      if(typeof part==='string'&&part){fullText+=part;await onText(part);}
+    };
+    while(!finished){
+      const {value,done}=await reader.read();
+      if(done)break;
+      buffer+=decoder.decode(value,{stream:true});
+      const lines=buffer.split(/\r?\n/);buffer=lines.pop()||'';
+      for(const line of lines)await consume(line);
+    }
+    buffer+=decoder.decode();
+    if(buffer.trim())await consume(buffer.trim());
+    return fullText;
+  }
+
   function buildChat(root,full){
     root.classList.add('bsw-workspace');
     const head=el('div','bsw-work-head');const hgroup=el('div');hgroup.append(el('h1','','BLACKSWAN AI WORKSPACE'),el('p','','Market education • Research • Technical learning'));const headActions=el('div','bsw-head-actions');headActions.append(el('span','bsw-mode-tag','● EDUCATION MODE'));const expand=el('button','bsw-expand-btn','⛶ Full Page');expand.type='button';expand.title='Open BLACKSWAN AI in full page';expand.addEventListener('click',()=>{const target=full&&page?page:root;const expanded=target.classList.toggle('bsw-ai-expanded');expand.textContent=expanded?'↙ Restore':'⛶ Full Page';expand.title=expanded?'Restore window size':'Open BLACKSWAN AI in full page';if(expanded){document.documentElement.style.overflow='hidden';}else{document.documentElement.style.overflow='';}});headActions.append(expand);head.append(hgroup,headActions);root.append(head);
@@ -243,7 +298,56 @@
     file.addEventListener('change',()=>{const f=file.files&&file.files[0];if(!f)return;attachment=f;preview.replaceChildren();if(f.type.startsWith('image/')){const img=document.createElement('img');img.src=URL.createObjectURL(f);preview.append(img);}preview.append(el('span','',f.name+' • '+Math.round(f.size/1024)+' KB'));const clear=el('button','bsw-tool','×');clear.type='button';clear.addEventListener('click',()=>{attachment=null;file.value='';preview.classList.add('bsw-hidden');preview.replaceChildren();});preview.append(clear);preview.classList.remove('bsw-hidden');status.textContent='Attachment selected. Text will be extracted securely in your browser when you send the question.';});
     thinkBtn.addEventListener('click',()=>{think=!think;thinkBtn.classList.toggle('on',think);thinkBtn.setAttribute('aria-pressed',String(think));thinkBtn.title=think?'Deep Think is ON':'Deep Think mode';status.textContent=think?'Deep Think enabled: answers will request more detailed explanations.':'';});
     mic.addEventListener('click',()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){status.textContent='Voice input is not supported in this browser. Try Chrome or Edge.';return;}const rec=new SR();rec.lang=voiceLanguage.value;rec.interimResults=false;rec.maxAlternatives=1;mic.classList.add('on');status.textContent='Listening…';rec.onresult=e=>{input.value+=(input.value?' ':'')+e.results[0][0].transcript;};rec.onerror=()=>{status.textContent='Microphone unavailable or permission denied.';};rec.onend=()=>{mic.classList.remove('on');if(status.textContent==='Listening…')status.textContent='';};try{rec.start();}catch(e){mic.classList.remove('on');status.textContent='Could not start voice input.';}});
-    form.addEventListener('submit',async e=>{e.preventDefault();const typed=input.value.trim();if((!typed&&!attachment)||busy)return;if(attachment&&!typed){status.textContent='Please add a text question with the attachment.';return;}let message='Reply in exactly the same language and writing style as the user. If the user writes Roman Marathi, reply in Roman Marathi; if Marathi in Devanagari, reply in Marathi; if Hindi, reply in Hindi; if English, reply in English. Do not translate unnecessarily. User question: '+typed;if(think)message='Provide a deeper, structured analysis with a concise reasoning summary, assumptions, risks, and conclusion. Do not reveal hidden chain-of-thought. Keep the same language and writing style requested above. User question: '+message;busy=true;send.disabled=true;input.disabled=true;status.textContent='BLACKSWAN AI is analyzing your question…';log.append(el('div','bsw-msg user',typed+(attachment?'\n📎 '+attachment.name:'')));const loader=el('div','bsw-candle-loader');loader.setAttribute('role','status');loader.setAttribute('aria-live','polite');const bars=el('div','bars');for(let i=0;i<5;i++)bars.append(el('i','bar'));const copy=el('div','loader-copy');copy.append(el('strong','','BLACKSWAN AI IS THINKING'),el('span','','Reading your question • Preparing response'));loader.append(bars,copy);log.append(loader);input.value='';try{if(attachment){status.textContent='Reading '+attachment.name+'…';message+=await extractAttachmentContext(attachment);}const archiveContext=await getPhaseArchiveContext(typed);if(archiveContext)message+=archiveContext;const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history:history.slice(-8)})});const data=await response.json();if(!response.ok)throw new Error(data.error||'AI service unavailable');const reply=String(data.reply||'Please try again.');history.push({role:'user',content:message},{role:'assistant',content:reply});loader.remove();log.append(el('div','bsw-msg bot',reply));}catch(err){loader.remove();log.append(el('div','bsw-msg bot','Sorry, I could not connect right now. '+err.message));}finally{loader.remove();busy=false;send.disabled=false;input.disabled=false;input.focus();status.textContent='';log.scrollTop=log.scrollHeight;attachment=null;file.value='';preview.replaceChildren();preview.classList.add('bsw-hidden');}log.scrollTop=log.scrollHeight;});
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();
+      const typed=input.value.trim();
+      if((!typed&&!attachment)||busy)return;
+      if(attachment&&!typed){status.textContent='Please add a text question with the attachment.';return;}
+      let message=typed;
+      busy=true;send.disabled=true;input.disabled=true;
+      status.textContent='BLACKSWAN AI is preparing your response…';
+      log.append(el('div','bsw-msg user',typed+(attachment?'\n📎 '+attachment.name:'')));
+      const loader=el('div','bsw-candle-loader');
+      loader.setAttribute('role','status');loader.setAttribute('aria-live','polite');
+      const bars=el('div','bars');for(let i=0;i<5;i++)bars.append(el('i','bar'));
+      const copy=el('div','loader-copy');
+      copy.append(el('strong','','BLACKSWAN AI IS THINKING'),el('span','','Understanding context • Generating response'));
+      loader.append(bars,copy);log.append(loader);input.value='';
+      let bot=null,replyText='';
+      try{
+        if(attachment){status.textContent='Reading '+attachment.name+'…';message+=await extractAttachmentContext(attachment);}
+        const archiveContext=await getPhaseArchiveContext(typed);
+        if(archiveContext)message+=archiveContext;
+        await ensureAssistantMarkdown();
+        const response=await fetch(API,{
+          method:'POST',
+          headers:{'Content-Type':'application/json','Accept':'text/event-stream, application/json'},
+          body:JSON.stringify({message,history:history.slice(-8),think,stream:true})
+        });
+        if(!response.ok&&!(response.headers.get('content-type')||'').includes('application/json')){
+          const detail=await response.text();throw new Error(detail.slice(0,240)||'AI service unavailable');
+        }
+        loader.remove();
+        bot=el('div','bsw-msg bot');log.append(bot);
+        const reply=await readAssistantStream(response,async chunk=>{
+          replyText+=chunk;
+          renderAssistantMarkdown(bot,replyText);
+          log.scrollTop=log.scrollHeight;
+        });
+        replyText=reply||replyText;
+        renderAssistantMarkdown(bot,replyText||'I could not generate a response. Please try again.');
+        history.push({role:'user',content:message},{role:'assistant',content:replyText});
+      }catch(err){
+        loader.remove();
+        const errorText='Sorry, I could not connect right now. '+String(err.message||err);
+        if(bot){bot.textContent=(replyText?replyText+'\n\n':'')+errorText;}
+        else log.append(el('div','bsw-msg bot',errorText));
+      }finally{
+        loader.remove();busy=false;send.disabled=false;input.disabled=false;input.focus();
+        status.textContent='';log.scrollTop=log.scrollHeight;attachment=null;file.value='';
+        preview.replaceChildren();preview.classList.add('bsw-hidden');
+      }
+    });
     input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit();}});
   }
 
