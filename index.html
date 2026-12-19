@@ -221,6 +221,92 @@ section:not(.hero){scroll-margin-top:90px}
 @media(max-width:950px){.pf-hero{padding:42px 0 18px!important}.pf-hero-layout{grid-template-columns:1fr!important;gap:12px!important}.pf-hero-copy{max-width:780px!important}.pf-hero-visual{min-height:390px!important;width:min(100%,560px)!important;margin:0 auto!important}.pf-mentor-card{width:min(78%,370px)!important}.pf-mentor-card img{height:390px!important}}
 @media(max-width:600px){.pf-hero{padding:32px 0 14px!important}.pf-hero-layout{gap:8px!important}.pf-hero-visual{min-height:310px!important}.pf-mentor-card{width:min(78%,270px)!important}.pf-mentor-card img{height:310px!important}.pf-mentor-card>div{padding:8px 13px!important}.pf-bottom-bar{margin-top:8px!important}}
 
+
+/* BLACKSWAN homepage layout refinement — balanced 50/50 hero */
+.wrap{width:min(1440px,calc(100% - 48px))}
+.navin{height:64px!important;gap:14px!important}
+.brand{gap:9px!important;font-size:14px!important}
+.brand img{width:40px!important;height:40px!important;flex:0 0 40px!important}
+.brand small{font-size:9px!important;letter-spacing:.12em!important}
+.links{gap:12px!important;font-size:12px!important;white-space:nowrap}
+.navcta{padding:10px 15px!important;font-size:12px!important;white-space:nowrap}
+.site-search input{max-width:130px}
+.pf-hero{padding:44px 0 20px!important}
+.pf-hero-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:clamp(24px,3vw,46px)!important;align-items:center!important}
+.pf-hero-copy{min-width:0}
+.pf-hero-visual{position:relative!important;min-width:0!important;min-height:430px!important;width:100%!important;margin:0!important;padding:18px!important;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,.94fr)!important;align-items:center!important;gap:14px!important;border:1px solid rgba(83,207,224,.22)!important;border-radius:22px!important;background:linear-gradient(145deg,rgba(12,39,55,.74),rgba(4,17,29,.78))!important;overflow:hidden}
+.pf-hero-visual:before{inset:0!important;opacity:.55!important;border:0!important}
+.pf-mentor-card{position:relative!important;width:100%!important;max-width:none!important;height:390px!important;margin:0!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;align-items:center!important;overflow:hidden!important;border:0!important;border-radius:14px!important;background:linear-gradient(180deg,rgba(19,57,73,.12),rgba(4,17,28,.82))!important;box-shadow:none!important}
+.pf-mentor-card img{width:100%!important;height:340px!important;max-height:340px!important;object-fit:contain!important;object-position:center bottom!important;filter:drop-shadow(0 10px 24px rgba(0,0,0,.34))!important}
+.pf-mentor-card>div{position:relative!important;left:auto!important;bottom:auto!important;align-self:stretch!important;margin:-2px 8px 8px!important;padding:10px 8px!important;text-align:center!important;background:rgba(4,20,32,.9)!important}
+.pf-mentor-card>div b{display:block;font-size:14px!important}
+.pf-mentor-card small,.pf-mentor-card span{display:block!important;font-size:10px!important}
+.pf-ai-dashboard{position:relative;z-index:1;min-width:0;padding:14px;border:1px solid rgba(89,208,224,.28);border-radius:15px;background:linear-gradient(155deg,rgba(9,31,47,.97),rgba(5,18,31,.97));box-shadow:0 18px 42px rgba(0,0,0,.24)}
+.pf-dashboard-head{display:flex;align-items:center;gap:8px;padding-bottom:14px;border-bottom:1px solid rgba(89,208,224,.16)}
+.pf-dashboard-head>div{min-width:0;flex:1}
+.pf-dashboard-head b{display:block;color:#f3fbff;font:800 12px Manrope,sans-serif;letter-spacing:.06em}
+.pf-dashboard-head small{display:block;color:#8baebd;font-size:8px;letter-spacing:.12em;margin-top:3px}
+.pf-live-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#39dba0;box-shadow:0 0 12px #39dba0}
+.pf-dashboard-status{font-size:8px;color:#6edbe2;border:1px solid rgba(83,207,224,.3);padding:4px 6px;border-radius:20px}
+.pf-dashboard-tile{display:flex;align-items:center;gap:9px;margin-top:12px;padding:13px 10px;border:1px solid rgba(89,208,224,.2);border-radius:11px;background:rgba(18,54,72,.58);transition:transform .2s,border-color .2s}
+.pf-dashboard-tile:hover{transform:translateY(-2px);border-color:#52d8e5}
+.pf-tile-icon{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;border-radius:9px;background:rgba(54,211,223,.15);color:#62e1e8;font-size:19px;font-weight:800}
+.pf-dashboard-tile>span:nth-child(2){min-width:0;flex:1}
+.pf-dashboard-tile b{display:block;color:#f1fbff;font:800 10px Manrope,sans-serif;letter-spacing:.035em}
+.pf-dashboard-tile small{display:block;margin-top:4px;color:#a9c5d1;font-size:9px;line-height:1.4}
+.pf-dashboard-tile i{color:#63dce5;font-style:normal}
+.pf-dashboard-foot{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:14px;padding-top:11px;border-top:1px solid rgba(89,208,224,.14);color:#83aab9;font-size:7px;letter-spacing:.08em}
+.pf-visual-index{display:none!important}
+.market-section{position:static!important;inset:auto!important;right:auto!important;top:auto!important;width:auto!important;max-height:none!important;overflow:visible!important;z-index:auto!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}
+.market-section .wrap{width:min(1440px,calc(100% - 48px))!important;padding:0!important}
+section{width:100%}
+@media(max-width:1100px){
+ .links{gap:9px!important;font-size:11px!important}
+ .site-search{display:none!important}
+ .pf-hero-layout{gap:22px!important}
+ .pf-hero-visual{padding:12px!important;gap:10px!important}
+ .pf-mentor-card{height:350px!important}
+ .pf-mentor-card img{height:300px!important}
+}
+@media(max-width:850px){
+ .navin{height:auto!important;min-height:62px!important;flex-wrap:wrap!important;padding:8px 0!important}
+ .links{order:4;flex:1 1 100%;min-width:0;overflow-x:auto;white-space:nowrap;padding:5px 0 3px;scrollbar-width:none}
+ .links::-webkit-scrollbar{display:none}
+ .pf-hero-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:16px!important}
+ .pf-hero-visual{min-height:360px!important;grid-template-columns:1fr!important;justify-items:center!important}
+ .pf-mentor-card{width:min(100%,250px)!important;height:285px!important}
+ .pf-mentor-card img{height:235px!important}
+ .pf-ai-dashboard{width:100%;padding:10px}
+ .pf-dashboard-tile{margin-top:8px;padding:9px}
+}
+@media(max-width:650px){
+ .wrap,.market-section .wrap{width:calc(100% - 28px)!important}
+ .pf-hero{padding:28px 0 14px!important}
+ .pf-hero-layout{grid-template-columns:1fr!important;gap:14px!important}
+ .pf-hero-copy{width:100%}
+ .pf-hero-visual{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)!important;min-height:300px!important;padding:9px!important;gap:8px!important}
+ .pf-mentor-card{height:260px!important}
+ .pf-mentor-card img{height:210px!important}
+ .pf-mentor-card>div{margin:0 3px 5px!important;padding:7px 4px!important}
+ .pf-mentor-card>div b{font-size:11px!important}
+ .pf-mentor-card small,.pf-mentor-card span{font-size:8px!important}
+ .pf-ai-dashboard{padding:9px}
+ .pf-dashboard-head b{font-size:10px}
+ .pf-dashboard-head small{font-size:7px}
+ .pf-dashboard-tile{gap:6px;padding:9px 7px}
+ .pf-tile-icon{width:25px;height:25px;flex-basis:25px;font-size:15px}
+ .pf-dashboard-tile b{font-size:8px}
+ .pf-dashboard-tile small{font-size:8px}
+ .pf-dashboard-status{font-size:7px}
+ .pf-dashboard-foot{font-size:6px}
+}
+@media(max-width:380px){
+ .pf-hero-visual{grid-template-columns:1fr!important}
+ .pf-mentor-card{height:230px!important;width:70%!important}
+ .pf-mentor-card img{height:185px!important}
+ .pf-ai-dashboard{width:100%}
+}
+
 </style>
 <!-- Website tracking -->
 <script>
@@ -366,7 +452,12 @@ body{background:var(--pf-ink)}
     </div>
     <div class="pf-hero-visual">
       <div class="pf-mentor-card"><img src="/assets/rohit-ramteke.webp" alt="Mentor Rohit M. Ramteke"><div><small>LEARN WITH GUIDANCE</small><b>Rohit M. Ramteke</b><span>Mentor · BLACKSWAN</span></div><a href="#mentor" aria-label="Meet the mentor">↗</a></div>
-      <div class="pf-visual-index" aria-hidden="true">BS<span>ACADEMY</span></div>
+      <div class="pf-ai-dashboard" aria-label="BLACKSWAN AI dashboard preview">
+        <div class="pf-dashboard-head"><span class="pf-live-dot"></span><div><b>BLACKSWAN AI</b><small>SMART MARKET WORKSPACE</small></div><span class="pf-dashboard-status">PREVIEW</span></div>
+        <a class="pf-dashboard-tile" href="/ai/" aria-label="Open AI Smart Search"><span class="pf-tile-icon">⌕</span><span><b>AI SMART SEARCH</b><small>Ask market questions. Explore insights.</small></span><i>↗</i></a>
+        <a class="pf-dashboard-tile" href="/ai/?module=price-action" aria-label="Open Price Action"><span class="pf-tile-icon">↗</span><span><b>PRICE ACTION</b><small>Study charts, structure and patterns.</small></span><i>↗</i></a>
+        <div class="pf-dashboard-foot"><span>AI-POWERED LEARNING</span><span>MARKET EDUCATION</span></div>
+      </div>
     </div>
   </div>
   <div class="wrap pf-bottom-bar"><span><b>BLACKSWAN</b> · A MORE STRUCTURED WAY TO LEARN THE MARKETS</span><a href="/calendar">Explore Economic Calendar <i>↗</i></a></div>
