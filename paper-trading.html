@@ -51,7 +51,7 @@ body{background:#07111f;color:#edf5ff}
 <nav class="terminal-nav"><a href="#market-strip">Overview</a><a href="#marketWatch">Market Watch</a><a href="#chartPanel">Chart &amp; Details</a><a href="#orderPanel">Place Order</a><a href="#optionChain">Option Chain</a><a href="#accountBook">Positions / Orders</a></nav>
 <section class="market-strip" id="market-strip"><div class="market-tile"><small>NIFTY 50</small><strong id="idxNifty">—</strong><span id="idxNiftyCh" class="muted">Waiting for quote</span></div><div class="market-tile"><small>BANKNIFTY</small><strong id="idxBank">—</strong><span id="idxBankCh" class="muted">Waiting for quote</span></div><div class="market-tile"><small>SENSEX</small><strong id="idxSensex">—</strong><span id="idxSensexCh" class="muted">Waiting for quote</span></div><div class="market-tile"><small>BANKEX</small><strong id="idxBankex">—</strong><span id="idxBankexCh" class="muted">Waiting for quote</span></div><div class="market-tile"><small>INDIA VIX</small><strong id="idxVix">—</strong><span id="idxVixCh" class="muted">Waiting for quote</span></div></section>
 <div class="heading"><div><div class="eyebrow">TRADING PRACTICE ENVIRONMENT</div><h1>Paper Trading Terminal</h1><div class="muted">Practice your strategy. No real money. No broker orders.</div></div><div class="demo" id="feedBanner">ANGEL ONE · CONNECTING</div></div>
-<div class="notice">Market Watch fetches Angel One SmartAPI quotes and refreshes automatically. If the feed is unavailable, fallback prices are clearly marked as demo. Options premiums and OI remain illustrative only. This is a virtual simulator; no broker orders are sent. Trades are stored only in this browser on this device.</div>
+<div class="notice">Market Watch and Option Chain fetch Angel One SmartAPI broker quotes and refresh automatically. If the feed is unavailable, fallback Market Watch prices are clearly marked as demo; the Option Chain never fabricates premiums or OI. This is a virtual simulator; no broker orders are sent. Trades are stored only in this browser on this device.</div>
 <section class="grid">
 <div class="card stat"><small>Virtual available balance</small><strong id="balance">₹10,00,000</strong></div>
 <div class="card stat"><small>Portfolio value</small><strong id="portfolio">₹10,00,000</strong></div>
@@ -69,7 +69,7 @@ body{background:#07111f;color:#edf5ff}
 <div class="card" id="orderPanel">
 <h2>Place Virtual Order</h2>
 <div class="field"><label>Instrument</label><select id="instrument"></select></div>
-<div class="field"><label>Product</label><select id="product"><option value="DELIVERY">Delivery</option><option value="INTRADAY">Intraday</option><option value="OPTIONS">Options (demo)</option></select></div>
+<div class="field"><label>Product</label><select id="product"><option value="DELIVERY">Delivery</option><option value="INTRADAY">Intraday</option><option value="OPTIONS">Options (Angel One quotes)</option></select></div>
 <div class="field"><label>Order type</label><select id="orderType"><option value="MARKET">Market</option><option value="LIMIT">Limit</option></select></div>
 <div class="field"><label>Quantity</label><input id="qty" type="number" min="1" step="1" value="1"></div>
 <div class="field" id="limitField" hidden><label>Limit price (₹)</label><input id="limitPrice" type="number" min="0.05" step="0.05" placeholder="Enter limit price"></div>
@@ -182,7 +182,7 @@ function fill(side,symbol,qty,px,product){
   if(!p||p.qty<qty){$("orderMsg").textContent="Not enough virtual quantity to sell.";return false}
   state.cash+=value;state.realized+=(px-p.avg)*qty;p.qty-=qty;if(!p.qty)delete state.positions[symbol];
  }
- state.history.unshift({symbol,side,qty,price:px,value,time:new Date().toLocaleString(),product});$("orderMsg").textContent=side+" "+qty+" "+symbol+" filled at demo price "+fmt(px)+".";
+ state.history.unshift({symbol,side,qty,price:px,value,time:new Date().toLocaleString(),product});$("orderMsg").textContent=side+" "+qty+" "+symbol+" filled at virtual quote "+fmt(px)+".";
  save();render();return true;
 }
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
@@ -254,7 +254,7 @@ function scheduleOptionRefresh(){
 }
 function renderTab(tab){
  const box=$("tabContent");document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
- if(tab==="positions"){const a=Object.values(state.positions);box.innerHTML=a.length?'<div class="tablewrap"><table><thead><tr><th>Symbol</th><th>Qty</th><th>Avg</th><th>Demo LTP</th><th>Unrealized P&amp;L</th></tr></thead><tbody>'+a.map(p=>{const pl=(price(p.symbol)-p.avg)*p.qty;return '<tr><td>'+p.symbol+'</td><td>'+p.qty+'</td><td>'+fmt(p.avg)+'</td><td>'+fmt(price(p.symbol))+'</td><td class="'+(pl>=0?"green":"red")+'">'+money(pl)+'</td></tr>'}).join("")+'</tbody></table></div>':'<div class="empty">No open positions. Place a virtual order to begin.</div>'}
+ if(tab==="positions"){const a=Object.values(state.positions);box.innerHTML=a.length?'<div class="tablewrap"><table><thead><tr><th>Symbol</th><th>Qty</th><th>Avg</th><th>LTP</th><th>Unrealized P&amp;L</th></tr></thead><tbody>'+a.map(p=>{const pl=(price(p.symbol)-p.avg)*p.qty;return '<tr><td>'+p.symbol+'</td><td>'+p.qty+'</td><td>'+fmt(p.avg)+'</td><td>'+fmt(price(p.symbol))+'</td><td class="'+(pl>=0?"green":"red")+'">'+money(pl)+'</td></tr>'}).join("")+'</tbody></table></div>':'<div class="empty">No open positions. Place a virtual order to begin.</div>'}
  if(tab==="orders"){box.innerHTML=state.orders.length?'<div class="tablewrap"><table><thead><tr><th>Symbol / Side</th><th>Qty</th><th>Limit</th><th>Status</th><th>Action</th></tr></thead><tbody>'+state.orders.map(o=>'<tr><td>'+o.symbol+'<span class="sub">'+o.side+'</span></td><td>'+o.qty+'</td><td>'+fmt(o.price)+'</td><td>'+o.status+'</td><td>'+(o.status==="PENDING"?'<button class="btn soft" data-exec="'+o.id+'">Execute</button> <button class="btn danger" data-cancel="'+o.id+'">Cancel</button>':'—')+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">No orders yet.</div>';
  box.querySelectorAll("[data-exec]").forEach(b=>b.onclick=()=>{const o=state.orders.find(x=>x.id==b.dataset.exec);if(o&&o.status==="PENDING"){const ok=fill(o.side,o.symbol,o.qty,o.price,o.product);if(ok){o.status="EXECUTED";save();renderTab("orders")}}});
  box.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>{const o=state.orders.find(x=>x.id==b.dataset.cancel);if(o)o.status="CANCELLED";save();renderTab("orders")});
