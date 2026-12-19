@@ -607,6 +607,35 @@ body{background:var(--pf-ink)}
  .pf-mentor-card img{height:315px!important}
  .pf-mentor-card>div{font-size:11px!important;padding:8px 12px!important}
 }
+
+/* Centered homepage hero; keep the mentor portrait only in the dedicated mentor section */
+.pf-hero{padding:48px 0 22px!important;text-align:center!important}
+.pf-hero-layout{width:min(1120px,calc(100% - 40px))!important;max-width:1120px!important;grid-template-columns:minmax(0,1fr)!important;gap:28px!important;align-items:center!important;margin-inline:auto!important}
+.pf-hero-copy{width:100%!important;max-width:980px!important;margin:0 auto!important;text-align:center!important}
+.pf-kicker,.pf-brandline,.pf-hero h1,.pf-intro{text-align:center!important;margin-left:auto!important;margin-right:auto!important}
+.pf-brandline{justify-content:center!important}
+.pf-hero h1{max-width:900px!important}
+.pf-intro{max-width:820px!important}
+.pf-hero-actions,.pf-proofline{justify-content:center!important;align-items:center!important}
+.pf-hero-visual{display:grid!important;grid-template-columns:minmax(0,1fr)!important;place-items:center!important;min-height:0!important;width:100%!important;max-width:760px!important;margin:0 auto!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;overflow:visible!important}
+.pf-hero-visual:before,.pf-hero-visual:after{display:none!important}
+.pf-hero-visual .pf-mentor-card{display:none!important}
+.pf-ai-dashboard{width:100%!important;max-width:720px!important;margin:0 auto!important;text-align:left!important}
+.pf-bottom-bar{width:min(1120px,calc(100% - 40px))!important;margin:18px auto 0!important;text-align:left!important}
+@media(max-width:950px){
+ .pf-hero{padding:36px 0 18px!important}
+ .pf-hero-layout{width:min(900px,calc(100% - 32px))!important;gap:22px!important}
+ .pf-hero-visual{width:100%!important;max-width:720px!important;min-height:0!important}
+}
+@media(max-width:600px){
+ .pf-hero{padding:28px 0 14px!important}
+ .pf-hero-layout{width:calc(100% - 28px)!important;gap:18px!important}
+ .pf-hero-actions{flex-wrap:wrap!important}
+ .pf-proofline{flex-wrap:wrap!important}
+ .pf-hero-visual{margin-top:0!important}
+ .pf-ai-dashboard{padding:12px!important}
+ .pf-bottom-bar{width:calc(100% - 28px)!important}
+}
 </style>
 </head>
 <body id="top">
@@ -630,7 +659,7 @@ body{background:var(--pf-ink)}
       <div style="margin-top:6px;color:#f0c978;font:800 clamp(12px,1.6vw,18px) Manrope">STAY CONNECTED. BLACKSWAN AI — COMING SOON!</div>
     </div>
     <div class="pf-hero-visual">
-      <div class="pf-mentor-card"><img src="/assets/rohit-ramteke.webp" alt="Mentor Rohit M. Ramteke"><div><small>LEARN WITH GUIDANCE</small><b>Rohit M. Ramteke</b><span>Mentor · BLACKSWAN</span></div><a href="#mentor" aria-label="Meet the mentor">↗</a></div>
+      
       <div class="pf-ai-dashboard" aria-label="BLACKSWAN AI dashboard preview">
         <div class="pf-dashboard-head"><span class="pf-live-dot"></span><div><b>BLACKSWAN AI</b><small>SMART MARKET WORKSPACE</small></div><span class="pf-dashboard-status">PREVIEW</span></div>
         <a class="pf-dashboard-tile" href="/ai/" aria-label="Open AI Smart Search"><span class="pf-tile-icon">⌕</span><span><b>AI SMART SEARCH</b><small>Ask market questions. Explore insights.</small></span><i>↗</i></a>
