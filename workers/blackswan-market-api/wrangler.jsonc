@@ -17,6 +17,20 @@
       "migrations_dir": "migrations"
     }
   ],
+  "previews": {
+    "kv_namespaces": [
+      {
+        "binding": "ANGEL_CACHE",
+        "id": "414b8eb4c4044840ada771af771ce390"
+      }
+    ],
+    "d1_databases": [
+      {
+        "binding": "PAPER_DB",
+        "database_id": "88de5c3e-ffc5-4f22-aaec-5d5f0366e064"
+      }
+    ]
+  },
   "triggers": {
     "crons": ["* * * * 1-5"]
   },
