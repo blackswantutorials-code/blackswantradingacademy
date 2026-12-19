@@ -1,6 +1,13 @@
 name: BLACKSWAN Website & API Monitor
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - '**/*.html'
+      - 'workers/blackswan-market-api/**'
+      - '.github/workflows/blackswan-site-monitor.yml'
   workflow_dispatch:
   schedule:
     # Twice daily: 9:00 AM and 3:00 PM IST, Monday-Saturday.
