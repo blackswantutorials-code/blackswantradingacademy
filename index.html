@@ -170,6 +170,40 @@ section:not(.hero){scroll-margin-top:90px}
  .navcta{padding:8px 9px;font-size:10px}
 }
 
+
+/* BLACKSWAN AI hero refresh */
+.pf-hero{min-height:0!important;padding:58px 0 24px!important;background:radial-gradient(ellipse at 78% 40%,rgba(32,190,211,.2),transparent 36%),linear-gradient(115deg,#06101c,#09283a 62%,#061321)!important}
+.pf-grid-glow{opacity:.3!important;background-image:linear-gradient(rgba(75,198,220,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(75,198,220,.12) 1px,transparent 1px)!important}
+.pf-hero-layout{grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr)!important;gap:clamp(24px,4vw,60px)!important}
+.pf-kicker{color:#d9edf5!important;font-size:clamp(10px,1vw,13px)!important;letter-spacing:.1em!important}
+.pf-brandline{display:block!important;margin-top:24px!important;font-size:clamp(42px,6.2vw,82px)!important;line-height:1!important;letter-spacing:-.055em!important}
+.pf-brandline img{display:none!important}
+.pf-brandline>span{font-size:inherit!important;color:#f5f8fb!important}
+.pf-brandline>span:after{content:" AI";color:#36d3df;text-shadow:0 0 25px rgba(54,211,223,.35)}
+.pf-brandline small{display:none!important}
+.pf-hero h1{font-size:clamp(18px,2.1vw,27px)!important;line-height:1.35!important;letter-spacing:-.02em!important;margin:25px 0 12px!important}
+.pf-hero h1 em{display:block;color:#36d3df!important}
+.pf-intro{max-width:650px!important;color:#e0edf4!important;font-size:clamp(16px,1.8vw,22px)!important;line-height:1.55!important}
+.pf-primary-cta{background:linear-gradient(110deg,#23c7d4,#6be0e4)!important;color:#061722!important}
+.pf-secondary-cta{border-color:rgba(83,207,224,.48)!important;background:rgba(9,34,50,.55)!important}
+.pf-proofline{border:0!important;margin-top:24px!important;padding:0!important;gap:10px!important}
+.pf-proofline span{padding:12px 14px!important;border:1px solid rgba(89,208,224,.32)!important;border-radius:9px!important;background:rgba(18,54,72,.7)!important;color:#effaff!important;font-size:11px!important}
+.pf-proofline b{color:#52d8e5!important;font-size:16px!important}
+.pf-hero-visual{min-height:480px!important;display:flex!important;align-items:flex-end!important;justify-content:center!important;padding:0!important;isolation:isolate}
+.pf-hero-visual:before{content:"";position:absolute;inset:4% -8% 2%;z-index:-2;background:radial-gradient(ellipse at 55% 45%,rgba(44,194,213,.2),transparent 58%),repeating-linear-gradient(166deg,transparent 0 42px,rgba(58,206,218,.12) 43px,transparent 45px);border-bottom:1px solid rgba(72,205,222,.4)}
+.pf-terminal{position:absolute!important;top:7%!important;left:0!important;width:72%!important;padding:16px!important;opacity:.82!important;transform:perspective(900px) rotateY(-8deg)!important;z-index:0!important;border-color:rgba(74,207,222,.3)!important;background:linear-gradient(145deg,rgba(11,42,58,.86),rgba(5,20,33,.82))!important}
+.pf-terminal-title span{font-size:15px!important}
+.pf-market-tile{min-height:58px!important}
+.pf-mentor-card{width:70%!important;max-width:340px!important;margin:0 0 0 auto!important;padding:0!important;display:block!important;overflow:hidden!important;border:0!important;border-radius:20px 20px 8px 8px!important;background:transparent!important;box-shadow:none!important}
+.pf-mentor-card img{display:block!important;width:100%!important;height:460px!important;object-fit:contain!important;object-position:center bottom!important;border-radius:0!important;filter:drop-shadow(0 15px 32px rgba(0,0,0,.5))}
+.pf-mentor-card>div{position:absolute!important;left:8px!important;bottom:10px!important;padding:10px 14px!important;border:1px solid rgba(87,211,224,.32)!important;border-radius:10px!important;background:rgba(4,20,32,.88)!important}
+.pf-mentor-card small{color:#69dce7!important}
+.pf-mentor-card span{color:#c4dce7!important}
+.pf-mentor-card>a,.pf-visual-index{display:none!important}
+.pf-bottom-bar{border-color:rgba(79,201,218,.2)!important}
+@media(max-width:950px){.pf-hero-layout{grid-template-columns:1fr!important;gap:18px!important}.pf-hero-visual{min-height:420px!important;width:min(100%,650px)!important;margin:auto!important}.pf-terminal{width:68%!important}.pf-mentor-card{width:55%!important;max-width:300px!important}.pf-mentor-card img{height:410px!important}}
+@media(max-width:600px){.pf-hero{padding:36px 0 18px!important}.pf-brandline{font-size:clamp(42px,12vw,64px)!important}.pf-hero h1{font-size:18px!important}.pf-intro{font-size:15px!important}.pf-proofline{display:grid!important;grid-template-columns:1fr!important}.pf-proofline span{font-size:10px!important;padding:10px 12px!important}.pf-hero-visual{min-height:330px!important}.pf-terminal{top:3%!important;width:76%!important;padding:10px!important}.pf-terminal-title span{font-size:12px!important}.pf-market-tile{min-height:48px!important;padding:6px!important}.pf-mentor-card{width:57%!important;max-width:220px!important}.pf-mentor-card img{height:320px!important}}
+
 </style>
 <!-- Website tracking -->
 <script>
@@ -251,15 +285,17 @@ body{background:var(--pf-ink)}
   <div class="pf-grid-glow" aria-hidden="true"></div>
   <div class="wrap pf-hero-layout">
     <div class="pf-hero-copy">
-      <div class="pf-kicker"><span class="pf-kicker-dot"></span> STOCK MARKET EDUCATION <i></i> AMRAVATI, INDIA</div>
-      <div class="pf-brandline"><img src="/assets/blackswan-logo.webp" alt="BLACKSWAN Trading Academy logo"><span>BLACKSWAN <small>TRADING ACADEMY</small></span></div>
-      <h1>Think beyond the charts.<br><em>Understand the market.</em></h1>
-      <p class="pf-intro">Build market knowledge with structured stock market education, options concepts, practical observation and a disciplined approach to risk.</p>
+      <div class="pf-kicker"><span class="pf-kicker-dot"></span> THE FUTURE OF STOCK MARKET LEARNING IS HERE <i></i> AMRAVATI, INDIA</div>
+      <div class="pf-brandline"><img src="/assets/blackswan-logo.webp" alt="BLACKSWAN Trading Academy logo"><span>BLACKSWAN</span></div>
+      <h1>One platform. Smarter market insights.<em>A new way to explore the stock market.</em></h1>
+      <p class="pf-intro">Discover a smarter learning experience with BLACKSWAN AI — bringing market learning, price action and AI-powered insights together.</p>
       <div class="pf-hero-actions">
-        <a class="pf-primary-cta" href="https://wa.me/918446006077?text=Hello%20BLACKSWAN%20TRADING%20ACADEMY%2C%20I%20am%20interested%20in%20admission." target="_blank" rel="noopener">Explore Admissions <span>↗</span></a>
-        <a class="pf-secondary-cta" href="#courses">Discover Programmes <span>→</span></a>
+        <a class="pf-primary-cta" href="/ai/">Explore BLACKSWAN AI <span>↗</span></a>
+        <a class="pf-secondary-cta" href="/ai/?module=price-action">Explore Price Action <span>→</span></a>
       </div>
-      <div class="pf-proofline"><span><b>01</b> Concept-led learning</span><span><b>02</b> Practical observation</span><span><b>03</b> Risk awareness</span></div>
+      <div class="pf-proofline"><span><b>🔥</b> Smart Search</span><span><b>↗</b> Price Action</span><span><b>✦</b> AI-Powered Market Insights</span></div>
+      <div style="margin-top:25px;color:#f4f9fc;font:800 clamp(22px,3vw,34px) Manrope">SOMETHING BIG IS COMING!</div>
+      <div style="margin-top:6px;color:#f0c978;font:800 clamp(12px,1.6vw,18px) Manrope">STAY CONNECTED. BLACKSWAN AI — COMING SOON!</div>
     </div>
     <div class="pf-hero-visual">
       <div class="pf-terminal">
