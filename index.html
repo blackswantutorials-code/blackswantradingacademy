@@ -293,6 +293,56 @@ body{background:var(--pf-ink)}
 </style>
   <link rel="stylesheet" href="/assets/dark-blue-theme.css?v=1">
   <link rel="stylesheet" href="/assets/blackswan-design-system.css?v=1">
+<style id="blackswan-single-mentor-hero">
+/* Final hero composition: one mentor image, stronger typography, balanced viewport */
+.pf-hero{padding:48px 0 18px!important;min-height:0!important}
+.pf-hero-layout{width:min(1420px,94vw)!important;grid-template-columns:minmax(0,1.15fr) minmax(330px,.85fr)!important;gap:clamp(24px,3vw,48px)!important;align-items:center!important}
+.pf-hero-copy{max-width:none!important}
+.pf-kicker{font-size:clamp(12px,1.1vw,15px)!important;letter-spacing:.12em!important;line-height:1.5!important}
+.pf-brandline{font-size:clamp(54px,6.4vw,94px)!important;margin:28px 0 22px!important;line-height:.98!important}
+.pf-hero h1{font-size:clamp(25px,2.65vw,38px)!important;line-height:1.2!important;max-width:800px!important;margin:0 0 18px!important}
+.pf-hero h1 em{margin-top:5px!important}
+.pf-intro{font-size:clamp(18px,1.65vw,25px)!important;line-height:1.55!important;max-width:760px!important}
+.pf-hero-actions{gap:14px!important;margin-top:30px!important}
+.pf-primary-cta,.pf-secondary-cta{font-size:15px!important;padding:16px 21px!important;min-height:54px!important}
+.pf-proofline{display:flex!important;flex-wrap:wrap!important;gap:12px!important;margin-top:24px!important}
+.pf-proofline span{font-size:13px!important;padding:14px 16px!important}
+.pf-proofline b{font-size:18px!important}
+.pf-hero-visual{min-height:510px!important;width:100%!important;display:flex!important;align-items:flex-end!important;justify-content:center!important}
+.pf-hero-visual .pf-terminal{display:none!important}
+.pf-hero-visual:after{display:none!important}
+.pf-hero-visual:before{inset:8% 0 0!important;background:radial-gradient(ellipse at 50% 55%,rgba(34,190,211,.2),transparent 68%)!important;border:0!important}
+.pf-mentor-card{width:min(100%,470px)!important;max-width:470px!important;margin:0 auto!important}
+.pf-mentor-card img{height:510px!important;width:100%!important;object-fit:contain!important;object-position:center bottom!important}
+.pf-mentor-card>div{font-size:14px!important;padding:12px 20px!important}
+.pf-bottom-bar{margin-top:12px!important}
+@media(max-width:950px){
+ .pf-hero{padding:38px 0 16px!important}
+ .pf-hero-layout{grid-template-columns:1fr!important;gap:8px!important;width:min(900px,92vw)!important}
+ .pf-hero-copy{max-width:850px!important}
+ .pf-brandline{font-size:clamp(52px,9vw,82px)!important}
+ .pf-hero h1{font-size:clamp(25px,4vw,34px)!important}
+ .pf-intro{font-size:clamp(18px,2.5vw,22px)!important}
+ .pf-hero-visual{min-height:390px!important;width:min(100%,560px)!important;margin:0 auto!important}
+ .pf-mentor-card{width:min(78%,390px)!important}
+ .pf-mentor-card img{height:390px!important}
+}
+@media(max-width:600px){
+ .pf-hero{padding:30px 0 12px!important}
+ .pf-kicker{font-size:10px!important}
+ .pf-brandline{font-size:clamp(42px,11.5vw,62px)!important;margin:20px 0 16px!important}
+ .pf-hero h1{font-size:23px!important;line-height:1.22!important;margin-bottom:12px!important}
+ .pf-intro{font-size:16px!important;line-height:1.5!important}
+ .pf-hero-actions{display:flex!important;flex-wrap:wrap!important;gap:9px!important;margin-top:20px!important}
+ .pf-primary-cta,.pf-secondary-cta{font-size:12px!important;padding:12px 13px!important;min-height:46px!important}
+ .pf-proofline{display:grid!important;grid-template-columns:1fr!important;gap:8px!important;margin-top:16px!important}
+ .pf-proofline span{font-size:11px!important;padding:10px 12px!important}
+ .pf-hero-visual{min-height:315px!important;margin-top:8px!important}
+ .pf-mentor-card{width:min(76%,270px)!important}
+ .pf-mentor-card img{height:315px!important}
+ .pf-mentor-card>div{font-size:11px!important;padding:8px 12px!important}
+}
+</style>
 </head>
 <body id="top">
 <header class="nav"><div class="wrap navin"><a class="brand" href="#home"><img src="/assets/blackswan-logo.webp" alt="BLACKSWAN Trading Academy original logo" style="width:54px;height:54px;object-fit:contain;background:#fff;border-radius:9px;padding:2px"><span>BLACKSWAN<small>TRADING ACADEMY · AMRAVATI</small></span></a><nav class="links"><a href="#about">About</a><a href="#courses">Courses</a><a href="#mentor">Mentor</a><a href="#market">Market Watch</a><a href="/ai/?module=price-action">BLACKSWAN AI</a><a href="/ai/?module=price-action">Price Action</a><a href="/paper-trading">Paper Trading</a><a href="/india-vix-analysis">India VIX Analysis</a><a href="/auth" target="_blank" rel="noopener">Student Login</a><a href="/calendar">Economic Calendar</a><a href="/finance-news">Finance News</a><a href="#reviews">Reviews</a><a href="#contact">Contact</a></nav><form class="site-search" id="site-search" role="search" action="https://www.google.com/search" method="get"><input type="search" name="q" id="site-search-input" placeholder="Search website..." aria-label="Search BLACKSWAN website" autocomplete="off"><button type="submit" aria-label="Search">⌕</button></form><a class="navcta" href="https://wa.me/918446006077?text=Hello%20BLACKSWAN%20TUTORIALS%2C%20I%20want%20to%20know%20about%20the%20course." target="_blank" rel="noopener">Enquire Now ↗</a></div></header>
@@ -315,17 +365,6 @@ body{background:var(--pf-ink)}
       <div style="margin-top:6px;color:#f0c978;font:800 clamp(12px,1.6vw,18px) Manrope">STAY CONNECTED. BLACKSWAN AI — COMING SOON!</div>
     </div>
     <div class="pf-hero-visual">
-      <div class="pf-terminal">
-        <div class="pf-terminal-top"><div><span class="pf-live-dot"></span> LEARNING TERMINAL <small>MARKET OVERVIEW</small></div><span class="pf-terminal-code">BS / 01</span></div>
-        <div class="pf-terminal-title"><span>Market knowledge starts here.</span><small>Explore the building blocks of financial markets</small></div>
-        <div class="pf-market-grid">
-          <a href="#market" class="pf-market-tile"><span class="pf-market-symbol">N</span><span><b>NIFTY 50</b><small>INDIA · EQUITY INDEX</small></span><i>↗</i></a>
-          <a href="#market" class="pf-market-tile"><span class="pf-market-symbol">S</span><span><b>SENSEX</b><small>INDIA · MARKET INDEX</small></span><i>↗</i></a>
-          <a href="#market" class="pf-market-tile"><span class="pf-market-symbol">V</span><span><b>INDIA VIX</b><small>VOLATILITY INDICATOR</small></span><i>↗</i></a>
-          <a href="#market" class="pf-market-tile"><span class="pf-market-symbol">G</span><span><b>GLOBAL INDICES</b><small>INTERNATIONAL MARKETS</small></span><i>↗</i></a>
-        </div>
-        <div class="pf-terminal-footer"><span>EDUCATION · OBSERVATION · DISCIPLINE</span><span>DATA MAY BE DELAYED</span></div>
-      </div>
       <div class="pf-mentor-card"><img src="/assets/rohit-ramteke.webp" alt="Mentor Rohit M. Ramteke"><div><small>LEARN WITH GUIDANCE</small><b>Rohit M. Ramteke</b><span>Mentor · BLACKSWAN</span></div><a href="#mentor" aria-label="Meet the mentor">↗</a></div>
       <div class="pf-visual-index" aria-hidden="true">BS<span>ACADEMY</span></div>
     </div>
