@@ -170,6 +170,17 @@ section:not(.hero){scroll-margin-top:90px}
  .navcta{padding:8px 9px;font-size:10px}
 }
 
+
+/* Home header polish: clear active state and usable tablet navigation */
+.links a[aria-current="page"]{color:#BFDBFE!important;position:relative;font-weight:800}
+.links a[aria-current="page"]::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:2px;border-radius:2px;background:#60A5FA}
+@media (min-width:801px) and (max-width:1080px){
+ .navin{height:auto;min-height:76px;flex-wrap:wrap;padding:10px 0;row-gap:8px}
+ .links{display:flex;order:5;flex:1 1 100%;min-width:0;overflow-x:auto;white-space:nowrap;gap:16px;padding:6px 2px 5px;font-size:12px;scrollbar-width:none}
+ .links::-webkit-scrollbar{display:none}
+ .links a{flex:0 0 auto}
+ .site-search{margin-left:auto;flex:0 1 210px}
+}
 </style>
 <!-- Website tracking -->
 <script>
@@ -242,9 +253,54 @@ body{background:var(--pf-ink)}
 </style>
   <link rel="stylesheet" href="/assets/dark-blue-theme.css?v=1">
   <link rel="stylesheet" href="/assets/blackswan-design-system.css?v=1">
+<style id="blackswan-navigation-v2">
+.navin{min-height:76px;height:auto;gap:clamp(10px,1.1vw,18px)}
+.links{display:flex;align-items:center;justify-content:center;gap:clamp(10px,1.05vw,17px);flex:1;min-width:0;white-space:nowrap;font-size:clamp(11px,.88vw,13px)}
+.links>a,.tools-menu>summary{color:#e4edf8;font-weight:700;cursor:pointer;transition:color .18s ease}
+.links>a:hover,.tools-menu>summary:hover,.tools-menu[open]>summary{color:#8de0ad}
+.tools-menu{position:relative;list-style:none}.tools-menu>summary{list-style:none;display:flex;align-items:center;gap:5px}.tools-menu>summary::-webkit-details-marker{display:none}
+.tools-chevron{font-size:16px;line-height:1;transition:transform .18s ease}.tools-menu[open] .tools-chevron{transform:rotate(180deg)}
+.tools-mega{position:absolute;top:calc(100% + 22px);left:50%;transform:translateX(-50%);z-index:100;display:grid;grid-template-columns:repeat(4,minmax(145px,1fr));gap:18px;width:min(760px,calc(100vw - 40px));padding:22px;border:1px solid rgba(111,157,204,.25);border-radius:18px;background:linear-gradient(145deg,#10243b,#071525);box-shadow:0 22px 60px rgba(0,0,0,.48);white-space:normal}
+.tools-group{display:flex;flex-direction:column;align-items:stretch;gap:9px;min-width:0}.tools-group-title{color:#82b5e8;font-size:9px;font-weight:800;letter-spacing:.14em;margin-bottom:4px}
+.tools-group>a{display:block;padding:9px 10px;border:1px solid transparent;border-radius:9px;color:#eaf2fb;font-size:12px;font-weight:650;line-height:1.35}.tools-group>a:hover{border-color:rgba(89,155,219,.32);background:rgba(49,111,176,.14);color:#9fd6ff}.tools-group>a small{display:block;margin-top:4px;color:#91a8c3;font-size:9px;font-weight:500}
+.student-login{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:0 0 auto;padding:10px 14px;border:1px solid #4d9df0;border-radius:999px;background:linear-gradient(120deg,#287bff,#1761c5);color:#fff;font-size:12px;font-weight:800;white-space:nowrap;box-shadow:0 5px 18px rgba(40,123,255,.18)}.student-login:hover{background:#398cff;transform:translateY(-1px)}
+.nav-toggle{display:none}
+@media(max-width:1180px){.navin{gap:10px}.links{gap:10px;font-size:11px}.site-search{flex-basis:145px;min-width:120px}.navcta{padding:10px 11px;font-size:11px}.student-login{padding:9px 11px;font-size:11px}}
+@media(max-width:1080px){
+.navin{position:relative;flex-wrap:wrap;padding:9px 0}
+.nav-toggle{display:flex;flex-direction:column;justify-content:center;gap:5px;width:42px;height:42px;margin-left:auto;border:1px solid rgba(111,157,204,.35);border-radius:11px;background:#10243b;cursor:pointer}
+.nav-toggle span{display:block;width:18px;height:2px;margin:0 auto;background:#eaf2fb;border-radius:2px}
+.links{display:none;order:6;flex:1 0 100%;width:100%;align-items:stretch;flex-direction:column;gap:0;padding:9px 0 5px;border-top:1px solid rgba(111,157,204,.18);white-space:normal}
+.navin.nav-open .links{display:flex}
+.links>a,.tools-menu>summary{display:flex;align-items:center;min-height:43px;padding:10px 12px;border-radius:9px;font-size:13px}
+.links>a:hover,.tools-menu>summary:hover{background:rgba(49,111,176,.12)}
+.tools-menu{width:100%}.tools-menu>summary{justify-content:space-between}
+.tools-mega{position:static;transform:none;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px;margin:0 0 10px;border-radius:12px;box-shadow:none}
+.site-search{order:5;flex:1 1 100%;margin:0;height:38px}.navcta{display:none}
+}
+@media(max-width:560px){.brand{font-size:12px;gap:8px}.brand img{width:44px!important;height:44px!important;flex-basis:44px}.student-login{padding:9px 10px;font-size:10px}.tools-mega{grid-template-columns:1fr 1fr;padding:11px;gap:8px}.tools-group>a{font-size:11px;padding:8px 7px}.tools-group-title{font-size:8px}}
+</style>
+
 </head>
 <body id="top">
-<header class="nav"><div class="wrap navin"><a class="brand" href="#home"><img src="/assets/blackswan-logo.webp" alt="BLACKSWAN Trading Academy original logo" style="width:54px;height:54px;object-fit:contain;background:#fff;border-radius:9px;padding:2px"><span>BLACKSWAN<small>TRADING ACADEMY · AMRAVATI</small></span></a><nav class="links"><a href="#about">About</a><a href="#courses">Courses</a><a href="#mentor">Mentor</a><a href="#market">Market Watch</a><a href="/ai/?module=price-action">BLACKSWAN AI</a><a href="/ai/?module=price-action">Price Action</a><a href="/paper-trading">Paper Trading</a><a href="/india-vix-analysis">India VIX Analysis</a><a href="/auth" target="_blank" rel="noopener">Student Login</a><a href="/calendar">Economic Calendar</a><a href="/finance-news">Finance News</a><a href="#reviews">Reviews</a><a href="#contact">Contact</a></nav><form class="site-search" id="site-search" role="search" action="https://www.google.com/search" method="get"><input type="search" name="q" id="site-search-input" placeholder="Search website..." aria-label="Search BLACKSWAN website" autocomplete="off"><button type="submit" aria-label="Search">⌕</button></form><a class="navcta" href="https://wa.me/918446006077?text=Hello%20BLACKSWAN%20TUTORIALS%2C%20I%20want%20to%20know%20about%20the%20course." target="_blank" rel="noopener">Enquire Now ↗</a></div></header>
+<header class="nav"><div class="wrap navin">
+<a class="brand" href="#home" aria-label="BLACKSWAN Trading Academy home"><img src="/assets/blackswan-logo.webp" alt="BLACKSWAN Trading Academy original logo" style="width:54px;height:54px;object-fit:contain;background:#fff;border-radius:9px;padding:2px"><span>BLACKSWAN<small>TRADING ACADEMY · AMRAVATI</small></span></a>
+<button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation" aria-label="Open navigation"><span></span><span></span><span></span></button>
+<nav class="links" id="primary-navigation" aria-label="Main navigation">
+<a href="/ai/">BLACKSWAN AI</a><a href="/ai/?module=price-action">Price Action</a><a href="#market">Market Watch</a>
+<details class="tools-menu"><summary aria-haspopup="true">Tools <span class="tools-chevron" aria-hidden="true">⌄</span></summary>
+<div class="tools-mega">
+<div class="tools-group"><span class="tools-group-title">TRADING TOOLS</span><a href="/paper-trading">Paper Trading</a><a href="/paper-trading#optionChain">Option Chain</a></div>
+<div class="tools-group"><span class="tools-group-title">MARKET ANALYSIS</span><a href="/india-vix-analysis">India VIX Analysis</a><a href="#market">Global Indices</a></div>
+<div class="tools-group"><span class="tools-group-title">MARKET INFORMATION</span><a href="/calendar">Economic Calendar</a><a href="/finance-news">Finance News</a></div>
+<div class="tools-group"><span class="tools-group-title">STUDENT RESOURCES</span><a href="/auth" target="_blank" rel="noopener">Private Excel Downloads <small>Student sign-in required</small></a></div>
+</div></details>
+<a href="#about">About</a><a href="#contact">Contact Us</a>
+</nav>
+<form class="site-search" id="site-search" role="search" action="https://www.google.com/search" method="get"><input type="search" name="q" id="site-search-input" placeholder="Search website..." aria-label="Search BLACKSWAN website" autocomplete="off"><button type="submit" aria-label="Search">⌕</button></form>
+<a class="student-login" href="/auth" target="_blank" rel="noopener">Student Login <span aria-hidden="true">↗</span></a>
+<a class="navcta" href="https://wa.me/918446006077?text=Hello%20BLACKSWAN%20TUTORIALS%2C%20I%20want%20to%20know%20about%20the%20course." target="_blank" rel="noopener">Enquire Now ↗</a>
+</div></header>
 <div class="budget-banner">BLACKSWAN TRADING ACADEMY <span>BUDGET SPECIAL BATCH LAUNCH</span>Admissions Open · Enquire on WhatsApp for batch details</div>
 <main>
 <section class="hero pf-hero" id="home">
@@ -430,4 +486,14 @@ body{background:var(--pf-ink)}
 <!-- End BLACKSWAN YouTube Shorts widget -->
 
 <script src="/assets/blackswan-ai-widget.js" defer></script>
+<script id="blackswan-navigation-controller">
+(function(){
+ const header=document.querySelector('.navin'),toggle=document.getElementById('nav-toggle'),nav=document.getElementById('primary-navigation');
+ if(!header||!toggle||!nav)return;
+ toggle.addEventListener('click',function(){const open=header.classList.toggle('nav-open');toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Close navigation':'Open navigation');});
+ nav.querySelectorAll('a').forEach(function(link){link.addEventListener('click',function(){if(window.matchMedia('(max-width:1080px)').matches){header.classList.remove('nav-open');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open navigation');}});});
+ document.addEventListener('click',function(event){const menu=nav.querySelector('.tools-menu');if(menu&&menu.open&&!menu.contains(event.target))menu.open=false;});
+ document.addEventListener('keydown',function(event){if(event.key==='Escape'){const menu=nav.querySelector('.tools-menu');if(menu)menu.open=false;header.classList.remove('nav-open');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open navigation');}});
+})();
+</script>
 </body></html>
