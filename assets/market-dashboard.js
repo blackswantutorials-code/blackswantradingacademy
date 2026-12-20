@@ -8,7 +8,6 @@
     {symbol:'BANKNIFTY',name:'BANK NIFTY',exchange:'NSE'},
     {symbol:'SENSEX',name:'SENSEX',exchange:'BSE'},
     {symbol:'BANKEX',name:'BANKEX',exchange:'BSE'},
-    {symbol:'INDIAVIX',name:'INDIA VIX',exchange:'NSE'}
   ];
   const cards=new Map();
   const fmt=n=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
