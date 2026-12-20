@@ -32,7 +32,7 @@
 <a class="navcta" href="https://wa.me/918446006077?text=Hello%20BLACKSWAN%2C%20I%20need%20help." target="_blank" rel="noopener">Chat with Us ↗</a>
 </div></header>
 <main class="wrap">
-<section class="hero"><div class="eyebrow">BLACKSWAN · DAILY FINANCIAL BRIEFING</div><h1>Finance News.<br><span>Three languages. One destination.</span></h1><p>Track the latest financial headlines from leading newspapers and trusted publishers. Choose English, हिंदी or मराठी and explore what is moving Indian and global markets.</p><div class="hero-meta"><span class="meta-pill">India & Global Markets</span><span class="meta-pill">Publisher name shown on every story</span><span class="meta-pill">Daily updates</span></div></section>
+<section class="hero"><div class="eyebrow">BLACKSWAN · DAILY FINANCIAL BRIEFING</div><h1>Finance News.<br><span>Three languages. One destination.</span></h1><p>Track finance headlines from established publishers and official market institutions. Choose English, हिंदी or मराठी to see headlines available in that language.</p><p class="hero-note" style="color:var(--muted);font-size:12px;margin-top:12px">Language selection filters available headlines; it does not translate the full original article. Every story opens its publisher link.</p><div class="hero-meta"><span class="meta-pill">India & Global Markets</span><span class="meta-pill">Publisher name shown on every story</span><span class="meta-pill">Daily updates</span></div></section>
 <section class="control-panel" aria-label="News filters">
 <div class="controls">
 <div class="field"><label for="language">Choose language</label><select id="language"><option value="en">English</option><option value="hi">हिंदी</option><option value="mr">मराठी</option></select></div>
@@ -62,7 +62,11 @@ const publishers=[
  {name:'The Hindu BusinessLine',domain:'thehindubusinessline.com'},
  {name:'CNBC-TV18',domain:'cnbctv18.com'},
  {name:'NDTV Profit',domain:'ndtvprofit.com'},
- {name:'Business Today',domain:'businesstoday.in'}
+ {name:'Business Today',domain:'businesstoday.in'},
+ {name:'Reserve Bank of India',domain:'rbi.org.in'},
+ {name:'SEBI',domain:'sebi.gov.in'},
+ {name:'NSE India',domain:'nseindia.com'},
+ {name:'BSE India',domain:'bseindia.com'}
 ];
 const sourceQuery='('+publishers.map(p=>'site:'+p.domain).join(' OR ')+')';
 const labels={
@@ -81,12 +85,24 @@ const uiText={
  mr:{cats:['सर्व आर्थिक बातम्या','भारतीय बाजार','अर्थव्यवस्था','बँकिंग आणि RBI','कंपन्या','जागतिक बाजार','सोने आणि तेल']}
 };
 function cleanText(html){const d=new DOMParser().parseFromString(String(html||''),'text/html');return (d.body.textContent||'').replace(/\s+/g,' ').trim();}
-function dateText(v){const d=new Date(v);if(!Number.isFinite(d.getTime()))return '';return new Intl.DateTimeFormat(language.value==='mr'?'mr-IN':language.value==='hi'?'hi-IN':'en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(d);}
+function dateText(v){const d=new Date(v);if(!Number.isFinite(d.getTime()))return '';return new Intl.DateTimeFormat(language.value==='mr'?'mr-IN':language.value==='hi'?'hi-IN':'en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata',timeZoneName:'short'}).format(d);}
 function publisherFromTitle(item){
  const title=cleanText(item.title),cut=title.lastIndexOf(' - ');
- if(cut>=0&&title.slice(cut+3).trim())return title.slice(cut+3).trim();
- if(item.author&&item.author.length<70&&item.author.toLowerCase()!=='google news')return item.author.trim();
- return 'Publisher not identified';
+ const suffix=cut>=0?title.slice(cut+3).trim():'';
+ const known=publishers.find(p=>p.name.toLowerCase()===suffix.toLowerCase());
+ if(known)return known.name;
+ const aliases=[
+  [/^reserve bank of india$|^rbi$/i,'Reserve Bank of India'],
+  [/^securities and exchange board of india$|^sebi$/i,'SEBI'],
+  [/^national stock exchange$|^nse india$/i,'NSE India'],
+  [/^bse( india)?$|^bombay stock exchange$/i,'BSE India']
+ ];
+ for(const [pattern,name] of aliases){if(pattern.test(suffix))return name;}
+ if(item.author&&item.author.length<70&&item.author.toLowerCase()!=='google news'){
+  const author=publishers.find(p=>p.name.toLowerCase()===item.author.trim().toLowerCase());
+  if(author)return author.name;
+ }
+ return 'Publisher not verified';
 }
 function headlineText(item){
  const title=cleanText(item.title),publisher=publisherFromTitle(item),suffix=' - '+publisher;
@@ -98,12 +114,12 @@ function render(list){
  list.slice(0,30).forEach(item=>{
   const card=document.createElement('article');card.className='news-card';
   const top=document.createElement('div');top.className='source-row';
-  const source=document.createElement('span');source.className='source';source.textContent='Published by: '+publisherFromTitle(item);
-  const time=document.createElement('span');time.className='time';time.textContent=dateText(item.pubDate);
+  const source=document.createElement('span');source.className='source';source.textContent='Source: '+publisherFromTitle(item);
+  const time=document.createElement('span');time.className='time';time.textContent=dateText(item.pubDate)+' · IST';
   top.append(source,time);
   const h=document.createElement('h2');h.textContent=headlineText(item);
   const desc=cleanText(item.description),p=document.createElement('p');p.textContent=desc.length>180?desc.slice(0,177)+'…':desc;
-  const link=document.createElement('a');link.className='read';link.href=item.link;link.target='_blank';link.rel='noopener noreferrer';link.textContent=labels[language.value].read+' ↗';
+  const link=document.createElement('a');link.className='read';link.href=(/^https:\/\//i.test(item.link)?item.link:'https://news.google.com/');link.target='_blank';link.rel='noopener noreferrer';link.textContent=labels[language.value].read+' ↗';
   card.append(top,h);if(desc)card.append(p);card.append(link);grid.appendChild(card);
  });
 }
@@ -116,27 +132,46 @@ function googleFeedUrl(){
  const ceid=lang==='en'?'IN:en':lang==='hi'?'IN:hi':'IN:mr';
  return 'https://news.google.com/rss/search?q='+encodeURIComponent(q)+'&hl='+hl+'&gl=IN&ceid='+ceid;
 }
+let activeController=null,requestSequence=0,lastSuccessAt=null;
 async function load(){
- refresh.disabled=true;status.textContent=labels[language.value].loading;grid.innerHTML='<div class="empty">Loading latest finance headlines…</div>';
+ const requestId=++requestSequence;
+ if(activeController)activeController.abort();
+ const controller=new AbortController();activeController=controller;
+ const timeout=setTimeout(()=>controller.abort(),12000);
+ refresh.disabled=true;status.textContent=labels[language.value].loading;
+ if(!items.length)grid.innerHTML='<div class="empty">Loading latest finance headlines…</div>';
  try{
   const feed=googleFeedUrl(),api='https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(feed);
-  const response=await fetch(api,{cache:'no-store'});
+  const response=await fetch(api,{cache:'no-store',signal:controller.signal});
   if(!response.ok)throw new Error('Feed service '+response.status);
   const data=await response.json();
   if(data.status!=='ok'||!Array.isArray(data.items))throw new Error(data.message||'Invalid feed');
-  items=data.items.filter(x=>x&&x.title&&x.link);render(items);
-  const stamp=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
-  status.textContent=items.length+' headlines found · '+(language.value==='mr'?'शेवटचे अपडेट':language.value==='hi'?'अंतिम अपडेट':'Updated')+' '+stamp;
+  if(requestId!==requestSequence)return;
+  const seen=new Set();
+  items=data.items.filter(x=>{
+   if(!x||!x.title||!x.link||!/^https:\/\//i.test(x.link))return false;
+   const key=cleanText(x.title).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+   if(!key||seen.has(key))return false;seen.add(key);return true;
+  }).sort((a,b)=>new Date(b.pubDate||0)-new Date(a.pubDate||0));
+  render(items);lastSuccessAt=new Date();
+  const stamp=lastSuccessAt.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'});
+  status.textContent=items.length+' headlines · '+(language.value==='mr'?'शेवटचे यशस्वी अपडेट':language.value==='hi'?'आख़िरी सफल अपडेट':'Last successful update')+' '+stamp+' IST';
   updated.textContent=labels[language.value].updated+' · '+publishers.map(p=>p.name).join(' · ');
  }catch(error){
-  grid.innerHTML='';const empty=document.createElement('div');empty.className='empty';const b=document.createElement('b');b.textContent=labels[language.value].error;const p=document.createElement('p');p.textContent='Try Refresh News, or search directly on Google News.';const a=document.createElement('a');a.href='https://news.google.com/';a.target='_blank';a.rel='noopener';a.textContent='Open Google News ↗';empty.append(b,p,a);grid.appendChild(empty);status.textContent=labels[language.value].error;updated.textContent='NEWS FEED CONNECTION';
- }finally{refresh.disabled=false;}
+  if(requestId!==requestSequence)return;
+  if(items.length){render(items);status.textContent=labels[language.value].error+' Showing last loaded headlines'+(lastSuccessAt?' ('+lastSuccessAt.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'})+' IST).':'.');}
+  else{grid.innerHTML='';const empty=document.createElement('div');empty.className='empty';const b=document.createElement('b');b.textContent=labels[language.value].error;const p=document.createElement('p');p.textContent='Try Refresh News, or search directly on Google News.';const a=document.createElement('a');a.href='https://news.google.com/';a.target='_blank';a.rel='noopener';a.textContent='Open Google News ↗';empty.append(b,p,a);grid.appendChild(empty);status.textContent=labels[language.value].error;}
+  updated.textContent='NEWS FEED CONNECTION';
+ }finally{
+  clearTimeout(timeout);
+  if(requestId===requestSequence){refresh.disabled=false;activeController=null;}
+ }
 }
 document.querySelectorAll('.category').forEach(button=>button.addEventListener('click',()=>{category=button.dataset.category;document.querySelectorAll('.category').forEach(b=>b.classList.toggle('active',b===button));load();}));
 language.addEventListener('change',()=>{updateCategoryLabels();load();});
 period.addEventListener('change',load);refresh.addEventListener('click',load);
 let debounce;search.addEventListener('input',()=>{clearTimeout(debounce);debounce=setTimeout(load,650);});
-$('year').textContent=new Date().getFullYear();updateCategoryLabels();load();
+$('year').textContent=new Date().getFullYear();updateCategoryLabels();load();setInterval(()=>{if(!document.hidden)load();},15*60*1000);
 })();
 </script>
 <script src="/assets/blackswan-ai-widget.js" defer></script>
