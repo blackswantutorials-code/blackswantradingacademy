@@ -49,7 +49,7 @@ body{background:#07111f;color:#edf5ff}
 <header class="top"><div class="brand">BLACK<span>SWAN</span> <small style="color:#91a99a;font-weight:600">PAPER TERMINAL</small></div><a href="/">← Back to website</a></header>
 <main class="wrap">
 <nav class="terminal-nav"><a href="#market-strip">Overview</a><a href="#marketWatch">Market Watch</a><a href="#chartPanel">Chart &amp; Details</a><a href="#orderPanel">Place Order</a><a href="#optionChain">Option Chain</a><a href="#accountBook">Positions / Orders</a></nav>
-<section class="market-strip" id="market-strip"><div class="market-tile"><small>NIFTY 50</small><strong id="idxNifty">—</strong><span id="idxNiftyCh" class="muted">Waiting for quote</span></div><div class="market-tile"><small>BANKNIFTY</small><strong id="idxBank">—</strong><span id="idxBankCh" class="muted">Waiting for quote</span></div><div class="market-tile"><small>SENSEX</small><strong id="idxSensex">—</strong><span id="idxSensexCh" class="muted">Waiting for quote</span></div><div class="market-tile"><small>BANKEX</small><strong id="idxBankex">—</strong><span id="idxBankexCh" class="muted">Waiting for quote</span></div><div class="market-tile"><small>INDIA VIX</small><strong id="idxVix">—</strong><span id="idxVixCh" class="muted">Waiting for quote</span></div></section>
+<section class="market-strip" id="market-strip"><div class="market-tile"><small>NIFTY 50</small><strong id="idxNifty">—</strong><span id="idxNiftyCh" class="muted">Waiting for quote</span></div><div class="market-tile"><small>BANKNIFTY</small><strong id="idxBank">—</strong><span id="idxBankCh" class="muted">Waiting for quote</span></div><div class="market-tile"><small>SENSEX</small><strong id="idxSensex">—</strong><span id="idxSensexCh" class="muted">Waiting for quote</span></div><div class="market-tile"><small>BANKEX</small><strong id="idxBankex">—</strong><span id="idxBankexCh" class="muted">Waiting for quote</span></div></section>
 <div class="heading"><div><div class="eyebrow">TRADING PRACTICE ENVIRONMENT</div><h1>Paper Trading Terminal</h1><div class="muted">Practice your strategy. No real money. No broker orders.</div></div><div class="demo" id="feedBanner">ANGEL ONE · CONNECTING</div></div>
 <div class="notice">Market Watch and Option Chain fetch Angel One SmartAPI broker quotes and refresh automatically. If the feed is unavailable, fallback Market Watch prices are clearly marked as demo; the Option Chain never fabricates premiums or OI. This is a virtual simulator; no broker orders are sent. Trades are stored only in this browser on this device.</div>
 <section class="grid">
@@ -96,7 +96,7 @@ body{background:#07111f;color:#edf5ff}
 <script>
 (()=>{
 const initial=[
- {s:"NIFTY 50",p:26150,c:0.42,t:"index"},{s:"BANKNIFTY",p:59200,c:-0.28,t:"index"},{s:"SENSEX",p:85600,c:0.31,t:"index"},{s:"BANKEX",p:65400,c:-0.12,t:"index"},{s:"INDIA VIX",p:14.8,c:1.25,t:"index"},
+ {s:"NIFTY 50",p:26150,c:0.42,t:"index"},{s:"BANKNIFTY",p:59200,c:-0.28,t:"index"},{s:"SENSEX",p:85600,c:0.31,t:"index"},{s:"BANKEX",p:65400,c:-0.12,t:"index"},
  {s:"RELIANCE",p:1460,c:0.35,t:"stock"},{s:"HDFCBANK",p:985,c:-0.18,t:"stock"},{s:"ICICIBANK",p:1380,c:0.22,t:"stock"},{s:"INFY",p:1640,c:0.16,t:"stock"},{s:"TCS",p:3240,c:-0.24,t:"stock"}
 ];
 const key="blackswanPaperTradingV1";let state;
@@ -116,7 +116,7 @@ function render(){
  $("unreal").className=unreal>=0?"green":"red";$("realized").className=state.realized>=0?"green":"red";
  renderWatch();renderInstrument();renderChain();renderTab(document.querySelector(".tab.active")?.dataset.tab||"positions");renderChart();renderIndexStrip();updateEstimate();
 }
-function renderIndexStrip(){const ids=[["NIFTY 50","idxNifty","idxNiftyCh"],["BANKNIFTY","idxBank","idxBankCh"],["SENSEX","idxSensex","idxSensexCh"],["BANKEX","idxBankex","idxBankexCh"],["INDIA VIX","idxVix","idxVixCh"]];ids.forEach(([s,p,ch])=>{const x=initial.find(v=>v.s===s);if(!x)return;$(p).textContent=fmt(x.p);$(ch).textContent=(x.c>=0?"+":"")+x.c.toFixed(2)+"%";$(ch).className=x.c>=0?"green":"red"})}
+function renderIndexStrip(){const ids=[["NIFTY 50","idxNifty","idxNiftyCh"],["BANKNIFTY","idxBank","idxBankCh"],["SENSEX","idxSensex","idxSensexCh"],["BANKEX","idxBankex","idxBankexCh"]];ids.forEach(([s,p,ch])=>{const x=initial.find(v=>v.s===s);if(!x)return;$(p).textContent=fmt(x.p);$(ch).textContent=(x.c>=0?"+":"")+x.c.toFixed(2)+"%";$(ch).className=x.c>=0?"green":"red"})}
 function renderChart(){const s=$("instrument").value||"NIFTY 50",x=initial.find(v=>v.s===s),q=quoteBySymbol.get(s.toUpperCase());$("chartSymbol").textContent=s+" · "+money(price(s));$("chartSubtitle").textContent=(x?.t==="index"?"INDEX":"EQUITY")+" · "+(q?"Angel One quote received":"Quote details unavailable");$("chartOpen").textContent=q&&q.open?fmt(q.open):"—";$("chartHigh").textContent=q&&q.high?fmt(q.high):"—";$("chartLow").textContent=q&&q.low?fmt(q.low):"—";$("chartClose").textContent=q&&q.close?fmt(q.close):"—";const lo=Number(q?.low)||0,hi=Number(q?.high)||0,ltp=price(s),pct=hi>lo?Math.max(0,Math.min(100,(ltp-lo)/(hi-lo)*100)):50;$("dayRangeFill").style.width=pct+"%";$("dayLowLabel").textContent="Low "+(lo?fmt(lo):"—");$("dayHighLabel").textContent="High "+(hi?fmt(hi):"—")}
 function renderWatch(){
  const q=$("search").value.toLowerCase(),filter=$("watchSelect").value;
