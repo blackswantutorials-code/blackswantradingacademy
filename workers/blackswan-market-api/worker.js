@@ -524,7 +524,7 @@ const OPTION_GREEK_INDEX_NAMES = {
   NIFTY50: "NIFTY", BANKNIFTY: "BANKNIFTY", FINNIFTY: "FINNIFTY", MIDCAPNIFTY: "MIDCPNIFTY"
 };
 function optionExpiryAngelFormat(iso) {
-  const match = String(iso || "").match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+  const match = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match) return null;
   const months = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
   return match[3] + months[Number(match[2]) - 1] + match[1];
@@ -535,7 +535,7 @@ async function optionGreeksApi(request, env, headers) {
   const expiry = String(url.searchParams.get("expiry") || "").trim();
   const timeframe = String(url.searchParams.get("timeframe") || "1m").toLowerCase();
   if (!OPTION_CHAIN_INDICES.has(index)) return response({success:false,message:"Unsupported index"},400,headers);
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(expiry)) return response({success:false,message:"A valid expiry date is required"},400,headers);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(expiry)) return response({success:false,message:"A valid expiry date is required"},400,headers);
   if (!["1m","5m"].includes(timeframe)) return response({success:false,message:"Timeframe must be 1m or 5m"},400,headers);
   if (!OPTION_GREEK_INDEX_NAMES[index]) {
     return response({success:true,index,expiry,greeksAvailable:false,source:"NOT_AVAILABLE",message:"Angel One official Option Greeks API currently supports NSE options only. BSE Greeks are not estimated or fabricated."},200,headers);
@@ -589,15 +589,15 @@ async function optionGreeksExportApi(request, env, headers) {
   const timeframe=String(url.searchParams.get("timeframe")||"1m").toLowerCase();
   const date=url.searchParams.get("date")||new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date());
   const expiry=url.searchParams.get("expiry")||"ALL";
-  if(!OPTION_CHAIN_INDICES.has(index)||!["1m","5m"].includes(timeframe)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))
+  if(!OPTION_CHAIN_INDICES.has(index)||!["1m","5m"].includes(timeframe)||!/^\d{4}-\d{2}-\d{2}$/.test(date))
     return response({success:false,message:"Invalid index, date or timeframe"},400,headers);
   const result=await env.PAPER_DB.prepare(`SELECT underlying,expiry_date,trade_date,snapshot_time,timeframe,strike_price,option_type,
     delta,theta,vega,gamma,implied_volatility,premium,open_interest,trade_volume,source
     FROM option_greek_snapshots WHERE underlying=? AND trade_date=? AND timeframe=? AND (?='ALL' OR expiry_date=?)
     ORDER BY expiry_date,snapshot_time,strike_price,option_type`).bind(index,date,timeframe,expiry,expiry).all();
   const columns=["underlying","expiry_date","trade_date","snapshot_time","timeframe","strike_price","option_type","delta","theta","vega","gamma","implied_volatility","premium","open_interest","trade_volume","source"];
-  const quote=value=>{const text=String(value??"");return /[",\\n]/.test(text)?'"'+text.replace(/"/g,'""')+'"':text;};
-  const csv=[columns.join(","),...(result.results||[]).map(row=>columns.map(key=>quote(row[key])).join(","))].join("\\r\\n");
+  const quote=value=>{const text=String(value??"");return /[",\n]/.test(text)?'"'+text.replace(/"/g,'""')+'"':text;};
+  const csv=[columns.join(","),...(result.results||[]).map(row=>columns.map(key=>quote(row[key])).join(","))].join("\r\n");
   return new Response(csv,{status:200,headers:{...headers,"Content-Type":"text/csv; charset=utf-8","Content-Disposition":`attachment; filename="blackswan-${index}-greeks-${timeframe}-${date}.csv"`}});
 }
 
