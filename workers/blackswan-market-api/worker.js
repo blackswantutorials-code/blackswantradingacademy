@@ -297,7 +297,7 @@ async function optionChainApi(request, env, headers) {
   const requestedExpiry = String(url.searchParams.get("expiry") || "").trim();
 
   if (!OPTION_CHAIN_INDICES.has(index)) {
-    return response({ success: false, message: "Unsupported index. Choose NIFTY50, BANKNIFTY, SENSEX or BANKEX." }, 400, headers);
+    return response({ success: false, message: "Unsupported index. Choose NIFTY50, BANKNIFTY, FINNIFTY, MIDCAPNIFTY, SENSEX or BANKEX." }, 400, headers);
   }
   if (!allStrikes && (!Number.isInteger(range) || range < 1 || range > 30)) {
     return response({ success: false, message: "Range must be ALL or between 1 and 30 strikes on each side of ATM." }, 400, headers);
