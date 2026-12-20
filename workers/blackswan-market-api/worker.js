@@ -299,8 +299,8 @@ async function optionChainApi(request, env, headers) {
   if (!OPTION_CHAIN_INDICES.has(index)) {
     return response({ success: false, message: "Unsupported index. Choose NIFTY50, BANKNIFTY, SENSEX or BANKEX." }, 400, headers);
   }
-  if (!Number.isInteger(range) || range < 1 || range > 30) {
-    return response({ success: false, message: "Range must be between 1 and 30 strikes on each side of ATM." }, 400, headers);
+  if (!allStrikes && (!Number.isInteger(range) || range < 1 || range > 30)) {
+    return response({ success: false, message: "Range must be ALL or between 1 and 30 strikes on each side of ATM." }, 400, headers);
   }
 
   // Protect the linked Angel One account from repeated public refreshes.
@@ -396,7 +396,7 @@ async function optionChainApi(request, env, headers) {
     if (Math.abs(strike - spot) < Math.abs(atmStrike - spot)) atmStrike = strike;
   }
   const centerIndex = strikeList.indexOf(atmStrike);
-  const selectedStrikes = strikeList.slice(
+  const selectedStrikes = allStrikes ? strikeList : strikeList.slice(
     Math.max(0, centerIndex - range),
     Math.min(strikeList.length, centerIndex + range + 1)
   );
