@@ -9,11 +9,11 @@ const OFFICIAL_FEEDS = [
 
 function decodeXml(value) {
   return String(value || "")
-    .replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, "$1")
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
     .replace(/&lt;/g, "<").replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"').replace(/&apos;/g, "'")
-    .replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([\\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
     .replace(/&amp;/g, "&");
 }
 
@@ -33,7 +33,7 @@ function safeLink(raw, allowedHosts) {
 }
 
 function parseItems(xml, source, allowedHosts) {
-  const matches = xml.match(/<item(?:\\s[^>]*)?>[\\s\\S]*?<\\/item>/gi) || [];
+  const matches = xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
   return matches.map(item => {
     const title = readTag(item, "title");
     const link = safeLink(readTag(item, "link"), allowedHosts);
@@ -70,7 +70,7 @@ async function fetchFeed(feed) {
     });
     if (!response.ok) return [];
     const xml = await response.text();
-    if (!xml || xml.length > 3_000_000 || !/<(?:rss|feed)(?:\\s|>)/i.test(xml)) return [];
+    if (!xml || xml.length > 3_000_000 || !/<(?:rss|feed)(?:\s|>)/i.test(xml)) return [];
     return parseItems(xml, feed.name, feed.hosts);
   } catch {
     return [];
