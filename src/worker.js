@@ -39,7 +39,7 @@ function parseItems(xml, source, allowedHosts) {
     const link = safeLink(readTag(item, "link"), allowedHosts);
     const pubDate = readTag(item, "pubDate") || readTag(item, "dc:date");
     const description = readTag(item, "description") || readTag(item, "content:encoded");
-    return title && link ? { title, link, pubDate, description, source } : null;
+    return title && link ? { title, link, pubDate, description, source: readTag(item, "source") || source } : null;
   }).filter(Boolean);
 }
 
