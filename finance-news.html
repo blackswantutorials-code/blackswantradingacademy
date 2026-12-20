@@ -46,7 +46,7 @@
 </section>
 <div class="status-row"><span id="status" aria-live="polite">Loading latest headlines…</span><strong id="updated">LIVE NEWS FEED · SOURCE LINKS INCLUDED</strong></div>
 <section class="news-grid" id="news-grid" aria-label="Latest finance headlines"><div class="empty">Loading finance headlines…</div></section>
-<div class="disclaimer"><b>Editorial & source note:</b> Each story displays its publisher name using the publisher attribution supplied in the news feed. The story link opens the Google News result, which directs readers to the publisher's article. Full articles remain on their respective newspaper or publisher websites. News is for education and information only, not investment advice. Feed availability and update frequency depend on the publishers and news-feed provider.</div>
+<div class="disclaimer"><b>Editorial & source note:</b> Publisher names are shown only when the feed provides a recognized source attribution. Story links may redirect through Google News before opening the publisher's article. Full articles remain on their respective newspaper or publisher websites. News is for education and information only, not investment advice. Feed availability and update frequency depend on the publishers and news-feed provider.</div>
 </main>
 <footer class="footer"><div class="wrap footerin"><span>© <span id="year"></span> BLACKSWAN TRADING ACADEMY · Amravati</span><span>Independent finance news reader · Not affiliated with the publishers shown.</span></div></footer>
 <script>
@@ -88,7 +88,7 @@ function cleanText(html){const d=new DOMParser().parseFromString(String(html||''
 function dateText(v){const d=new Date(v);if(!Number.isFinite(d.getTime()))return '';return new Intl.DateTimeFormat(language.value==='mr'?'mr-IN':language.value==='hi'?'hi-IN':'en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata',timeZoneName:'short'}).format(d);}
 function publisherFromTitle(item){
  const title=cleanText(item.title),cut=title.lastIndexOf(' - ');
- const suffix=cut>=0?title.slice(cut+3).trim():'';
+ const suffix=cleanText(item.source)||(cut>=0?title.slice(cut+3).trim():'');
  const known=publishers.find(p=>p.name.toLowerCase()===suffix.toLowerCase());
  if(known)return known.name;
  const aliases=[
@@ -141,11 +141,14 @@ async function load(){
  refresh.disabled=true;status.textContent=labels[language.value].loading;
  if(!items.length)grid.innerHTML='<div class="empty">Loading latest finance headlines…</div>';
  try{
-  const feed=googleFeedUrl(),api='https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(feed);
-  const response=await fetch(api,{cache:'no-store',signal:controller.signal});
-  if(!response.ok)throw new Error('Feed service '+response.status);
-  const data=await response.json();
-  if(data.status!=='ok'||!Array.isArray(data.items))throw new Error(data.message||'Invalid feed');
+  const feed=new URL(googleFeedUrl());
+  const params=new URLSearchParams({q:feed.searchParams.get('q')||'',hl:feed.searchParams.get('hl')||'en-IN',gl:'IN',ceid:feed.searchParams.get('ceid')||'IN:en'});
+  const response=await fetch('/api/finance-news?'+params.toString(),{cache:'no-store',signal:controller.signal});
+  if(!response.ok)throw new Error('Finance feed '+response.status);
+  const xml=await response.text(),doc=new DOMParser().parseFromString(xml,'application/xml');
+  if(doc.querySelector('parsererror'))throw new Error('Invalid RSS response');
+  const data={items:[...doc.querySelectorAll('channel > item')].map(node=>({title:node.querySelector('title')?.textContent||'',link:node.querySelector('link')?.textContent||'',pubDate:node.querySelector('pubDate')?.textContent||'',description:node.querySelector('description')?.textContent||'',source:node.querySelector('source')?.textContent||'',author:node.querySelector('author')?.textContent||''}))};
+  if(!data.items.length)throw new Error('No headlines returned');
   if(requestId!==requestSequence)return;
   const seen=new Set();
   items=data.items.filter(x=>{
