@@ -282,7 +282,7 @@ async function marketQuotes(request, env, headers) {
 }
 
 
-const OPTION_CHAIN_INDICES = new Set(["NIFTY50","BANKNIFTY","SENSEX","BANKEX"]);
+const OPTION_CHAIN_INDICES = new Set(["NIFTY50","BANKNIFTY","FINNIFTY","MIDCAPNIFTY","SENSEX","BANKEX"]);
 
 async function optionChainApi(request, env, headers) {
   if (!env.ANGEL_CACHE) {
@@ -291,7 +291,9 @@ async function optionChainApi(request, env, headers) {
 
   const url = new URL(request.url);
   const index = normalize(url.searchParams.get("index") || "NIFTY50");
-  const range = Number(url.searchParams.get("range") || "20");
+  const requestedRange = String(url.searchParams.get("range") || "20").toUpperCase();
+  const allStrikes = requestedRange === "ALL";
+  const range = allStrikes ? null : Number(requestedRange);
   const requestedExpiry = String(url.searchParams.get("expiry") || "").trim();
 
   if (!OPTION_CHAIN_INDICES.has(index)) {
@@ -499,7 +501,7 @@ async function optionChainApi(request, env, headers) {
       feedTime: spotQuote.exchFeedTime || null
     },
     atmStrike,
-    range: { eachSide: range, returnedStrikes: selectedStrikes.length },
+    range: { all: allStrikes, eachSide: range, returnedStrikes: selectedStrikes.length },
     totals: {
       callOi: totalCallOi,
       putOi: totalPutOi,
@@ -515,6 +517,88 @@ async function optionChainApi(request, env, headers) {
     unfetched,
     rows
   }, 200, headers);
+}
+
+
+const OPTION_GREEK_INDEX_NAMES = {
+  NIFTY50: "NIFTY", BANKNIFTY: "BANKNIFTY", FINNIFTY: "FINNIFTY", MIDCAPNIFTY: "MIDCPNIFTY"
+};
+function optionExpiryAngelFormat(iso) {
+  const match = String(iso || "").match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+  if (!match) return null;
+  const months = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+  return match[3] + months[Number(match[2]) - 1] + match[1];
+}
+async function optionGreeksApi(request, env, headers) {
+  const url = new URL(request.url);
+  const index = normalize(url.searchParams.get("index") || "NIFTY50");
+  const expiry = String(url.searchParams.get("expiry") || "").trim();
+  const timeframe = String(url.searchParams.get("timeframe") || "1m").toLowerCase();
+  if (!OPTION_CHAIN_INDICES.has(index)) return response({success:false,message:"Unsupported index"},400,headers);
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(expiry)) return response({success:false,message:"A valid expiry date is required"},400,headers);
+  if (!["1m","5m"].includes(timeframe)) return response({success:false,message:"Timeframe must be 1m or 5m"},400,headers);
+  if (!OPTION_GREEK_INDEX_NAMES[index]) {
+    return response({success:true,index,expiry,greeksAvailable:false,source:"NOT_AVAILABLE",message:"Angel One official Option Greeks API currently supports NSE options only. BSE Greeks are not estimated or fabricated."},200,headers);
+  }
+  const angelExpiry = optionExpiryAngelFormat(expiry);
+  const jwt = await getAngelSession(env, request);
+  const fetchGreeks = token => fetch(`${ANGEL_BASE}/rest/secure/angelbroking/marketData/v1/optionGreek`, {
+    method:"POST", headers:angelHeaders(env,request,token),
+    body:JSON.stringify({name:OPTION_GREEK_INDEX_NAMES[index],expirydate:angelExpiry})
+  });
+  let upstream = await fetchGreeks(jwt);
+  let payload = await upstream.json().catch(()=>null);
+  if (upstream.status===401 || payload?.errorcode==="AG8001" || payload?.errorcode==="AG8002") {
+    await env.ANGEL_CACHE.delete("angel-session");
+    const renewed = await getAngelSession(env,request);
+    upstream = await fetchGreeks(renewed);
+    payload = await upstream.json().catch(()=>null);
+  }
+  if (!upstream.ok || payload?.status!==true || !Array.isArray(payload.data)) {
+    return response({success:false,index,expiry,message:payload?.message || "Angel One Option Greeks feed unavailable",errorcode:payload?.errorcode || "OPTION_GREEKS_ERROR"},502,headers);
+  }
+  const numeric = value => { const n=Number(value); return Number.isFinite(n)?n:null; };
+  const rows = payload.data.map(item=>({
+    strike:Number(item.strikePrice),
+    optionType:String(item.optionType||"").toUpperCase(),
+    delta:numeric(item.delta),theta:numeric(item.theta),vega:numeric(item.vega),gamma:numeric(item.gamma),
+    impliedVolatility:numeric(item.impliedVolatility),volume:numeric(item.tradeVolume),
+    premium:numeric(item.optionPrice ?? item.ltp ?? item.lastPrice)
+  })).filter(item=>Number.isFinite(item.strike)&&["CE","PE"].includes(item.optionType));
+  const now = new Date();
+  const tradeDate = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(now);
+  const parts = new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(now);
+  const hour=Number(parts.find(x=>x.type==="hour")?.value||0), minute=Number(parts.find(x=>x.type==="minute")?.value||0);
+  const minuteOfDay=hour*60+minute;
+  const oneMinute = String(hour).padStart(2,"0")+":"+String(minute).padStart(2,"0");
+  const fiveMinuteValue = Math.floor(minute/5)*5;
+  const fiveMinute = String(hour).padStart(2,"0")+":"+String(fiveMinuteValue).padStart(2,"0");
+  if (env.PAPER_DB) {
+    for (const [tf,stamp] of [["1m",oneMinute],["5m",fiveMinute]]) {
+      const statements=rows.map(item=>env.PAPER_DB.prepare(`INSERT OR IGNORE INTO option_greek_snapshots
+        (underlying,expiry_date,timeframe,snapshot_time,trade_date,strike_price,option_type,delta,theta,vega,gamma,implied_volatility,premium,trade_volume,source)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(index,expiry,tf,stamp,tradeDate,item.strike,item.optionType,item.delta,item.theta,item.vega,item.gamma,item.impliedVolatility,item.premium,item.volume,"ANGEL_ONE_SMARTAPI_OPTION_GREEKS"));
+      if(statements.length) await env.PAPER_DB.batch(statements);
+    }
+  }
+  return response({success:true,index,expiry,greeksAvailable:true,source:"ANGEL ONE SMARTAPI OPTION GREEKS",timestamp:now.toISOString(),timeframe,rows,count:rows.length,snapshotsSaved:Boolean(env.PAPER_DB),marketMinute:oneMinute},200,headers);
+}
+async function optionGreeksExportApi(request, env, headers) {
+  if (!env.PAPER_DB) return response({success:false,message:"PAPER_DB D1 binding missing"},500,headers);
+  const url=new URL(request.url),index=normalize(url.searchParams.get("index")||"NIFTY50");
+  const timeframe=String(url.searchParams.get("timeframe")||"1m").toLowerCase();
+  const date=url.searchParams.get("date")||new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date());
+  const expiry=url.searchParams.get("expiry")||"ALL";
+  if(!OPTION_CHAIN_INDICES.has(index)||!["1m","5m"].includes(timeframe)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))
+    return response({success:false,message:"Invalid index, date or timeframe"},400,headers);
+  const result=await env.PAPER_DB.prepare(`SELECT underlying,expiry_date,trade_date,snapshot_time,timeframe,strike_price,option_type,
+    delta,theta,vega,gamma,implied_volatility,premium,open_interest,trade_volume,source
+    FROM option_greek_snapshots WHERE underlying=? AND trade_date=? AND timeframe=? AND (?='ALL' OR expiry_date=?)
+    ORDER BY expiry_date,snapshot_time,strike_price,option_type`).bind(index,date,timeframe,expiry,expiry).all();
+  const columns=["underlying","expiry_date","trade_date","snapshot_time","timeframe","strike_price","option_type","delta","theta","vega","gamma","implied_volatility","premium","open_interest","trade_volume","source"];
+  const quote=value=>{const text=String(value??"");return /[",\\n]/.test(text)?'"'+text.replace(/"/g,'""')+'"':text;};
+  const csv=[columns.join(","),...(result.results||[]).map(row=>columns.map(key=>quote(row[key])).join(","))].join("\\r\\n");
+  return new Response(csv,{status:200,headers:{...headers,"Content-Type":"text/csv; charset=utf-8","Content-Disposition":`attachment; filename="blackswan-${index}-greeks-${timeframe}-${date}.csv"`}});
 }
 
 function isIndianMarketSession(now = new Date()) {
@@ -1323,6 +1407,17 @@ export default {
       }
     }
 
+    if (path === "/api/option-greeks" && request.method === "GET") {
+      try {
+        const required = ["ANGEL_API_KEY", "ANGEL_CLIENT_CODE", "ANGEL_PIN", "ANGEL_TOTP_SECRET"];
+        for (const name of required) if (!env[name]) return response({success:false,message:`Missing server secret: ${name}`},500,headers);
+        return await optionGreeksApi(request,env,headers);
+      } catch(error) { return response({success:false,message:error.message||"Option Greeks request failed"},502,headers); }
+    }
+    if (path === "/api/option-greeks/export" && request.method === "GET") {
+      try { return await optionGreeksExportApi(request,env,headers); }
+      catch(error) { return response({success:false,message:error.message||"Greeks export failed"},500,headers); }
+    }
     if (path === "/api/option-chain" && request.method === "GET") {
       try {
         const required = ["ANGEL_API_KEY", "ANGEL_CLIENT_CODE", "ANGEL_PIN", "ANGEL_TOTP_SECRET"];
