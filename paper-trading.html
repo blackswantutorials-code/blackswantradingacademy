@@ -292,7 +292,7 @@ $("sellBtn").onclick=()=>trade("SELL",$("instrument").value,$("qty").value,$("or
 $("orderType").onchange=()=>{$("limitField").hidden=$("orderType").value!=="LIMIT"};
 ["instrument","qty"].forEach(id=>$(id).addEventListener("change",()=>{updateEstimate();renderChart()}));$("qty").addEventListener("input",updateEstimate);
 $("search").oninput=renderWatch;$("watchSelect").onchange=renderWatch;$("optionUnderlying").onchange=()=>{optionChainData=null;optionGreekData=null;lastGreekFetchKey="";$("expiry").innerHTML='<option value="">Loading expiries…</option>';refreshOptionChain()};
-$("expiry").onchange=refreshOptionChain;
+$("expiry").onchange=()=>{optionGreekData=null;lastGreekFetchKey="";refreshOptionChain()};
 $("refreshOptionChain").onclick=()=>{clearTimeout(optionRefreshTimer);refreshOptionChain()};$("optionRange").onchange=()=>{clearTimeout(optionRefreshTimer);refreshOptionChain()};$("exportGreeks1m").onclick=()=>exportOptionGreeks("1m");$("exportGreeks5m").onclick=()=>exportOptionGreeks("5m");
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>renderTab(b.dataset.tab));
 $("reset").onclick=()=>{if(confirm("Reset your virtual account to ₹10,00,000? All local paper trades will be deleted.")){state=fresh();save();render();$("orderMsg").textContent="Paper account reset."}};
