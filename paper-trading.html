@@ -80,10 +80,10 @@ body{background:#07111f;color:#edf5ff}
 </div>
 <div class="card" id="optionChain" style="margin-top:14px">
 <div class="rowhead"><h2>Angel One Option Chain</h2><span class="pill" id="optionFeedStatus">CONNECTING TO BROKER</span></div>
-<div class="toolbar"><select id="optionUnderlying"><option value="NIFTY50">NIFTY 50</option><option value="BANKNIFTY">BANKNIFTY</option><option value="SENSEX">SENSEX</option><option value="BANKEX">BANKEX</option></select><select id="expiry" aria-label="Option expiry"><option value="">Loading expiries…</option></select><button class="btn soft" id="refreshOptionChain" type="button">Refresh</button></div>
+<div class="toolbar"><select id="optionUnderlying"><option value="NIFTY50">NIFTY 50</option><option value="BANKNIFTY">BANKNIFTY</option><option value="FINNIFTY">FINNIFTY</option><option value="MIDCAPNIFTY">MIDCPNIFTY</option><option value="SENSEX">SENSEX</option><option value="BANKEX">BANKEX</option></select><select id="expiry" aria-label="Option expiry"><option value="">Loading expiries…</option></select><select id="optionRange" aria-label="Strike range"><option value="ALL">All strikes</option><option value="30">ATM ±30</option><option value="20">ATM ±20</option><option value="10">ATM ±10</option><option value="5">ATM ±5</option></select><button class="btn soft" id="refreshOptionChain" type="button">Refresh</button><button class="btn soft" id="exportGreeks1m" type="button">Export 1m CSV</button><button class="btn soft" id="exportGreeks5m" type="button">Export 5m CSV</button></div>
 <div class="chart-metrics"><div><small>SPOT LTP</small><b id="optionSpot">—</b></div><div><small>ATM STRIKE</small><b id="optionAtm">—</b></div><div><small>PUT / CALL OI</small><b id="optionPcr">—</b></div><div><small>LAST UPDATED</small><b id="optionUpdated">Waiting…</b></div></div>
 <div class="rowhead"><span class="muted" id="optionFeedNote">Fetching Angel One broker quotes…</span><span class="muted" id="optionCounts"></span></div>
-<div class="tablewrap"><table><thead><tr><th>CE LTP</th><th>CE OI</th><th>CE Vol</th><th>Strike</th><th>PE Vol</th><th>PE OI</th><th>PE LTP</th><th>Trade</th></tr></thead><tbody id="chainRows"><tr><td colspan="8" class="empty">Connecting to Angel One…</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th>CE LTP</th><th>CE OI</th><th>CE Vol</th><th>CE Delta</th><th>CE Theta</th><th>CE Vega</th><th>Strike</th><th>PE Delta</th><th>PE Theta</th><th>PE Vega</th><th>PE Vol</th><th>PE OI</th><th>PE LTP</th><th>Trade</th></tr></thead><tbody id="chainRows"><tr><td colspan="14" class="empty">Connecting to Angel One…</td></tr></tbody></table></div><p class="footnote" id="greekFeedNote">Greeks source and snapshot status will appear here. NSE Greeks are supplied by Angel One; BSE Greeks are not estimated.</p>
 <p class="footnote">Quotes are fetched from Angel One SmartAPI FULL QUOTE. During market hours the chain refreshes automatically; after hours it shows the last broker data available. Paper trades are virtual only and never send broker orders. Quote polling is not tick-by-tick WebSocket streaming.</p>
 </div>
 <div class="card" id="accountBook" style="margin-top:14px">
@@ -102,7 +102,7 @@ const initial=[
 const key="blackswanPaperTradingV1";let state;
 const QUOTE_URL="https://blackswan-market-api.blackswantutorials.workers.dev/api/market/quotes";
 const OPTION_CHAIN_URL="https://blackswan-market-api.blackswantutorials.workers.dev/api/option-chain";
-let optionChainData=null,optionChainBusy=false,optionRefreshTimer=null;
+let optionChainData=null,optionChainBusy=false,optionRefreshTimer=null,optionGreekData=null,lastGreekFetchAt=0,lastGreekFetchKey="";
 let feedBusy=false,lastQuoteAt=null,quoteBySymbol=new Map();
 const fresh=()=>({cash:1000000,positions:{},orders:[],history:[],realized:0,optionPrices:{}});
 try{state=JSON.parse(localStorage.getItem(key))||fresh()}catch(e){state=fresh()}state.optionPrices=state.optionPrices||{};
@@ -189,7 +189,7 @@ function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&"
 function optionIndex(){return $("optionUnderlying").value}
 function renderChain(){
  const data=optionChainData;
- if(!data){return}
+ if(!data)return;
  $("optionSpot").textContent=data.spot?.ltp?money(data.spot.ltp):"—";
  $("optionAtm").textContent=data.atmStrike?fmt(data.atmStrike):"—";
  $("optionPcr").textContent=data.totals?.pcr==null?"—":Number(data.totals.pcr).toFixed(3);
@@ -200,14 +200,16 @@ function renderChain(){
   expiry.value=data.expiries.includes(selected)?selected:data.expiry;
  }
  const rows=Array.isArray(data.rows)?data.rows:[];
+ const greekMap=new Map((optionGreekData?.rows||[]).map(item=>[Number(item.strike)+":"+item.optionType,item]));
+ const greek=(strike,type,key)=>{const value=greekMap.get(Number(strike)+":"+type)?.[key];return value==null?"—":Number(value).toFixed(4)};
  $("chainRows").innerHTML=rows.map(row=>{
   const ce=row.ce||{},pe=row.pe||{};
   const ceLtp=ce.ltp==null?"—":fmt(ce.ltp),peLtp=pe.ltp==null?"—":fmt(pe.ltp);
   const ceSymbol=ce.symbol||"",peSymbol=pe.symbol||"";
   const ceButton=ce.ltp!=null&&ceSymbol?'<button class="btn soft" data-opt="'+escapeHtml(ceSymbol)+'" data-price="'+Number(ce.ltp)+'">CE</button>':"—";
   const peButton=pe.ltp!=null&&peSymbol?'<button class="btn soft" data-opt="'+escapeHtml(peSymbol)+'" data-price="'+Number(pe.ltp)+'">PE</button>':"—";
-  return '<tr><td class="'+(Number(ce.change)>=0?"green":"red")+'">'+ceLtp+'</td><td>'+fmt(ce.openInterest??0)+'</td><td>'+fmt(ce.volume??0)+'</td><td><b>'+fmt(row.strike)+'</b></td><td>'+fmt(pe.volume??0)+'</td><td>'+fmt(pe.openInterest??0)+'</td><td class="'+(Number(pe.change)>=0?"green":"red")+'">'+peLtp+'</td><td>'+ceButton+' '+peButton+'</td></tr>';
- }).join("")||'<tr><td colspan="8" class="empty">No broker contracts returned for this expiry.</td></tr>';
+  return '<tr><td>'+ceLtp+'</td><td>'+fmt(ce.openInterest??0)+'</td><td>'+fmt(ce.volume??0)+'</td><td>'+greek(row.strike,"CE","delta")+'</td><td>'+greek(row.strike,"CE","theta")+'</td><td>'+greek(row.strike,"CE","vega")+'</td><td><b>'+fmt(row.strike)+'</b></td><td>'+greek(row.strike,"PE","delta")+'</td><td>'+greek(row.strike,"PE","theta")+'</td><td>'+greek(row.strike,"PE","vega")+'</td><td>'+fmt(pe.volume??0)+'</td><td>'+fmt(pe.openInterest??0)+'</td><td>'+peLtp+'</td><td>'+ceButton+' '+peButton+'</td></tr>';
+ }).join("")||'<tr><td colspan="14" class="empty">No broker contracts returned for this expiry.</td></tr>';
  document.querySelectorAll("#chainRows [data-opt]").forEach(button=>button.onclick=()=>{
   const symbol=button.dataset.opt,px=Number(button.dataset.price);
   if(!symbol||!Number.isFinite(px)||px<=0)return;
@@ -217,18 +219,41 @@ function renderChain(){
   $("orderMsg").textContent=symbol+" selected at Angel One quoted premium for a virtual paper trade.";
  });
 }
+async function refreshOptionGreeks(force=false){
+ if(!optionChainData?.expiry)return;
+ const index=optionIndex(),expiry=optionChainData.expiry,key=index+":"+expiry;
+ if(index==="SENSEX"||index==="BANKEX"){
+  optionGreekData={rows:[],greeksAvailable:false};
+  $("greekFeedNote").textContent="BSE Greeks are not available from Angel One official Greeks API. No synthetic values are shown.";
+  renderChain();return;
+ }
+ if(!force&&key===lastGreekFetchKey&&Date.now()-lastGreekFetchAt<60000)return;
+ lastGreekFetchKey=key;lastGreekFetchAt=Date.now();
+ try{
+  const response=await fetch("https://blackswan-market-api.blackswantutorials.workers.dev/api/option-greeks?"+new URLSearchParams({index,expiry,timeframe:"1m"}),{cache:"no-store",headers:{"Accept":"application/json"}});
+  const data=await response.json();
+  if(!response.ok||data.success!==true)throw new Error(data.message||"Greeks feed unavailable");
+  optionGreekData=data;renderChain();
+  $("greekFeedNote").textContent=data.greeksAvailable?"Greeks: Angel One SmartAPI · "+data.count+" records · 1m/5m snapshots saved to Cloudflare D1 while this index/expiry is viewed.":"Greeks not available for this exchange.";
+ }catch(error){$("greekFeedNote").textContent="Greeks unavailable: "+String(error.message||error).slice(0,160);}
+}
+function exportOptionGreeks(timeframe){
+ const params=new URLSearchParams({index:optionIndex(),timeframe,date:new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date())});
+ if($("expiry").value)params.set("expiry",$("expiry").value);
+ window.location.href="https://blackswan-market-api.blackswantutorials.workers.dev/api/option-greeks/export?"+params.toString();
+}
 async function refreshOptionChain(){
  if(optionChainBusy)return;
  optionChainBusy=true;
  $("optionFeedStatus").textContent="FETCHING ANGEL ONE";
  $("optionFeedNote").textContent="Requesting broker FULL QUOTE data…";
  try{
-  const params=new URLSearchParams({index:optionIndex(),range:"5"});
+  const params=new URLSearchParams({index:optionIndex(),range:$("optionRange").value||"ALL"});
   if($("expiry").value)params.set("expiry",$("expiry").value);
   const response=await fetch(OPTION_CHAIN_URL+"?"+params.toString(),{cache:"no-store",headers:{"Accept":"application/json"}});
   const data=await response.json();
   if(!response.ok||data.success!==true)throw new Error(data.message||"Angel One option chain unavailable");
-  optionChainData=data;renderChain();
+  optionChainData=data;renderChain();await refreshOptionGreeks();
   const updated=new Date(data.timestamp||Date.now());
   $("optionUpdated").textContent=updated.toLocaleTimeString("en-IN");
   if(data.marketSessionOpen){
@@ -266,9 +291,9 @@ $("buyBtn").onclick=()=>trade("BUY",$("instrument").value,$("qty").value,$("orde
 $("sellBtn").onclick=()=>trade("SELL",$("instrument").value,$("qty").value,$("orderType").value==="LIMIT"?$("limitPrice").value:price($("instrument").value),$("product").value,$("orderType").value);
 $("orderType").onchange=()=>{$("limitField").hidden=$("orderType").value!=="LIMIT"};
 ["instrument","qty"].forEach(id=>$(id).addEventListener("change",()=>{updateEstimate();renderChart()}));$("qty").addEventListener("input",updateEstimate);
-$("search").oninput=renderWatch;$("watchSelect").onchange=renderWatch;$("optionUnderlying").onchange=()=>{optionChainData=null;$("expiry").innerHTML='<option value="">Loading expiries…</option>';refreshOptionChain()};
-$("expiry").onchange=refreshOptionChain;
-$("refreshOptionChain").onclick=()=>{clearTimeout(optionRefreshTimer);refreshOptionChain()};
+$("search").oninput=renderWatch;$("watchSelect").onchange=renderWatch;$("optionUnderlying").onchange=()=>{optionChainData=null;optionGreekData=null;lastGreekFetchKey="";$("expiry").innerHTML='<option value="">Loading expiries…</option>';refreshOptionChain()};
+$("expiry").onchange=()=>{optionGreekData=null;lastGreekFetchKey="";refreshOptionChain()};
+$("refreshOptionChain").onclick=()=>{clearTimeout(optionRefreshTimer);refreshOptionChain()};$("optionRange").onchange=()=>{clearTimeout(optionRefreshTimer);refreshOptionChain()};$("exportGreeks1m").onclick=()=>exportOptionGreeks("1m");$("exportGreeks5m").onclick=()=>exportOptionGreeks("5m");
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>renderTab(b.dataset.tab));
 $("reset").onclick=()=>{if(confirm("Reset your virtual account to ₹10,00,000? All local paper trades will be deleted.")){state=fresh();save();render();$("orderMsg").textContent="Paper account reset."}};
 render();
