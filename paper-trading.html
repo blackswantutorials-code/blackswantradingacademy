@@ -232,7 +232,8 @@ function renderChain(){
   if(!spot)return "OTM";
   return type==="CE"?(s<spot?"ITM":"OTM"):(s>spot?"ITM":"OTM");
  };
- const sideCell=(value,type,status)=>'<td class="oc-'+status.toLowerCase()+'">'+value+'<span class="oc-status">'+status+'</span></td>';
+ const sideCell=(value,status)=>'<td class="oc-'+status.toLowerCase()+'">'+value+'</td>';
+ const ltpCell=(value,status,side)=>'<td class="oc-ltp oc-'+side+'-ltp oc-'+status.toLowerCase()+'">'+value+'<span class="oc-status">'+status+'</span></td>';
  $("chainRows").innerHTML=rows.map(row=>{
   const ce=row.ce||{},pe=row.pe||{};
   const ceLtp=ce.ltp==null?"—":fmt(ce.ltp),peLtp=pe.ltp==null?"—":fmt(pe.ltp);
@@ -241,7 +242,7 @@ function renderChain(){
   const peButton=pe.ltp!=null&&peSymbol?'<button class="btn soft" data-opt="'+escapeHtml(peSymbol)+'" data-price="'+Number(pe.ltp)+'">PE</button>':"—";
   const ceStatus=moneyness(row.strike,"CE"),peStatus=moneyness(row.strike,"PE");
   const strikeStatus=Number(row.strike)===atm?"ATM":"";
-  return '<tr>'+sideCell(greek(row.strike,"CE","delta"),"CE",ceStatus)+sideCell(greek(row.strike,"CE","theta"),"CE",ceStatus)+sideCell(greek(row.strike,"CE","vega"),"CE",ceStatus)+sideCell(fmt(ce.volume??0),"CE",ceStatus)+sideCell(fmt(ce.openInterest??0),"CE",ceStatus)+'<td class="oc-ltp oc-ce-ltp oc-'+ceStatus.toLowerCase()+'">'+ceLtp+'</td><td class="strike-cell">'+fmt(row.strike)+(strikeStatus?'<span class="oc-status">ATM</span>':"")+'</td><td class="oc-ltp oc-pe-ltp oc-'+peStatus.toLowerCase()+'">'+peLtp+'</td>'+sideCell(fmt(pe.openInterest??0),"PE",peStatus)+sideCell(fmt(pe.volume??0),"PE",peStatus)+sideCell(greek(row.strike,"PE","vega"),"PE",peStatus)+sideCell(greek(row.strike,"PE","theta"),"PE",peStatus)+sideCell(greek(row.strike,"PE","delta"),"PE",peStatus)+'<td class="oc-trade">'+ceButton+' '+peButton+'</td></tr>';
+  return '<tr>'+sideCell(greek(row.strike,"CE","delta"),ceStatus)+sideCell(greek(row.strike,"CE","theta"),ceStatus)+sideCell(greek(row.strike,"CE","vega"),ceStatus)+sideCell(fmt(ce.volume??0),ceStatus)+sideCell(fmt(ce.openInterest??0),ceStatus)+ltpCell(ceLtp,ceStatus,"ce")+'<td class="strike-cell">'+fmt(row.strike)+(strikeStatus?'<span class="oc-status">ATM</span>':"")+'</td>'+ltpCell(peLtp,peStatus,"pe")+sideCell(fmt(pe.openInterest??0),peStatus)+sideCell(fmt(pe.volume??0),peStatus)+sideCell(greek(row.strike,"PE","vega"),peStatus)+sideCell(greek(row.strike,"PE","theta"),peStatus)+sideCell(greek(row.strike,"PE","delta"),peStatus)+'<td class="oc-trade">'+ceButton+' '+peButton+'</td></tr>';
  }).join("")||'<tr><td colspan="14" class="empty">No broker contracts returned for this expiry.</td></tr>';
  document.querySelectorAll("#chainRows [data-opt]").forEach(button=>button.onclick=()=>{
   const symbol=button.dataset.opt,px=Number(button.dataset.price);
