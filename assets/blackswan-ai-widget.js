@@ -489,7 +489,7 @@
     };
     const load=async()=>{
       status.textContent='Fetching archived candles and all matching strike prices…';tbody.replaceChildren();
-      const localRows=importedFor(call.value,strike.value);const localIndex=importedIndexRows();if(localRows.length||localIndex.length){lastRows=localRows.length?localRows:localIndex;renderPriceRows(lastRows);status.textContent=lastRows.length+' Excel rows loaded • '+importedFileName+' • '+index.value+' • '+date.value+' • '+timeframe+' • local import (not D1)';return;}
+      const localCandidates=importedRows.filter(x=>x.underlying===index.value&&x.trade_date===date.value&&x.timeframe===timeframe&&(!x.expiry_date||expiry.value==='ALL'||x.expiry_date===expiry.value)&&x.option_type===call.value);const chosenStrike=strike.value;strike.replaceChildren(new Option('All strike prices','ALL'));[...new Set(localCandidates.map(x=>x.strike_price).filter(v=>Number(v)>0))].sort((a,b)=>a-b).forEach(v=>strike.append(new Option(Number(v).toLocaleString('en-IN'),String(v))));strike.value=[...strike.options].some(o=>o.value===chosenStrike)?chosenStrike:'ALL';const localRows=importedFor(call.value,strike.value);const localIndex=importedIndexRows();if(localRows.length||localIndex.length){lastRows=localRows.length?localRows:localIndex;renderPriceRows(lastRows);status.textContent=lastRows.length+' Excel rows loaded • '+importedFileName+' • '+index.value+' • '+date.value+' • '+timeframe+' • '+new Set(importedRows.map(x=>x.strike_price).filter(Boolean)).size+' strikes in local import';return;}
       try{
         const u=new URL(api+'/api/price-action/candles');[['index',index.value],['date',date.value],['expiry',expiry.value],['type',call.value],['strike',strike.value],['timeframe',timeframe]].forEach(([k,v])=>u.searchParams.set(k,v));
         const r=await fetch(u,{headers:{Accept:'application/json'},cache:'no-store'});const d=await parseApiResponse(r,'Price Action API');if(!r.ok||!d.success)throw new Error(d.message||'Price Action API unavailable');
@@ -532,8 +532,20 @@
     });
 
     phaseExportBtn.addEventListener('click',async()=>{
-      phaseExportBtn.disabled=true;status.textContent='Preparing phase-wise Excel from verified archived candles…';
+      phaseExportBtn.disabled=true;status.textContent='Preparing phase-wise Excel…';
       try{
+        if(importedRows.length){
+          const imported=importedRows.filter(x=>x.underlying===index.value&&x.trade_date===date.value);
+          if(!imported.length)throw new Error('No imported phase rows match the selected index/date.');
+          const groups=new Map();
+          imported.forEach(x=>{const name=x.phase_name||x.phase_sheet||'Imported Phases';if(!groups.has(name))groups.set(name,[]);groups.get(name).push(x);});
+          const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+          const cell=v=>{if(v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v)))return '<Cell><Data ss:Type="Number">'+Number(v)+'</Data></Cell>';return '<Cell><Data ss:Type="String">'+esc(v??'')+'</Data></Cell>';};
+          const sheets=[...groups.entries()].map(([name,rows])=>{const body=rows.sort((a,b)=>a.candle_time.localeCompare(b.candle_time)).map(x=>'<Row>'+[x.phase_name||name,x.option_type,x.strike_price,x.candle_time,x.open,x.high,x.low,x.close,x.timeframe,x.source].map(cell).join('')+'</Row>').join('');const head=['Phase','Option Type','Strike','Time','Open','High','Low','Close','Timeframe','Source'].map(x=>'<Cell ss:StyleID="Header"><Data ss:Type="String">'+esc(x)+'</Data></Cell>').join('');const safe=String(name).replace(/[^A-Za-z0-9 ]/g,'').slice(0,31)||'Phase';return '<Worksheet ss:Name="'+esc(safe)+'"><Table><Row>'+head+'</Row>'+body+'</Table></Worksheet>';});
+          const xml='<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="Header"><Font ss:Bold="1"/></Style></Styles>'+sheets.join('')+'</Workbook>';
+          const blob=new Blob([xml],{type:'application/vnd.ms-excel;charset=utf-8'}),a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download='BLACKSWAN-Imported-Phases-'+index.value+'-'+date.value+'.xls';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+          status.textContent='Imported phase Excel exported • '+groups.size+' worksheet group(s) • '+imported.length+' actual OHLC rows.';return;
+        }
         const u=new URL(api+'/api/price-action/phases');u.searchParams.set('index',index.value);u.searchParams.set('date',date.value);u.searchParams.set('expiry',expiry.value||'ALL');u.searchParams.set('timeframe',timeframe);
         const r=await fetch(u,{headers:{Accept:'application/json'},cache:'no-store'});const d=await parseApiResponse(r,'Phase archive API');
         if(!r.ok||!d.success)throw new Error(d.message||'Phase archive unavailable');
