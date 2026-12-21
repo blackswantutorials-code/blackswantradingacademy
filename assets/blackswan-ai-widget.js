@@ -405,7 +405,67 @@
     const importedFor=(type,selectedStrike='ALL')=>importedRows.filter(x=>x.underlying===index.value&&x.trade_date===date.value&&x.timeframe===timeframe&&(!x.option_type||x.option_type===type)&&(!x.expiry_date||expiry.value==='ALL'||x.expiry_date===expiry.value)&&(!x.strike_price||selectedStrike==='ALL'||!selectedStrike||String(x.strike_price)===String(selectedStrike)));
     const importedIndexRows=()=>importedRows.filter(x=>x.underlying===index.value&&x.trade_date===date.value&&x.timeframe===timeframe&&(!x.option_type||x.option_type==='INDEX')&&!x.strike_price);
     const renderPriceRows=rows=>{tbody.replaceChildren();if(!rows.length){const er=document.createElement('tr');const empty=el('td','bsw-price-empty','No OHLC rows match the selected Excel import filters.');empty.colSpan=11;er.append(empty);tbody.append(er);return;}rows.forEach(x=>{const row=document.createElement('tr');[x.underlying,x.expiry_date||'—',x.trade_date,x.option_type||'INDEX',x.strike_price||'—',x.candle_time,x.open,x.high,x.low,x.close,x.volume].forEach(v=>row.append(el('td','',String(v??'—'))));tbody.append(row);});};
-    const importExcelFile=async file=>{if(!file)return;if(file.size>20*1024*1024)throw new Error('File is larger than 20 MB.');await loadAttachmentLibrary('XLSX','https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');if(!window.XLSX)throw new Error('Excel reader did not initialize.');const book=window.XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});const sheet=book.Sheets[book.SheetNames[0]];if(!sheet)throw new Error('No worksheet found.');const sourceRows=window.XLSX.utils.sheet_to_json(sheet,{defval:'',raw:false});if(!sourceRows.length)throw new Error('The first worksheet has no data rows.');const parsed=[];for(const row of sourceRows){const openRaw=excelValue(row,['open','openprice','o']),highRaw=excelValue(row,['high','highprice','h']),lowRaw=excelValue(row,['low','lowprice','l']),closeRaw=excelValue(row,['close','closeprice','ltp','c']);if([openRaw,highRaw,lowRaw,closeRaw].some(v=>v===''))continue;const open=excelNumber(openRaw),high=excelNumber(highRaw),low=excelNumber(lowRaw),close=excelNumber(closeRaw);if(![open,high,low,close].every(Number.isFinite))continue;const dateRaw=excelValue(row,['tradedate','tradingdate','date','datetime','timestamp','candledate']);const timeRaw=excelValue(row,['candletime','time','timestamp','datetime']);const tradeDate=excelDate(dateRaw)||date.value;const candleTime=excelTime(timeRaw);if(!tradeDate||!candleTime)continue;const rawStrike=excelValue(row,['strikeprice','strike','strike_price']);const rawExpiry=excelValue(row,['expirydate','expiry']);const rawTypeValue=excelValue(row,['optiontype','calltype','type','cepe']);const rawType=String(rawTypeValue||((rawStrike!==''||rawExpiry!=='')?call.value:'INDEX')).toUpperCase();const optionType=['CE','CALL'].includes(rawType)?'CE':(['PE','PUT'].includes(rawType)?'PE':(['INDEX','SPOT'].includes(rawType)?'INDEX':''));const rawTf=String(excelValue(row,['timeframe','interval'])||timeframe).toLowerCase().replace(/\\s/g,'');const tf=/^(5m|5min|5minutes|5minute|fiveminute)$/.test(rawTf)?'5m':'1m';const rawIndex=String(excelValue(row,['underlying','index','symbol'])||index.value).toUpperCase().replace(/[^A-Z0-9]/g,'');const mappedIndex=rawIndex==='NIFTY'?'NIFTY50':rawIndex==='MIDCPNIFTY'?'MIDCAPNIFTY':rawIndex;const strikeRaw=excelNumber(rawStrike||strike.value);parsed.push({underlying:mappedIndex,trade_date:tradeDate,expiry_date:excelDate(rawExpiry)||String(rawExpiry||''),timeframe:tf,option_type:optionType,strike_price:Number.isFinite(strikeRaw)&&strikeRaw>0?strikeRaw:'',candle_time:candleTime,open,high,low,close,volume:excelNumber(excelValue(row,['volume','vol']))||0,source:'USER_EXCEL_IMPORT'});}if(!parsed.length)throw new Error('No valid OHLC rows found. Required columns: Open, High, Low, Close.');importedRows=parsed;importedFileName=file.name;clearImportBtn.disabled=false;const first=parsed[0];if(first.underlying)index.value=first.underlying;if(first.trade_date)date.value=first.trade_date;if(first.option_type&&first.option_type!=='INDEX')call.value=first.option_type;timeframe=first.timeframe;one.classList.toggle('active',timeframe==='1m');five.classList.toggle('active',timeframe==='5m');importNote.textContent='Imported '+parsed.length+' rows from '+file.name+' • local browser only • USER_EXCEL_IMPORT';await load();await refreshCharts();};
+    const importExcelFile=async file=>{
+      if(!file)return;
+      if(file.size>20*1024*1024)throw new Error('File is larger than 20 MB.');
+      await loadAttachmentLibrary('XLSX','https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+      if(!window.XLSX)throw new Error('Excel reader did not initialize.');
+      const book=window.XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});
+      const parsed=[];
+      const baseIndex=index.value,baseDate=date.value,baseTf=timeframe;
+      const normalizeType=v=>{const t=String(v||'').trim().toUpperCase();return ['CE','CALL'].includes(t)?'CE':['PE','PUT'].includes(t)?'PE':['INDEX','SPOT','NIFTY','SENSEX','BANKNIFTY','BANKEX'].includes(t)?'INDEX':'';};
+      const addRow=(row)=>{const openRaw=excelValue(row,['open','openprice','o']),highRaw=excelValue(row,['high','highprice','h']),lowRaw=excelValue(row,['low','lowprice','l']),closeRaw=excelValue(row,['close','closeprice','ltp','c']);if([openRaw,highRaw,lowRaw,closeRaw].some(v=>v===''))return;const open=excelNumber(openRaw),high=excelNumber(highRaw),low=excelNumber(lowRaw),close=excelNumber(closeRaw);if(![open,high,low,close].every(Number.isFinite))return;const dateRaw=excelValue(row,['tradedate','tradingdate','date','datetime','timestamp','candledate']);const timeRaw=excelValue(row,['candletime','time','timestamp','datetime']);const tradeDate=excelDate(dateRaw)||baseDate,candleTime=excelTime(timeRaw);if(!tradeDate||!candleTime)return;const rawStrike=excelValue(row,['strikeprice','strike','strike_price']);const rawExpiry=excelValue(row,['expirydate','expiry']);const rawType=normalizeType(excelValue(row,['optiontype','calltype','type','cepe'])||((rawStrike!==''||rawExpiry!=='')?call.value:'INDEX'));const rawTf=String(excelValue(row,['timeframe','interval'])||baseTf).toLowerCase().replace(/\s/g,'');const tf=/^(5m|5min|5minutes|5minute|fiveminute)$/.test(rawTf)?'5m':'1m';const rawIndex=String(excelValue(row,['underlying','index','symbol'])||baseIndex).toUpperCase().replace(/[^A-Z0-9]/g,'');const mappedIndex=rawIndex==='NIFTY'?'NIFTY50':rawIndex==='MIDCPNIFTY'?'MIDCAPNIFTY':rawIndex;const strikeRaw=excelNumber(rawStrike);parsed.push({underlying:mappedIndex,trade_date:tradeDate,expiry_date:excelDate(rawExpiry)||String(rawExpiry||''),timeframe:tf,option_type:rawType||'INDEX',strike_price:Number.isFinite(strikeRaw)&&strikeRaw>0?strikeRaw:'',candle_time:candleTime,open,high,low,close,volume:excelNumber(excelValue(row,['volume','vol']))||0,source:'USER_EXCEL_IMPORT'});};
+      const sheets=book.SheetNames||[];
+      for(const sheetName of sheets){
+        const sheet=book.Sheets[sheetName];if(!sheet)continue;
+        const matrix=window.XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:true});
+        // First support conventional one-row-per-candle exports.
+        const objects=window.XLSX.utils.sheet_to_json(sheet,{defval:'',raw:false});
+        for(const row of objects)addRow(row);
+        // Also support BLACKSWAN's phase-grid layout: CE times on the left,
+        // a central "Time" label, and PE times on the right with OHLC rows below.
+        const cellText=v=>String(v??'').trim();
+        const strikeFrom=v=>{const m=cellText(v).match(/(\d{4,6})\s*(CE|CALL|PE|PUT)\b/i);return m?{strike:Number(m[1]),type:/^(CE|CALL)$/i.test(m[2])?'CE':'PE'}:null;};
+        for(let ri=0;ri<matrix.length;ri++){
+          const row=matrix[ri]||[];
+          const timeCol=row.findIndex(v=>/^time$/i.test(cellText(v)));
+          if(timeCol<0)continue;
+          let ceStrike=null,peStrike=null;
+          for(let back=ri-1;back>=Math.max(0,ri-7);back--){
+            for(const v of (matrix[back]||[])){const found=strikeFrom(v);if(found){if(found.type==='CE'&&!ceStrike)ceStrike=found.strike;if(found.type==='PE'&&!peStrike)peStrike=found.strike;}}
+            if(ceStrike&&peStrike)break;
+          }
+          if(!ceStrike&&!peStrike)continue;
+          const timeCols=[];
+          row.forEach((v,ci)=>{if(ci===timeCol)return;const tm=excelTime(v);if(tm)timeCols.push({ci,tm,type:ci<timeCol?'CE':'PE'});});
+          if(!timeCols.length)continue;
+          const values={OPEN:{},HIGH:{},LOW:{},CLOSE:{}};
+          for(let rr=ri+1;rr<Math.min(matrix.length,ri+10);rr++){
+            const cells=matrix[rr]||[];
+            const label=cells.map(cellText).find(v=>/^(open|high|low|close)$/i.test(v));
+            if(!label)continue;
+            const key=label.toUpperCase();
+            timeCols.forEach(({ci,tm,type})=>{const val=excelNumber(cells[ci]);if(Number.isFinite(val)&&cellText(cells[ci])!==''){values[key][type+'|'+tm]=val;}});
+            if(Object.keys(values.OPEN).length&&Object.keys(values.HIGH).length&&Object.keys(values.LOW).length&&Object.keys(values.CLOSE).length)break;
+          }
+          for(const side of ['CE','PE']){
+            const strikeValue=side==='CE'?ceStrike:peStrike;if(!strikeValue)continue;
+            const times=[...new Set(timeCols.filter(x=>x.type===side).map(x=>x.tm))];
+            for(const tm of times){const k=side+'|'+tm;const candle=[values.OPEN[k],values.HIGH[k],values.LOW[k],values.CLOSE[k]];if(!candle.every(Number.isFinite))continue;parsed.push({underlying:baseIndex,trade_date:baseDate,expiry_date:'',timeframe:baseTf,option_type:side,strike_price:strikeValue,candle_time:tm,open:candle[0],high:candle[1],low:candle[2],close:candle[3],volume:0,source:'USER_EXCEL_IMPORT_PHASE_GRID',phase_sheet:sheetName});}
+          }
+        }
+      }
+      const unique=new Map(parsed.map(x=>[ [x.underlying,x.trade_date,x.timeframe,x.option_type,x.strike_price,x.candle_time].join('|'),x]));
+      importedRows=[...unique.values()];
+      if(!importedRows.length)throw new Error('No valid OHLC rows found. Supported formats: standard Open/High/Low/Close columns or BLACKSWAN phase grid with CE/PE strike labels, a Time row, and Open/High/Low/Close rows.');
+      importedFileName=file.name;clearImportBtn.disabled=false;
+      const first=importedRows[0];if(first.underlying)index.value=first.underlying;if(first.trade_date)date.value=first.trade_date;
+      const importedTypes=[...new Set(importedRows.map(x=>x.timeframe))];timeframe=importedTypes.length===1?importedTypes[0]:baseTf;
+      one.classList.toggle('active',timeframe==='1m');five.classList.toggle('active',timeframe==='5m');
+      const strikes=[...new Set(importedRows.filter(x=>x.option_type==='CE'||x.option_type==='PE').map(x=>x.strike_price))].sort((a,b)=>a-b);
+      importNote.textContent='Imported '+importedRows.length+' real OHLC rows from '+file.name+' • '+strikes.length+' distinct strikes • '+[...new Set(importedRows.map(x=>x.phase_sheet).filter(Boolean))].length+' phase-grid worksheet(s) • local browser session';
+      await load();await refreshCharts();
+    };
     const checkArchiveStatus=async()=>{status.textContent='Checking live D1 archive and ingestion queue…';try{const qUrl=new URL(api+'/api/price-action/queue-status');qUrl.searchParams.set('index',index.value);qUrl.searchParams.set('date',date.value);const cUrl=new URL(api+'/api/price-action/coverage');cUrl.searchParams.set('index',index.value);const [qr,cr]=await Promise.all([fetch(qUrl,{headers:{Accept:'application/json'},cache:'no-store'}),fetch(cUrl,{headers:{Accept:'application/json'},cache:'no-store'})]);const [q,c]=await Promise.all([parseApiResponse(qr,'Queue status API'),parseApiResponse(cr,'Archive coverage API')]);if(!qr.ok||!q.success)throw new Error(q.message||'Queue status unavailable');if(!cr.ok||!c.success)throw new Error(c.message||'Archive coverage unavailable');const queue=(q.queue||[]).map(x=>x.status+': '+x.jobs+' jobs / '+x.rows_saved+' rows').join(' • ')||'No queue jobs for selected date';const coverage=(c.coverage||[]).map(x=>x.timeframe+': '+x.candle_count+' candles ('+x.first_date+' to '+x.last_date+')').join(' • ')||'No option candles saved in D1';const failure=(q.failures||[]).slice(0,2).map(x=>x.contract_symbol+' '+x.timeframe+': '+x.message).join(' | ');status.textContent='D1 queue • '+queue+' | Option archive • '+coverage+(failure?' | Latest failure: '+failure:'');}catch(e){status.textContent='Archive status unavailable: '+e.message;}};
     const fillExpiryAndDates=async()=>{
       const selectedExpiry=expiry.value||'ALL';
