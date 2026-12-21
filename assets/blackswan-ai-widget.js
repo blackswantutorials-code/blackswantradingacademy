@@ -440,7 +440,7 @@
       }catch(e){status.textContent='Data unavailable: '+e.message;lastRows=[];}
     };
     const refresh=async()=>{await fillExpiryAndDates();await load();await refreshCharts();};
-    importBtn.addEventListener('click',()=>importInput.click());importInput.addEventListener('change',async()=>{try{await importExcelFile(importInput.files?.[0]);}catch(e){status.textContent='Excel import failed: '+e.message;}finally{importInput.value='';}});clearImportBtn.addEventListener('click',async()=>{importedRows=[];importedFileName='';lastRows=[];clearImportBtn.disabled=true;importNote.textContent='Excel/CSV import is local to this browser session. Imported rows are marked separately and are not uploaded to D1.';await load();await refreshCharts();});archiveBtn.addEventListener('click',queueSelectedArchive);
+    importBtn.addEventListener('click',()=>importInput.click());importInput.addEventListener('change',async()=>{try{await importExcelFile(importInput.files?.[0]);}catch(e){status.textContent='Excel import failed: '+e.message;}finally{importInput.value='';}});clearImportBtn.addEventListener('click',async()=>{importedRows=[];importedFileName='';lastRows=[];clearImportBtn.disabled=true;importNote.textContent='Excel/CSV import is local to this browser session. Imported rows are marked separately and are not uploaded to D1.';await load();await refreshCharts();});
     index.addEventListener('change',refresh);
     expiry.addEventListener('change',async()=>{await fillExpiryAndDates();await load();await refreshCharts();});
     date.addEventListener('change',async()=>{previousDate.value=date.value;await load();await refreshCharts();});
@@ -455,6 +455,7 @@
         status.textContent='Selected CE '+ceStrike+' and PE '+peStrike+' queued for permanent 1m / 5m archive. '+d.queued+' series. The scheduled Worker must process the queue before candles appear.';
       }catch(e){status.textContent='Archive queue unavailable: '+e.message;}
     };
+    archiveBtn.addEventListener('click',queueSelectedArchive);
     call.addEventListener('change',load);strike.addEventListener('change',async()=>{await load();await refreshCharts();});[ceChart,peChart].forEach(target=>target.strikeSelect?.addEventListener('change',async()=>{await refreshCharts();await queueSelectedArchive();}));
     one.addEventListener('click',async()=>{timeframe='1m';one.classList.add('active');five.classList.remove('active');await load();await refreshCharts();});five.addEventListener('click',async()=>{timeframe='5m';five.classList.add('active');one.classList.remove('active');await load();await refreshCharts();});
     exportBtn.addEventListener('click',()=>{
