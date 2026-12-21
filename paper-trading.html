@@ -41,6 +41,29 @@ body{background:#07111f;color:#edf5ff}
 .chart-empty{min-height:120px;border:1px dashed #294663;border-radius:10px;display:grid;place-content:center;text-align:center;padding:16px;color:#91a6bd;font-size:12px;line-height:1.7;background:repeating-linear-gradient(0deg,#0b1a2b,#0b1a2b 34px,#102138 35px)}
 @media(max-width:1050px){.layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.layout>.card:nth-child(2){grid-column:1/-1;grid-row:2}.layout>.card:nth-child(3){grid-column:2;grid-row:1}}
 @media(max-width:700px){.layout{grid-template-columns:1fr}.layout>.card:nth-child(2),.layout>.card:nth-child(3){grid-column:auto;grid-row:auto}.market-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.market-tile:last-child{grid-column:1/-1}.chart-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Option-chain moneyness highlighting and centre strike layout */
+.option-chain-table{min-width:1180px;border-collapse:separate;border-spacing:0}
+.option-chain-table th,.option-chain-table td{text-align:center;font-variant-numeric:tabular-nums}
+.option-chain-table thead th{position:sticky;top:0;background:#0c1b2d;z-index:2}
+.option-chain-table .strike-head,.option-chain-table .strike-cell{background:#172c43;border-left:1px solid #35516f;border-right:1px solid #35516f;font-weight:900}
+.option-chain-table .strike-cell{font-size:13px;color:#f4f8ff;min-width:86px}
+.option-chain-table .oc-ltp{font-weight:900;font-size:13px;min-width:82px}
+.option-chain-table .oc-ce-ltp{border-right:2px solid #35516f}
+.option-chain-table .oc-pe-ltp{border-left:2px solid #35516f}
+.option-chain-table .oc-status{font-size:9px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;display:inline-block;padding:3px 6px;border-radius:5px;margin-top:4px}
+.option-chain-table .oc-itm{background:rgba(25,199,132,.105);box-shadow:inset 0 0 0 1px rgba(25,199,132,.16)}
+.option-chain-table .oc-itm .oc-status{background:#124b38;color:#7cf0bd}
+.option-chain-table .oc-atm{background:rgba(245,185,66,.16);box-shadow:inset 0 0 0 1px rgba(245,185,66,.38)}
+.option-chain-table .oc-atm .oc-status{background:#624716;color:#ffe09a}
+.option-chain-table .oc-otm{background:rgba(91,156,255,.10);box-shadow:inset 0 0 0 1px rgba(91,156,255,.15)}
+.option-chain-table .oc-otm .oc-status{background:#183d69;color:#a9d0ff}
+.option-chain-table .strike-cell .oc-status{background:#624716;color:#ffe09a}
+.option-chain-table .oc-trade{min-width:100px}
+.option-chain-legend{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px}
+.option-chain-legend span{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid #294663;border-radius:7px;background:#0b1a2b;color:#c9d9eb;font-size:10px;font-weight:800}
+.option-chain-legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.option-chain-legend .itm-dot{background:#19c784}.option-chain-legend .atm-dot{background:#f5b942}.option-chain-legend .otm-dot{background:#5b9cff}
 </style>
   <link rel="stylesheet" href="/assets/dark-blue-theme.css?v=1">
   <link rel="stylesheet" href="/assets/blackswan-design-system.css?v=1">
@@ -202,13 +225,23 @@ function renderChain(){
  const rows=Array.isArray(data.rows)?data.rows:[];
  const greekMap=new Map((optionGreekData?.rows||[]).map(item=>[Number(item.strike)+":"+item.optionType,item]));
  const greek=(strike,type,key)=>{const value=greekMap.get(Number(strike)+":"+type)?.[key];return value==null?"—":Number(value).toFixed(4)};
+ const spot=Number(data.spot?.ltp)||0,atm=Number(data.atmStrike)||0;
+ const moneyness=(strike,type)=>{
+  const s=Number(strike);
+  if(atm&&s===atm)return "ATM";
+  if(!spot)return "OTM";
+  return type==="CE"?(s<spot?"ITM":"OTM"):(s>spot?"ITM":"OTM");
+ };
+ const sideCell=(value,type,status)=>'<td class="oc-'+status.toLowerCase()+'">'+value+'<span class="oc-status">'+status+'</span></td>';
  $("chainRows").innerHTML=rows.map(row=>{
   const ce=row.ce||{},pe=row.pe||{};
   const ceLtp=ce.ltp==null?"—":fmt(ce.ltp),peLtp=pe.ltp==null?"—":fmt(pe.ltp);
   const ceSymbol=ce.symbol||"",peSymbol=pe.symbol||"";
   const ceButton=ce.ltp!=null&&ceSymbol?'<button class="btn soft" data-opt="'+escapeHtml(ceSymbol)+'" data-price="'+Number(ce.ltp)+'">CE</button>':"—";
   const peButton=pe.ltp!=null&&peSymbol?'<button class="btn soft" data-opt="'+escapeHtml(peSymbol)+'" data-price="'+Number(pe.ltp)+'">PE</button>':"—";
-  return '<tr><td>'+ceLtp+'</td><td>'+fmt(ce.openInterest??0)+'</td><td>'+fmt(ce.volume??0)+'</td><td>'+greek(row.strike,"CE","delta")+'</td><td>'+greek(row.strike,"CE","theta")+'</td><td>'+greek(row.strike,"CE","vega")+'</td><td><b>'+fmt(row.strike)+'</b></td><td>'+greek(row.strike,"PE","delta")+'</td><td>'+greek(row.strike,"PE","theta")+'</td><td>'+greek(row.strike,"PE","vega")+'</td><td>'+fmt(pe.volume??0)+'</td><td>'+fmt(pe.openInterest??0)+'</td><td>'+peLtp+'</td><td>'+ceButton+' '+peButton+'</td></tr>';
+  const ceStatus=moneyness(row.strike,"CE"),peStatus=moneyness(row.strike,"PE");
+  const strikeStatus=Number(row.strike)===atm?"ATM":"";
+  return '<tr>'+sideCell(greek(row.strike,"CE","delta"),"CE",ceStatus)+sideCell(greek(row.strike,"CE","theta"),"CE",ceStatus)+sideCell(greek(row.strike,"CE","vega"),"CE",ceStatus)+sideCell(fmt(ce.volume??0),"CE",ceStatus)+sideCell(fmt(ce.openInterest??0),"CE",ceStatus)+'<td class="oc-ltp oc-ce-ltp oc-'+ceStatus.toLowerCase()+'">'+ceLtp+'</td><td class="strike-cell">'+fmt(row.strike)+(strikeStatus?'<span class="oc-status">ATM</span>':"")+'</td><td class="oc-ltp oc-pe-ltp oc-'+peStatus.toLowerCase()+'">'+peLtp+'</td>'+sideCell(fmt(pe.openInterest??0),"PE",peStatus)+sideCell(fmt(pe.volume??0),"PE",peStatus)+sideCell(greek(row.strike,"PE","vega"),"PE",peStatus)+sideCell(greek(row.strike,"PE","theta"),"PE",peStatus)+sideCell(greek(row.strike,"PE","delta"),"PE",peStatus)+'<td class="oc-trade">'+ceButton+' '+peButton+'</td></tr>';
  }).join("")||'<tr><td colspan="14" class="empty">No broker contracts returned for this expiry.</td></tr>';
  document.querySelectorAll("#chainRows [data-opt]").forEach(button=>button.onclick=()=>{
   const symbol=button.dataset.opt,px=Number(button.dataset.price);
