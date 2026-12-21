@@ -104,9 +104,10 @@ body{background:#07111f;color:#edf5ff}
 <div class="card" id="optionChain" style="margin-top:14px">
 <div class="rowhead"><h2>Angel One Option Chain</h2><span class="pill" id="optionFeedStatus">CONNECTING TO BROKER</span></div>
 <div class="toolbar"><select id="optionUnderlying"><option value="NIFTY50">NIFTY 50</option><option value="BANKNIFTY">BANKNIFTY</option><option value="FINNIFTY">FINNIFTY</option><option value="MIDCAPNIFTY">MIDCPNIFTY</option><option value="SENSEX">SENSEX</option><option value="BANKEX">BANKEX</option></select><select id="expiry" aria-label="Option expiry"><option value="">Loading expiries…</option></select><select id="optionRange" aria-label="Strike range"><option value="ALL">All strikes</option><option value="30">ATM ±30</option><option value="20">ATM ±20</option><option value="10">ATM ±10</option><option value="5">ATM ±5</option></select><button class="btn soft" id="refreshOptionChain" type="button">Refresh</button><button class="btn soft" id="exportGreeks1m" type="button">Export 1m CSV</button><button class="btn soft" id="exportGreeks5m" type="button">Export 5m CSV</button></div>
+<div class="option-chain-legend" aria-label="Option moneyness legend"><span><i class="itm-dot"></i> ITM · In The Money</span><span><i class="atm-dot"></i> ATM · At The Money</span><span><i class="otm-dot"></i> OTM · Out Of The Money</span></div>
 <div class="chart-metrics"><div><small>SPOT LTP</small><b id="optionSpot">—</b></div><div><small>ATM STRIKE</small><b id="optionAtm">—</b></div><div><small>PUT / CALL OI</small><b id="optionPcr">—</b></div><div><small>LAST UPDATED</small><b id="optionUpdated">Waiting…</b></div></div>
 <div class="rowhead"><span class="muted" id="optionFeedNote">Fetching Angel One broker quotes…</span><span class="muted" id="optionCounts"></span></div>
-<div class="tablewrap"><table><thead><tr><th>CE LTP</th><th>CE OI</th><th>CE Vol</th><th>CE Delta</th><th>CE Theta</th><th>CE Vega</th><th>Strike</th><th>PE Delta</th><th>PE Theta</th><th>PE Vega</th><th>PE Vol</th><th>PE OI</th><th>PE LTP</th><th>Trade</th></tr></thead><tbody id="chainRows"><tr><td colspan="14" class="empty">Connecting to Angel One…</td></tr></tbody></table></div><p class="footnote" id="greekFeedNote">Greeks source and snapshot status will appear here. NSE Greeks are supplied by Angel One; BSE Greeks are not estimated.</p>
+<div class="tablewrap"><table class="option-chain-table"><thead><tr><th>CE Delta</th><th>CE Theta</th><th>CE Vega</th><th>CE Vol</th><th>CE OI</th><th>CE LTP</th><th class="strike-head">Strike</th><th>PE LTP</th><th>PE OI</th><th>PE Vol</th><th>PE Vega</th><th>PE Theta</th><th>PE Delta</th><th>Trade</th></tr></thead><tbody id="chainRows"><tr><td colspan="14" class="empty">Connecting to Angel One…</td></tr></tbody></table></div><p class="footnote" id="greekFeedNote">Greeks source and snapshot status will appear here. NSE Greeks are supplied by Angel One; BSE Greeks are not estimated.</p>
 <p class="footnote">Quotes are fetched from Angel One SmartAPI FULL QUOTE. During market hours the chain refreshes automatically; after hours it shows the last broker data available. Paper trades are virtual only and never send broker orders. Quote polling is not tick-by-tick WebSocket streaming.</p>
 </div>
 <div class="card" id="accountBook" style="margin-top:14px">
@@ -301,7 +302,7 @@ async function refreshOptionChain(){
  }catch(error){
   $("optionFeedStatus").textContent="BROKER FEED ERROR";
   $("optionFeedNote").textContent=String(error.message||"Option Chain request failed").slice(0,180);
-  $("chainRows").innerHTML='<tr><td colspan="8" class="empty">Live broker data unavailable. No demo premiums or OI are displayed.</td></tr>';
+  $("chainRows").innerHTML='<tr><td colspan="14" class="empty">Live broker data unavailable. No demo premiums or OI are displayed.</td></tr>';
  }finally{
   optionChainBusy=false;
   scheduleOptionRefresh();
