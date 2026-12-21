@@ -448,10 +448,11 @@
             timeCols.forEach(({ci,tm,type})=>{const val=excelNumber(cells[ci]);if(Number.isFinite(val)&&cellText(cells[ci])!==''){values[key][type+'|'+tm]=val;}});
             if(Object.keys(values.OPEN).length&&Object.keys(values.HIGH).length&&Object.keys(values.LOW).length&&Object.keys(values.CLOSE).length)break;
           }
+          let phaseName=sheetName;for(let back=ri-1;back>=Math.max(0,ri-8);back--){const label=(matrix[back]||[]).map(cellText).find(v=>/\b\d{1,2}[:.]\d{2}\s*(?:TO|[-–])\s*\d{1,2}[:.]\d{2}\b/i.test(v));if(label){phaseName=label;break;}}
           for(const side of ['CE','PE']){
             const strikeValue=side==='CE'?ceStrike:peStrike;if(!strikeValue)continue;
             const times=[...new Set(timeCols.filter(x=>x.type===side).map(x=>x.tm))];
-            for(const tm of times){const k=side+'|'+tm;const candle=[values.OPEN[k],values.HIGH[k],values.LOW[k],values.CLOSE[k]];if(!candle.every(Number.isFinite))continue;parsed.push({underlying:baseIndex,trade_date:baseDate,expiry_date:'',timeframe:baseTf,option_type:side,strike_price:strikeValue,candle_time:tm,open:candle[0],high:candle[1],low:candle[2],close:candle[3],volume:0,source:'USER_EXCEL_IMPORT_PHASE_GRID',phase_sheet:sheetName});}
+            for(const tm of times){const k=side+'|'+tm;const candle=[values.OPEN[k],values.HIGH[k],values.LOW[k],values.CLOSE[k]];if(!candle.every(Number.isFinite))continue;parsed.push({underlying:baseIndex,trade_date:baseDate,expiry_date:'',timeframe:baseTf,option_type:side,strike_price:strikeValue,candle_time:tm,open:candle[0],high:candle[1],low:candle[2],close:candle[3],volume:0,source:'USER_EXCEL_IMPORT_PHASE_GRID',phase_sheet:sheetName,phase_name:phaseName});}
           }
         }
       }
