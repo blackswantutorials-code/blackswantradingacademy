@@ -1125,39 +1125,88 @@ async function runPriceActionIngestion(env) {
   const cooldown = await env.ANGEL_CACHE.get("price-action-api-cooldown", "json");
   if (Number(cooldown?.until || 0) > Date.now()) return;
 
-  // Read today's index coverage in one D1 query instead of 12 sequential COUNT queries.
-  const coverage = await env.PAPER_DB.prepare(
-    "SELECT DISTINCT underlying, timeframe FROM price_action_index_candles WHERE trade_date=?"
-  ).bind(tradeDate).all();
-  const existingPairs = new Set(
-    (coverage.results || []).map(row => `${row.underlying}:${row.timeframe}`)
-  );
-  const missingPairs = indices.flatMap(index =>
-    ["1m", "5m"].map(timeframe => ({ index, timeframe }))
-  ).filter(pair => !existingPairs.has(`${pair.index}:${pair.timeframe}`));
+  // Refresh index candles throughout the session. A single saved candle does not
+  // mean that an index/timeframe is complete; keep updating until the latest
+  // candle is fresh, then finalize partial sessions after the market closes.
+  const localClockParts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  }).formatToParts(new Date());
+  const localHour = Number(localClockParts.find(part => part.type === "hour")?.value || 0);
+  const localMinute = Number(localClockParts.find(part => part.type === "minute")?.value || 0);
+  const minuteOfDay = localHour * 60 + localMinute;
+  const marketSessionOpen = minuteOfDay >= 9 * 60 + 15 && minuteOfDay <= 15 * 60 + 30;
+  const afterMarketClose = minuteOfDay > 15 * 60 + 30;
 
-  if (missingPairs.length) {
+  const coverage = await env.PAPER_DB.prepare(
+    `SELECT underlying, timeframe, COUNT(*) AS candle_count, MAX(candle_time) AS last_candle_time
+     FROM price_action_index_candles WHERE trade_date=?
+     GROUP BY underlying, timeframe`
+  ).bind(tradeDate).all();
+  const coverageByPair = new Map(
+    (coverage.results || []).map(row => [`${row.underlying}:${row.timeframe}`, row])
+  );
+  const allPairs = indices.flatMap(index =>
+    ["1m", "5m"].map(timeframe => ({ index, timeframe }))
+  );
+  const stalePairs = allPairs.filter(pair => {
+    const row = coverageByPair.get(`${pair.index}:${pair.timeframe}`);
+    if (!row) return marketSessionOpen || afterMarketClose;
+    const [hour, minute] = String(row.last_candle_time || "00:00").split(":").map(Number);
+    const lastMinute = hour * 60 + minute;
+    if (marketSessionOpen) {
+      const freshnessMinutes = pair.timeframe === "1m" ? 3 : 8;
+      return minuteOfDay - lastMinute >= freshnessMinutes;
+    }
+    if (afterMarketClose) {
+      const minimumRows = pair.timeframe === "1m" ? 250 : 45;
+      const expectedLastMinute = pair.timeframe === "1m" ? 15 * 60 + 25 : 15 * 60 + 25;
+      return Number(row.candle_count || 0) < minimumRows || lastMinute < expectedLastMinute;
+    }
+    return false;
+  });
+
+  // One index/timeframe history request per cron tick keeps Angel One usage
+  // controlled while ensuring partial intraday responses are refreshed.
+  const eligiblePairs = [];
+  for (const pair of stalePairs) {
+    const key = `${pair.index}:${pair.timeframe}:${tradeDate}`;
+    const attemptKey = `price-action-index-attempt:${key}`;
+    const noDataKey = `price-action-index-no-data:${key}`;
+    if (!marketSessionOpen && !coverageByPair.has(`${pair.index}:${pair.timeframe}`) &&
+        await env.ANGEL_CACHE.get(noDataKey)) continue;
+    if (await env.ANGEL_CACHE.get(attemptKey)) continue;
+    eligiblePairs.push({ ...pair, attemptKey, noDataKey });
+  }
+
+  if (eligiblePairs.length) {
     const cursor = Number(await env.ANGEL_CACHE.get("price-action-index-cursor") || 0);
-    const pair = missingPairs[cursor % missingPairs.length];
+    const pair = eligiblePairs[cursor % eligiblePairs.length];
     await env.ANGEL_CACHE.put(
       "price-action-index-cursor",
-      String((cursor + 1) % missingPairs.length),
+      String((cursor + 1) % eligiblePairs.length),
       { expirationTtl: 86400 }
     );
+    await env.ANGEL_CACHE.put(pair.attemptKey, String(Date.now()), {
+      expirationTtl: marketSessionOpen ? 120 : 600
+    });
     try {
       const saved = await ingestPriceActionIndex(env, request, pair.index, tradeDate, pair.timeframe);
-      console.log("Price Action index saved:", pair.index, pair.timeframe, saved);
+      if (saved > 0) await env.ANGEL_CACHE.delete(pair.noDataKey);
+      else if (afterMarketClose) {
+        await env.ANGEL_CACHE.put(pair.noDataKey, "1", { expirationTtl: 86400 });
+      }
+      console.log("Price Action index refreshed:", pair.index, pair.timeframe, saved);
     } catch (error) {
-      console.log("Price Action index ingestion:", pair.index, pair.timeframe, error.message || error);
+      console.log("Price Action index refresh failed:", pair.index, pair.timeframe, error.message || error);
       if (isRateLimit(error.message)) {
         await env.ANGEL_CACHE.put(
           "price-action-api-cooldown",
           JSON.stringify({ until: Date.now() + 120000, reason: String(error.message).slice(0, 180) }),
           { expirationTtl: 180 }
         );
+        return;
       }
     }
-    return;
   }
 
   // Seed phase selections for one underlying per run, not all six on every minute.
