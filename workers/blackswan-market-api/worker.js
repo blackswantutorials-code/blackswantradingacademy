@@ -982,7 +982,7 @@ async function ingestPriceActionContract(env, request, contract, index, tradeDat
       (underlying,trade_date,expiry_date,timeframe,option_type,strike_price,candle_time,open,high,low,close,volume,source)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
       ON CONFLICT(underlying,expiry_date,trade_date,timeframe,option_type,strike_price,candle_time)
-      DO UPDATE SET open=excluded.open,high=excluded.high,low=excluded.low,close=excluded.close,volume=excluded.volume,source=excluded.source,updated_at=CURRENT_TIMESTAMP`)
+      DO NOTHING`)
       .bind(index,tradeDate,contract.expiry,timeframe,contract.optionType,contract.strike,candleTime,...values.slice(0,4),Number(values[4]||0),"ANGEL_ONE_SMARTAPI");
   }).filter(Boolean);
   if (statements.length) await env.PAPER_DB.batch(statements);
@@ -1012,7 +1012,7 @@ async function ingestPriceActionIndex(env, request, index, tradeDate, timeframe)
       (underlying,trade_date,timeframe,candle_time,open,high,low,close,volume,source)
       VALUES (?,?,?,?,?,?,?,?,?,?)
       ON CONFLICT(underlying,trade_date,timeframe,candle_time)
-      DO UPDATE SET open=excluded.open,high=excluded.high,low=excluded.low,close=excluded.close,volume=excluded.volume,source=excluded.source,updated_at=CURRENT_TIMESTAMP`)
+      DO NOTHING`)
       .bind(index, tradeDate, timeframe, candleTime, ...values.slice(0, 4), Number(values[4] || 0), "ANGEL_ONE_SMARTAPI");
   }).filter(Boolean);
   if (statements.length) await env.PAPER_DB.batch(statements);
@@ -1114,6 +1114,19 @@ async function seedPriceActionQueue(env, index, tradeDate) {
   return statements.length;
 }
 
+function isD1WriteLimit(message) {
+  return /D1_ERROR:.*row write limit|exceeded D1's free tier daily row write limit|row write limit/i.test(String(message || ""));
+}
+
+async function pausePriceActionUntilD1Reset(env, reason) {
+  const now = new Date();
+  const resetAt = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+  const ttl = Math.max(60, Math.ceil((resetAt - now.getTime()) / 1000));
+  await env.ANGEL_CACHE.put("price-action-d1-write-cooldown", JSON.stringify({
+    until: resetAt, reason: String(reason || "D1 daily row write limit reached").slice(0, 180)
+  }), { expirationTtl: ttl });
+}
+
 async function runPriceActionIngestion(env) {
   if (!env.PAPER_DB || !env.ANGEL_CACHE) return;
   const request = new Request("https://blackswan-market-api.blackswantutorials.workers.dev/");
@@ -1127,6 +1140,8 @@ async function runPriceActionIngestion(env) {
   }), { expirationTtl: 86400 });
   const cooldown = await env.ANGEL_CACHE.get("price-action-api-cooldown", "json");
   if (Number(cooldown?.until || 0) > Date.now()) return;
+  const d1Cooldown = await env.ANGEL_CACHE.get("price-action-d1-write-cooldown", "json");
+  if (Number(d1Cooldown?.until || 0) > Date.now()) return;
 
   // Refresh index candles throughout the session. A single saved candle does not
   // mean that an index/timeframe is complete; keep updating until the latest
@@ -1211,6 +1226,10 @@ async function runPriceActionIngestion(env) {
         reason: String(error.message || error).slice(0, 160)
       }), { expirationTtl: 86400 });
       console.log("Price Action index refresh failed:", selectedPair.index, selectedPair.timeframe, error.message || error);
+      if (isD1WriteLimit(error.message)) {
+        await pausePriceActionUntilD1Reset(env, error.message);
+        return;
+      }
       if (isRateLimit(error.message)) {
         await env.ANGEL_CACHE.put(
           "price-action-api-cooldown",
@@ -1294,6 +1313,11 @@ async function runPriceActionIngestion(env) {
     console.log("Price Action option candles archived:", job.underlying, job.trade_date, job.expiry_date, job.option_type, job.strike_price, job.timeframe, saved);
   } catch (error) {
     const message = String(error.message || error).slice(0, 500);
+    if (isD1WriteLimit(message)) {
+      await pausePriceActionUntilD1Reset(env, message);
+      console.log("Price Action ingestion paused until D1 daily reset:", message.slice(0, 160));
+      return;
+    }
     if (isRateLimit(message)) {
       await env.PAPER_DB.prepare(`UPDATE price_action_ingestion_queue
         SET status='FAILED',message=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(message, job.id).run();
@@ -1423,15 +1447,21 @@ async function priceActionApi(request, env, headers) {
         .bind(index,date).all();
       const recent = await env.PAPER_DB.prepare("SELECT contract_symbol,timeframe,option_type,strike_price,status,attempts,rows_saved,message,updated_at FROM price_action_ingestion_queue WHERE underlying=? AND trade_date=? ORDER BY updated_at DESC LIMIT 5")
         .bind(index,date).all();
-      const [lastScheduledTick, lastIngestionRun, lastIndexRefresh, cooldown] = await Promise.all([
+      const [lastScheduledTick, lastIngestionRun, lastIndexRefresh, cooldown, d1Cooldown] = await Promise.all([
         env.ANGEL_CACHE.get("price-action-cron-last-fired", "json"),
         env.ANGEL_CACHE.get("price-action-last-ingestion-run", "json"),
         env.ANGEL_CACHE.get("price-action-last-index-refresh", "json"),
-        env.ANGEL_CACHE.get("price-action-api-cooldown", "json")
+        env.ANGEL_CACHE.get("price-action-api-cooldown", "json"),
+        env.ANGEL_CACHE.get("price-action-d1-write-cooldown", "json")
       ]);
       return response({
         success:true,index,date,queue:result.results||[],failures:failures.results||[],recent:recent.results||[],
-        diagnostics:{lastScheduledTick,lastIngestionRun,lastIndexRefresh,cooldownActive:Number(cooldown?.until||0)>Date.now()}
+        diagnostics:{
+          lastScheduledTick,lastIngestionRun,lastIndexRefresh,
+          cooldownActive:Number(cooldown?.until||0)>Date.now(),
+          d1WriteLimitActive:Number(d1Cooldown?.until||0)>Date.now(),
+          d1WriteLimitUntil:d1Cooldown?.until||null
+        }
       },200,headers);
     }
     if (url.pathname === "/api/price-action/coverage") {
