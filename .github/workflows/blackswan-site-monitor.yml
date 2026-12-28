@@ -178,7 +178,8 @@ jobs:
               coverage: coverage.coverage,
               todayIndexCandles1m: indexData.count,
               todayQueue: queue.queue,
-              todayFailures: queue.failures || []
+              todayFailures: queue.failures || [],
+              diagnostics: queue.diagnostics || null
             };
           }));
           console.log(JSON.stringify({
