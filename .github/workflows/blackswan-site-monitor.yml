@@ -149,22 +149,34 @@ jobs:
             const queueUrl = new URL(base + '/api/price-action/queue-status');
             queueUrl.searchParams.set('index', index);
             queueUrl.searchParams.set('date', tradeDate);
-            const [coverageResponse, queueResponse] = await Promise.all([
+            const indexUrl = new URL(base + '/api/price-action/index-candles');
+            indexUrl.searchParams.set('index', index);
+            indexUrl.searchParams.set('date', tradeDate);
+            indexUrl.searchParams.set('timeframe', '1m');
+            const [coverageResponse, queueResponse, indexResponse] = await Promise.all([
               fetch(coverageUrl, { signal: AbortSignal.timeout(45000) }),
-              fetch(queueUrl, { signal: AbortSignal.timeout(45000) })
+              fetch(queueUrl, { signal: AbortSignal.timeout(45000) }),
+              fetch(indexUrl, { signal: AbortSignal.timeout(45000) })
             ]);
             if (!coverageResponse.ok) throw new Error(index + ' coverage HTTP ' + coverageResponse.status);
             if (!queueResponse.ok) throw new Error(index + ' queue HTTP ' + queueResponse.status);
-            const [coverage, queue] = await Promise.all([coverageResponse.json(), queueResponse.json()]);
+            if (!indexResponse.ok) throw new Error(index + ' index candles HTTP ' + indexResponse.status);
+            const [coverage, queue, indexData] = await Promise.all([
+              coverageResponse.json(), queueResponse.json(), indexResponse.json()
+            ]);
             if (coverage.success !== true || !Array.isArray(coverage.coverage)) {
               throw new Error(index + ' returned invalid coverage payload');
             }
             if (queue.success !== true || !Array.isArray(queue.queue)) {
               throw new Error(index + ' returned invalid queue payload');
             }
+            if (indexData.success !== true || !Array.isArray(indexData.rows)) {
+              throw new Error(index + ' returned invalid index candle payload');
+            }
             return {
               index,
               coverage: coverage.coverage,
+              todayIndexCandles1m: indexData.count,
               todayQueue: queue.queue,
               todayFailures: queue.failures || []
             };
