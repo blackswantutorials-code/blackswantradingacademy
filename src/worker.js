@@ -80,12 +80,6 @@ async function fetchFeed(feed) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    // Serve the Finance News document directly through the Worker asset binding.
-    // This avoids the extensionless <-> .html rewrite loop on the public route.
-    if (url.pathname === "/finance-news" || url.pathname === "/finance-news/") {
-      const assetUrl = new URL("/finance-news.html", url);
-      return env.ASSETS.fetch(new Request(assetUrl, request));
-    }
     if (url.pathname !== "/api/finance-news") return env.ASSETS.fetch(request);
 
     if (request.method !== "GET") {
