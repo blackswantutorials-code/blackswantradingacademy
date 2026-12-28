@@ -4,11 +4,6 @@ on:
   pull_request:
     branches:
       - main
-    paths:
-      - "src/**"
-      - "wrangler.jsonc"
-      - "wrangler.*.jsonc"
-      - ".github/workflows/**"
   workflow_dispatch:
 
 permissions:
@@ -34,6 +29,9 @@ jobs:
 
       - name: Check Worker JavaScript syntax
         run: node --check src/worker.js
+
+      - name: Check BLACKSWAN AI widget JavaScript syntax
+        run: node --check assets/blackswan-ai-widget.js
 
       - name: Validate Cloudflare Worker configuration
         run: npx wrangler deploy --dry-run --outdir /tmp/blackswan-wrangler-dry-run --config wrangler.jsonc
