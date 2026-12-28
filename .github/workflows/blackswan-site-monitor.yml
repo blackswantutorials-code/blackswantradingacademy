@@ -6,7 +6,13 @@ on:
       - main
     paths:
       - '**/*.html'
+      - 'assets/**'
+      - 'ai/**'
       - 'workers/blackswan-market-api/**'
+      - 'workers/blackswan-ai/**'
+      - '_redirects'
+      - '_headers'
+      - 'wrangler.jsonc'
       - '.github/workflows/blackswan-site-monitor.yml'
   workflow_dispatch:
   schedule:
@@ -24,7 +30,7 @@ jobs:
   smoke-test:
     name: Browser and live API smoke tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -39,33 +45,57 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
 
-      - name: Check live website in Chromium
+      - name: Check all public website routes in Chromium
         run: |
           node --input-type=module <<'NODE'
           import { chromium } from 'playwright';
 
+          const routes = [
+            { name: 'homepage', path: '/' },
+            { name: 'option-chain-paper-trading', path: '/paper-trading' },
+            { name: 'price-action', path: '/ai/?module=price-action' },
+            { name: 'finance-news', path: '/finance-news' },
+            { name: 'study-notes', path: '/study-notes.html' },
+            { name: 'student-login', path: '/auth' }
+          ];
+
           const browser = await chromium.launch({ headless: true });
+          const failures = [];
           try {
             const page = await browser.newPage();
-            const response = await page.goto('https://blackswantutorials.in/', {
-              waitUntil: 'domcontentloaded',
-              timeout: 60000
-            });
-            if (!response || response.status() >= 400) {
-              throw new Error('Homepage returned HTTP ' + (response?.status() ?? 'no response'));
+            page.setDefaultNavigationTimeout(60000);
+            for (const route of routes) {
+              try {
+                const response = await page.goto('https://blackswantutorials.in' + route.path, {
+                  waitUntil: 'domcontentloaded',
+                  timeout: 60000
+                });
+                if (!response || response.status() >= 400) {
+                  throw new Error('HTTP ' + (response?.status() ?? 'no response'));
+                }
+                await page.locator('body').waitFor({ state: 'visible', timeout: 15000 });
+                const title = (await page.title()).trim();
+                const bodyText = (await page.locator('body').innerText()).trim();
+                if (!title) throw new Error('Page title is empty');
+                if (bodyText.length < 30) throw new Error('Page body appears unexpectedly empty');
+                console.log(JSON.stringify({
+                  check: route.name,
+                  status: response.status(),
+                  finalUrl: page.url(),
+                  title,
+                  visibleTextCharacters: bodyText.length
+                }));
+              } catch (error) {
+                failures.push({ route: route.name, path: route.path, error: String(error) });
+                console.error(JSON.stringify({ check: route.name, failed: String(error) }));
+              }
             }
-            const title = (await page.title()).trim();
-            const bodyText = (await page.locator('body').innerText()).trim();
-            if (!title) throw new Error('Homepage title is empty');
-            if (bodyText.length < 40) throw new Error('Homepage body appears unexpectedly empty');
-            console.log(JSON.stringify({
-              check: 'homepage',
-              status: response.status(),
-              title,
-              visibleTextCharacters: bodyText.length
-            }, null, 2));
           } finally {
             await browser.close();
+          }
+          if (failures.length) {
+            console.error(JSON.stringify({ failedRoutes: failures }, null, 2));
+            process.exit(1);
           }
           NODE
 
@@ -90,5 +120,24 @@ jobs:
             source: data.source ?? 'not reported',
             quoteCount: data.quotes.length,
             symbols: data.quotes.map(q => q.symbol)
+          }, null, 2));
+          NODE
+
+      - name: Check Price Action archive API
+        run: |
+          node --input-type=module <<'NODE'
+          const url = 'https://blackswan-market-api.blackswantutorials.workers.dev/api/price-action/coverage?index=NIFTY50';
+          const response = await fetch(url, { signal: AbortSignal.timeout(45000) });
+          if (!response.ok) throw new Error('Price Action coverage API returned HTTP ' + response.status);
+          const data = await response.json();
+          if (data.success !== true || !Array.isArray(data.coverage)) {
+            throw new Error('Price Action coverage API returned an invalid payload: ' + JSON.stringify(data));
+          }
+          console.log(JSON.stringify({
+            check: 'price-action-archive',
+            status: response.status,
+            index: data.index,
+            coverage: data.coverage,
+            note: data.note
           }, null, 2));
           NODE
