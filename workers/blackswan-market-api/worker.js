@@ -1167,37 +1167,38 @@ async function runPriceActionIngestion(env) {
 
   // One index/timeframe history request per cron tick keeps Angel One usage
   // controlled while ensuring partial intraday responses are refreshed.
-  const eligiblePairs = [];
-  for (const pair of stalePairs) {
-    const key = `${pair.index}:${pair.timeframe}:${tradeDate}`;
+  const stalePairKeys = new Set(stalePairs.map(pair => `${pair.index}:${pair.timeframe}`));
+  const cursor = Number(await env.ANGEL_CACHE.get("price-action-index-cursor") || 0) % allPairs.length;
+  let selectedPair = null;
+  for (let offset = 0; offset < allPairs.length; offset++) {
+    const pairIndex = (cursor + offset) % allPairs.length;
+    const candidate = allPairs[pairIndex];
+    const pairKey = `${candidate.index}:${candidate.timeframe}`;
+    if (!stalePairKeys.has(pairKey)) continue;
+    const key = `${pairKey}:${tradeDate}`;
     const attemptKey = `price-action-index-attempt:${key}`;
     const noDataKey = `price-action-index-no-data:${key}`;
-    if (!marketSessionOpen && !coverageByPair.has(`${pair.index}:${pair.timeframe}`) &&
+    if (!marketSessionOpen && !coverageByPair.has(pairKey) &&
         await env.ANGEL_CACHE.get(noDataKey)) continue;
     if (await env.ANGEL_CACHE.get(attemptKey)) continue;
-    eligiblePairs.push({ ...pair, attemptKey, noDataKey });
+    selectedPair = { ...candidate, attemptKey, noDataKey, nextCursor: (pairIndex + 1) % allPairs.length };
+    break;
   }
 
-  if (eligiblePairs.length) {
-    const cursor = Number(await env.ANGEL_CACHE.get("price-action-index-cursor") || 0);
-    const pair = eligiblePairs[cursor % eligiblePairs.length];
-    await env.ANGEL_CACHE.put(
-      "price-action-index-cursor",
-      String((cursor + 1) % eligiblePairs.length),
-      { expirationTtl: 86400 }
-    );
-    await env.ANGEL_CACHE.put(pair.attemptKey, String(Date.now()), {
+  if (selectedPair) {
+    await env.ANGEL_CACHE.put("price-action-index-cursor", String(selectedPair.nextCursor), { expirationTtl: 86400 });
+    await env.ANGEL_CACHE.put(selectedPair.attemptKey, String(Date.now()), {
       expirationTtl: marketSessionOpen ? 120 : 600
     });
     try {
-      const saved = await ingestPriceActionIndex(env, request, pair.index, tradeDate, pair.timeframe);
-      if (saved > 0) await env.ANGEL_CACHE.delete(pair.noDataKey);
+      const saved = await ingestPriceActionIndex(env, request, selectedPair.index, tradeDate, selectedPair.timeframe);
+      if (saved > 0) await env.ANGEL_CACHE.delete(selectedPair.noDataKey);
       else if (afterMarketClose) {
-        await env.ANGEL_CACHE.put(pair.noDataKey, "1", { expirationTtl: 86400 });
+        await env.ANGEL_CACHE.put(selectedPair.noDataKey, "1", { expirationTtl: 86400 });
       }
-      console.log("Price Action index refreshed:", pair.index, pair.timeframe, saved);
+      console.log("Price Action index refreshed:", selectedPair.index, selectedPair.timeframe, saved);
     } catch (error) {
-      console.log("Price Action index refresh failed:", pair.index, pair.timeframe, error.message || error);
+      console.log("Price Action index refresh failed:", selectedPair.index, selectedPair.timeframe, error.message || error);
       if (isRateLimit(error.message)) {
         await env.ANGEL_CACHE.put(
           "price-action-api-cooldown",
