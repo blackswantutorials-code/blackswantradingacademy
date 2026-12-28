@@ -137,21 +137,41 @@ jobs:
           }, null, 2));
           NODE
 
-      - name: Check Price Action archive API
+      - name: Check Price Action archive coverage and queue
         run: |
           node --input-type=module <<'NODE'
-          const url = 'https://blackswan-market-api.blackswantutorials.workers.dev/api/price-action/coverage?index=NIFTY50';
-          const response = await fetch(url, { signal: AbortSignal.timeout(45000) });
-          if (!response.ok) throw new Error('Price Action coverage API returned HTTP ' + response.status);
-          const data = await response.json();
-          if (data.success !== true || !Array.isArray(data.coverage)) {
-            throw new Error('Price Action coverage API returned an invalid payload: ' + JSON.stringify(data));
-          }
+          const base = 'https://blackswan-market-api.blackswantutorials.workers.dev';
+          const indices = ['NIFTY50', 'BANKNIFTY', 'SENSEX', 'BANKEX', 'FINNIFTY', 'MIDCAPNIFTY'];
+          const tradeDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+          const results = await Promise.all(indices.map(async index => {
+            const coverageUrl = new URL(base + '/api/price-action/coverage');
+            coverageUrl.searchParams.set('index', index);
+            const queueUrl = new URL(base + '/api/price-action/queue-status');
+            queueUrl.searchParams.set('index', index);
+            queueUrl.searchParams.set('date', tradeDate);
+            const [coverageResponse, queueResponse] = await Promise.all([
+              fetch(coverageUrl, { signal: AbortSignal.timeout(45000) }),
+              fetch(queueUrl, { signal: AbortSignal.timeout(45000) })
+            ]);
+            if (!coverageResponse.ok) throw new Error(index + ' coverage HTTP ' + coverageResponse.status);
+            if (!queueResponse.ok) throw new Error(index + ' queue HTTP ' + queueResponse.status);
+            const [coverage, queue] = await Promise.all([coverageResponse.json(), queueResponse.json()]);
+            if (coverage.success !== true || !Array.isArray(coverage.coverage)) {
+              throw new Error(index + ' returned invalid coverage payload');
+            }
+            if (queue.success !== true || !Array.isArray(queue.queue)) {
+              throw new Error(index + ' returned invalid queue payload');
+            }
+            return {
+              index,
+              coverage: coverage.coverage,
+              todayQueue: queue.queue,
+              todayFailures: queue.failures || []
+            };
+          }));
           console.log(JSON.stringify({
             check: 'price-action-archive',
-            status: response.status,
-            index: data.index,
-            coverage: data.coverage,
-            note: data.note
+            tradeDate,
+            indices: results
           }, null, 2));
           NODE
