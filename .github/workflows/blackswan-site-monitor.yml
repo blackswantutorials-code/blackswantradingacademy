@@ -159,6 +159,32 @@ jobs:
           }, null, 2));
           NODE
 
+      - name: Check live Option Chain API
+        run: |
+          node --input-type=module <<'NODE'
+          const url = 'https://blackswan-market-api.blackswantutorials.workers.dev/api/option-chain?index=NIFTY50&range=2';
+          const response = await fetch(url, { signal: AbortSignal.timeout(60000) });
+          const data = await response.json();
+          if (!response.ok || data.success !== true) {
+            throw new Error('Option Chain API failed: HTTP ' + response.status + ' ' + JSON.stringify(data).slice(0, 300));
+          }
+          if (!Array.isArray(data.rows) || data.rows.length === 0) {
+            throw new Error('Option Chain returned no strike rows');
+          }
+          console.log(JSON.stringify({
+            check: 'option-chain-api',
+            status: response.status,
+            index: data.index,
+            expiry: data.expiry,
+            dataStatus: data.dataStatus,
+            spot: data.spot?.ltp,
+            atmStrike: data.atmStrike,
+            strikeRows: data.rows.length,
+            returnedContracts: data.counts?.returnedContracts,
+            expectedContracts: data.counts?.expectedContracts
+          }, null, 2));
+          NODE
+
       - name: Check Price Action archive coverage and queue
         run: |
           node --input-type=module <<'NODE'
