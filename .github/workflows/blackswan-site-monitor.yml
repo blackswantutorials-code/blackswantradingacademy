@@ -54,17 +54,28 @@ jobs:
             { name: 'homepage', path: '/' },
             { name: 'option-chain-paper-trading', path: '/paper-trading' },
             { name: 'price-action', path: '/ai/?module=price-action' },
-            { name: 'finance-news', path: '/finance-news' },
-            { name: 'study-notes', path: '/study-notes.html' },
-            { name: 'student-login', path: '/auth' }
+            { name: 'finance-news-short-url', path: '/finance-news' },
+            { name: 'finance-news-html-file', path: '/finance-news.html' },
+            { name: 'study-notes-short-url', path: '/study-notes' },
+            { name: 'study-notes-html-file', path: '/study-notes.html' },
+            { name: 'student-login-short-url', path: '/auth' },
+            { name: 'student-login-html-file', path: '/auth.html' }
           ];
 
           const browser = await chromium.launch({ headless: true });
           const failures = [];
           try {
-            const page = await browser.newPage();
-            page.setDefaultNavigationTimeout(60000);
             for (const route of routes) {
+              const page = await browser.newPage();
+              const redirects = [];
+              page.on('request', request => {
+                if (request.isNavigationRequest() && request.redirectedFrom()) {
+                  redirects.push({
+                    from: request.redirectedFrom().url(),
+                    to: request.url()
+                  });
+                }
+              });
               try {
                 const response = await page.goto('https://blackswantutorials.in' + route.path, {
                   waitUntil: 'domcontentloaded',
@@ -83,11 +94,14 @@ jobs:
                   status: response.status(),
                   finalUrl: page.url(),
                   title,
-                  visibleTextCharacters: bodyText.length
+                  visibleTextCharacters: bodyText.length,
+                  redirects
                 }));
               } catch (error) {
-                failures.push({ route: route.name, path: route.path, error: String(error) });
-                console.error(JSON.stringify({ check: route.name, failed: String(error) }));
+                failures.push({ route: route.name, path: route.path, error: String(error), redirects });
+                console.error(JSON.stringify({ check: route.name, failed: String(error), redirects }));
+              } finally {
+                await page.close();
               }
             }
           } finally {
