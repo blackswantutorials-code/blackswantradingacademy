@@ -189,3 +189,5 @@ jobs:
           NODE
 
 # Scheduled checks also validate all six Price Action archive queues.
+
+# Post-ingestion verification run.
