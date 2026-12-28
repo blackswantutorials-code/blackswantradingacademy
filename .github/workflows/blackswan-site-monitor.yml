@@ -113,6 +113,28 @@ jobs:
           }
           NODE
 
+      - name: Check Finance News RSS feed
+        run: |
+          node --input-type=module <<'NODE'
+          const query = 'finance OR stock market OR economy India when:1d';
+          const url = new URL('https://blackswantutorials.in/api/finance-news');
+          url.searchParams.set('q', query);
+          url.searchParams.set('hl', 'en-IN');
+          url.searchParams.set('gl', 'IN');
+          url.searchParams.set('ceid', 'IN:en');
+          const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+          const xml = await response.text();
+          if (!response.ok) throw new Error('Finance News feed HTTP ' + response.status + ': ' + xml.slice(0, 200));
+          const itemCount = (xml.match(/<item>/g) || []).length;
+          if (itemCount === 0) throw new Error('Finance News feed returned no RSS items');
+          console.log(JSON.stringify({
+            check: 'finance-news-feed',
+            status: response.status,
+            itemCount,
+            contentType: response.headers.get('content-type')
+          }, null, 2));
+          NODE
+
       - name: Check live Angel One market API
         run: |
           node --input-type=module <<'NODE'
