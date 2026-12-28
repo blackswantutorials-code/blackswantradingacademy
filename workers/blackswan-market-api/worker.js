@@ -1122,6 +1122,9 @@ async function runPriceActionIngestion(env) {
   const isRateLimit = message => /HTTP 403|HTTP 429|rate.?limit|access rate|too many requests|exceeding access rate/i.test(String(message || ""));
 
   // Respect Angel One cooldown before doing any D1 or historical API work.
+  await env.ANGEL_CACHE.put("price-action-last-ingestion-run", JSON.stringify({
+    at: new Date().toISOString(), tradeDate
+  }), { expirationTtl: 86400 });
   const cooldown = await env.ANGEL_CACHE.get("price-action-api-cooldown", "json");
   if (Number(cooldown?.until || 0) > Date.now()) return;
 
@@ -1196,8 +1199,17 @@ async function runPriceActionIngestion(env) {
       else if (afterMarketClose) {
         await env.ANGEL_CACHE.put(selectedPair.noDataKey, "1", { expirationTtl: 86400 });
       }
+      await env.ANGEL_CACHE.put("price-action-last-index-refresh", JSON.stringify({
+        at: new Date().toISOString(), index: selectedPair.index,
+        timeframe: selectedPair.timeframe, rowsSaved: saved, outcome: "success"
+      }), { expirationTtl: 86400 });
       console.log("Price Action index refreshed:", selectedPair.index, selectedPair.timeframe, saved);
     } catch (error) {
+      await env.ANGEL_CACHE.put("price-action-last-index-refresh", JSON.stringify({
+        at: new Date().toISOString(), index: selectedPair.index,
+        timeframe: selectedPair.timeframe, outcome: "failed",
+        reason: String(error.message || error).slice(0, 160)
+      }), { expirationTtl: 86400 });
       console.log("Price Action index refresh failed:", selectedPair.index, selectedPair.timeframe, error.message || error);
       if (isRateLimit(error.message)) {
         await env.ANGEL_CACHE.put(
@@ -1411,7 +1423,16 @@ async function priceActionApi(request, env, headers) {
         .bind(index,date).all();
       const recent = await env.PAPER_DB.prepare("SELECT contract_symbol,timeframe,option_type,strike_price,status,attempts,rows_saved,message,updated_at FROM price_action_ingestion_queue WHERE underlying=? AND trade_date=? ORDER BY updated_at DESC LIMIT 5")
         .bind(index,date).all();
-      return response({success:true,index,date,queue:result.results||[],failures:failures.results||[],recent:recent.results||[]},200,headers);
+      const [lastScheduledTick, lastIngestionRun, lastIndexRefresh, cooldown] = await Promise.all([
+        env.ANGEL_CACHE.get("price-action-cron-last-fired", "json"),
+        env.ANGEL_CACHE.get("price-action-last-ingestion-run", "json"),
+        env.ANGEL_CACHE.get("price-action-last-index-refresh", "json"),
+        env.ANGEL_CACHE.get("price-action-api-cooldown", "json")
+      ]);
+      return response({
+        success:true,index,date,queue:result.results||[],failures:failures.results||[],recent:recent.results||[],
+        diagnostics:{lastScheduledTick,lastIngestionRun,lastIndexRefresh,cooldownActive:Number(cooldown?.until||0)>Date.now()}
+      },200,headers);
     }
     if (url.pathname === "/api/price-action/coverage") {
       const result = await env.PAPER_DB.prepare("SELECT timeframe, MIN(trade_date) AS first_date, MAX(trade_date) AS last_date, COUNT(*) AS candle_count, COUNT(DISTINCT expiry_date) AS expiry_count FROM price_action_candles WHERE underlying = ? GROUP BY timeframe ORDER BY timeframe").bind(index).all();
@@ -1545,6 +1566,9 @@ export default {
     const snapshotTick = localMinute % 5 === 0;
 
     ctx.waitUntil((async () => {
+      await env.ANGEL_CACHE.put("price-action-cron-last-fired", JSON.stringify({
+        at: new Date().toISOString(), localMinute, task: snapshotTick ? "snapshots" : "price-action-ingestion"
+      }), { expirationTtl: 86400 });
       if (snapshotTick) {
         try {
           await runScheduledSnapshots(env);
