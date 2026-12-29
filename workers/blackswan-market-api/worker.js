@@ -1519,6 +1519,31 @@ export default {
     }
 
     if (path.startsWith("/api/price-action/") && ["GET","POST"].includes(request.method)) {
+      // Cache successful read-only Price Action responses in KV so page refreshes,
+      // chart redraws and repeated selector requests do not consume D1 row reads.
+      if (request.method === "GET" && env.ANGEL_CACHE) {
+        const cacheKey = "pa-api:v2:" + path + ":" + [...url.searchParams.entries()].sort(([a],[b]) => a.localeCompare(b)).map(([k,v]) => encodeURIComponent(k) + "=" + encodeURIComponent(v)).join("&");
+        const cached = await env.ANGEL_CACHE.get(cacheKey, "json");
+        if (cached && cached.status === 200 && cached.body) {
+          return new Response(JSON.stringify(cached.body), { status: 200, headers });
+        }
+        const result = await priceActionApi(request, env, headers);
+        if (result.status === 200) {
+          const body = await result.clone().json().catch(() => null);
+          if (body && body.success === true) {
+            const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+            const requestedDate = url.searchParams.get("date") || today;
+            const isCurrentDay = requestedDate === today;
+            const ttl = path.endsWith("/queue-status") ? 5
+              : path.endsWith("/expiries") ? 120
+              : path.endsWith("/contracts") ? 1800
+              : path.endsWith("/coverage") ? 900
+              : isCurrentDay ? 20 : 900;
+            await env.ANGEL_CACHE.put(cacheKey, JSON.stringify({ status: 200, body }), { expirationTtl: ttl });
+          }
+        }
+        return result;
+      }
       return await priceActionApi(request, env, headers);
     }
 
