@@ -1135,9 +1135,6 @@ async function runPriceActionIngestion(env) {
   const isRateLimit = message => /HTTP 403|HTTP 429|rate.?limit|access rate|too many requests|exceeding access rate/i.test(String(message || ""));
 
   // Respect Angel One cooldown before doing any D1 or historical API work.
-  await env.ANGEL_CACHE.put("price-action-last-ingestion-run", JSON.stringify({
-    at: new Date().toISOString(), tradeDate
-  }), { expirationTtl: 86400 });
   const cooldown = await env.ANGEL_CACHE.get("price-action-api-cooldown", "json");
   if (Number(cooldown?.until || 0) > Date.now()) return;
   const d1Cooldown = await env.ANGEL_CACHE.get("price-action-d1-write-cooldown", "json");
@@ -1186,7 +1183,8 @@ async function runPriceActionIngestion(env) {
   // One index/timeframe history request per cron tick keeps Angel One usage
   // controlled while ensuring partial intraday responses are refreshed.
   const stalePairKeys = new Set(stalePairs.map(pair => `${pair.index}:${pair.timeframe}`));
-  const cursor = Number(await env.ANGEL_CACHE.get("price-action-index-cursor") || 0) % allPairs.length;
+  // Derive the round-robin cursor from the IST clock; avoid a KV write on every cron tick.
+  const cursor = minuteOfDay % allPairs.length;
   let selectedPair = null;
   for (let offset = 0; offset < allPairs.length; offset++) {
     const pairIndex = (cursor + offset) % allPairs.length;
@@ -1194,20 +1192,14 @@ async function runPriceActionIngestion(env) {
     const pairKey = `${candidate.index}:${candidate.timeframe}`;
     if (!stalePairKeys.has(pairKey)) continue;
     const key = `${pairKey}:${tradeDate}`;
-    const attemptKey = `price-action-index-attempt:${key}`;
     const noDataKey = `price-action-index-no-data:${key}`;
     if (!marketSessionOpen && !coverageByPair.has(pairKey) &&
         await env.ANGEL_CACHE.get(noDataKey)) continue;
-    if (await env.ANGEL_CACHE.get(attemptKey)) continue;
-    selectedPair = { ...candidate, attemptKey, noDataKey, nextCursor: (pairIndex + 1) % allPairs.length };
+    selectedPair = { ...candidate, noDataKey };
     break;
   }
 
   if (selectedPair) {
-    await env.ANGEL_CACHE.put("price-action-index-cursor", String(selectedPair.nextCursor), { expirationTtl: 86400 });
-    await env.ANGEL_CACHE.put(selectedPair.attemptKey, String(Date.now()), {
-      expirationTtl: marketSessionOpen ? 120 : 600
-    });
     try {
       const saved = await ingestPriceActionIndex(env, request, selectedPair.index, tradeDate, selectedPair.timeframe);
       if (saved > 0) await env.ANGEL_CACHE.delete(selectedPair.noDataKey);
@@ -1242,13 +1234,9 @@ async function runPriceActionIngestion(env) {
   }
 
   // Seed phase selections for one underlying per run, not all six on every minute.
-  const phaseCursor = Number(await env.ANGEL_CACHE.get("price-action-phase-cursor") || 0) % indices.length;
+  // Rotate phase seeding using the IST clock rather than a per-minute KV counter.
+  const phaseCursor = minuteOfDay % indices.length;
   const phaseIndex = indices[phaseCursor];
-  await env.ANGEL_CACHE.put(
-    "price-action-phase-cursor",
-    String((phaseCursor + 1) % indices.length),
-    { expirationTtl: 86400 }
-  );
   try {
     await seedPriceActionPhaseQueue(env, phaseIndex, tradeDate);
   } catch (error) {
@@ -1257,8 +1245,7 @@ async function runPriceActionIngestion(env) {
 
   // Run queue maintenance periodically instead of issuing two UPDATE statements
   // on every cron invocation.
-  const maintenanceTick = (Number(await env.ANGEL_CACHE.get("price-action-maintenance-tick") || 0) + 1) % 30;
-  await env.ANGEL_CACHE.put("price-action-maintenance-tick", String(maintenanceTick), { expirationTtl: 86400 });
+  const maintenanceTick = minuteOfDay % 30;
 
   if (maintenanceTick % 10 === 0) {
     await env.PAPER_DB.prepare(`UPDATE price_action_ingestion_queue
@@ -1596,9 +1583,6 @@ export default {
     const snapshotTick = localMinute % 5 === 0;
 
     ctx.waitUntil((async () => {
-      await env.ANGEL_CACHE.put("price-action-cron-last-fired", JSON.stringify({
-        at: new Date().toISOString(), localMinute, task: snapshotTick ? "snapshots" : "price-action-ingestion"
-      }), { expirationTtl: 86400 });
       if (snapshotTick) {
         try {
           await runScheduledSnapshots(env);
