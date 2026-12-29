@@ -376,19 +376,12 @@
     const previousDate=makeField('PREVIOUS / AVAILABLE DATES','select',[{value:'',label:'Select available date'}]);
     const call=makeField('CALL TYPE','select',[{value:'CE',label:'CE'},{value:'PE',label:'PE'}]);
     const strike=makeField('STRIKE PRICE','select',[{value:'ALL',label:'All strike prices'}]);
-    // Let mouse-wheel and touchpad scrolling move through long native select lists.
+    // Keep expiry, historical-date and strike selectors fully native.
+    // Native select popups handle their own scrolling; intercepting wheel events
+    // can prevent the browser from opening or scrolling the option list reliably.
     [expiry,previousDate,strike].forEach(select=>{
-      select.title='Scroll to browse available options';
-      select.addEventListener('wheel',event=>{
-        if(select.disabled||select.options.length<2)return;
-        event.preventDefault();
-        const direction=event.deltaY>0?1:event.deltaY<0?-1:0;
-        if(!direction)return;
-        const next=Math.max(0,Math.min(select.options.length-1,select.selectedIndex+direction));
-        if(next===select.selectedIndex)return;
-        select.selectedIndex=next;
-        select.dispatchEvent(new Event('change',{bubbles:true}));
-      },{passive:false});
+      select.title='Open to browse available options';
+      select.style.minHeight='38px';
     });
     const actions=el('div','bsw-price-actions');const importBtn=el('button','bsw-pa-import-btn','↑ Import Excel / CSV');importBtn.type='button';const importInput=el('input','bsw-pa-import-input');importInput.type='file';importInput.accept='.xlsx,.xls,.csv';const clearImportBtn=el('button','bsw-price-tab','Clear Import');clearImportBtn.type='button';clearImportBtn.disabled=true;const archiveBtn=el('button','bsw-price-tab','Archive selected CE / PE');archiveBtn.type='button';const archiveStatusBtn=el('button','bsw-price-tab','Check Archive Status');archiveStatusBtn.type='button';const exportBtn=el('button','bsw-price-tab','↓ Export Excel');exportBtn.type='button';const phaseExportBtn=el('button','bsw-price-tab','↓ Export 7 Phases');phaseExportBtn.type='button';actions.append(importBtn,importInput,clearImportBtn,archiveBtn,archiveStatusBtn,exportBtn,phaseExportBtn);toolbar.append(actions);panel.append(toolbar);const importNote=el('div','bsw-pa-import-note','Excel/CSV import is local to this browser session. Imported rows are marked separately and are not uploaded to D1.');panel.append(importNote);
     const timeTabs=el('div','bsw-price-tabs');const calendarBtn=el('button','bsw-price-tab','▦ Calendar');calendarBtn.type='button';calendarBtn.addEventListener('click',()=>{date.focus();if(date.showPicker)date.showPicker();});timeTabs.append(calendarBtn);const one=el('button','bsw-price-tab active','1 Minute');const five=el('button','bsw-price-tab','5 Minutes');one.type=five.type='button';timeTabs.append(one,five);panel.append(timeTabs);
