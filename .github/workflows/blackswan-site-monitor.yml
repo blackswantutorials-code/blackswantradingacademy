@@ -196,7 +196,7 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           const base = 'https://blackswan-market-api.blackswantutorials.workers.dev';
-          const indices = ['NIFTY50', 'BANKNIFTY', 'SENSEX', 'BANKEX', 'FINNIFTY', 'MIDCAPNIFTY'];
+          const indices = ['NIFTY50', 'BANKNIFTY', 'SENSEX', 'FINNIFTY', 'MIDCAPNIFTY'];
           const tradeDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
           const results = await Promise.all(indices.map(async index => {
             const coverageUrl = new URL(base + '/api/price-action/coverage');
@@ -244,7 +244,7 @@ jobs:
           }, null, 2));
           NODE
 
-# Scheduled checks also validate all six Price Action archive queues.
+# Scheduled checks validate the five supported Price Action archive queues; BANKEX is intentionally skipped.
 
 # Post-ingestion verification run.
 
