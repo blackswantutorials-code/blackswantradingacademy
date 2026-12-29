@@ -46,6 +46,17 @@ async function generateTOTP(secret) {
 }
 
 const MASTER_URL = "https://margincalculator.angelone.in/OpenAPI_File/files/OpenAPIScripMaster.json";
+async function safeKvPut(kv, key, value, options) {
+  // KV free-tier write limits must never take down live market/data APIs.
+  try {
+    await kv.put(key, value, options);
+    return true;
+  } catch (error) {
+    console.warn("KV write skipped:", error?.message || String(error));
+    return false;
+  }
+}
+
 const ANGEL_BASE = "https://apiconnect.angelone.in";
 const SNAPSHOT_SYMBOLS = ["NIFTY50", "BANKNIFTY", "SENSEX", "BANKEX", "INDIAVIX"];
 
@@ -112,7 +123,7 @@ async function getAngelSession(env, request) {
     throw new Error(result.message || "Angel One login failed");
   }
 
-  await env.ANGEL_CACHE.put(
+  await safeKvPut(env.ANGEL_CACHE, 
     "angel-session",
     JSON.stringify({ jwtToken: result.data.jwtToken, feedToken: result.data.feedToken }),
     { expirationTtl: 25200 }
@@ -142,7 +153,7 @@ async function getInstrumentMaster(env, requestedSymbols = []) {
       const instrument = findInstrument(fullMaster, symbol);
       if (instrument) {
         found.set(symbol, instrument);
-        await env.ANGEL_CACHE.put(
+        await safeKvPut(env.ANGEL_CACHE, 
           `instrument:${normalize(symbol)}`,
           JSON.stringify(instrument),
           { expirationTtl: 86400 }
@@ -316,7 +327,7 @@ async function optionChainApi(request, env, headers) {
         retryAfterSeconds: Math.ceil((5000 - (now - previousRequest)) / 1000)
       }, 429, headers);
     }
-    await env.ANGEL_CACHE.put(rateKey, String(now), { expirationTtl: 60 });
+    await safeKvPut(env.ANGEL_CACHE, rateKey, String(now), { expirationTtl: 60 });
   }
 
   const contracts = await getPriceActionContracts(env, index);
@@ -749,7 +760,7 @@ async function fetchDailyHistory(env, request, symbol, fromDate, toDate) {
     if (key) unique.set(key, { date: key, open: Number(row[1]), high: Number(row[2]), low: Number(row[3]), close: Number(row[4]), volume: Number(row[5] || 0) });
   }
   const result = [...unique.values()].sort((a, b) => a.date.localeCompare(b.date));
-  if (result.length) await env.ANGEL_CACHE.put(cacheKey, JSON.stringify(result), { expirationTtl: 43200 });
+  if (result.length) await safeKvPut(env.ANGEL_CACHE, cacheKey, JSON.stringify(result), { expirationTtl: 43200 });
   return result;
 }
 
@@ -950,7 +961,7 @@ async function getPriceActionContracts(env, index) {
   }
 
   for (const [targetIndex, contracts] of Object.entries(contractsByIndex)) {
-    await env.ANGEL_CACHE.put(
+    await safeKvPut(env.ANGEL_CACHE, 
       `pa-contracts:${targetIndex}`,
       JSON.stringify(contracts),
       { expirationTtl: 3600 }
@@ -1122,7 +1133,7 @@ async function pausePriceActionUntilD1Reset(env, reason) {
   const now = new Date();
   const resetAt = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
   const ttl = Math.max(60, Math.ceil((resetAt - now.getTime()) / 1000));
-  await env.ANGEL_CACHE.put("price-action-d1-write-cooldown", JSON.stringify({
+  await safeKvPut(env.ANGEL_CACHE, "price-action-d1-write-cooldown", JSON.stringify({
     until: resetAt, reason: String(reason || "D1 daily row write limit reached").slice(0, 180)
   }), { expirationTtl: ttl });
 }
@@ -1204,15 +1215,15 @@ async function runPriceActionIngestion(env) {
       const saved = await ingestPriceActionIndex(env, request, selectedPair.index, tradeDate, selectedPair.timeframe);
       if (saved > 0) await env.ANGEL_CACHE.delete(selectedPair.noDataKey);
       else if (afterMarketClose) {
-        await env.ANGEL_CACHE.put(selectedPair.noDataKey, "1", { expirationTtl: 86400 });
+        await safeKvPut(env.ANGEL_CACHE, selectedPair.noDataKey, "1", { expirationTtl: 86400 });
       }
-      await env.ANGEL_CACHE.put("price-action-last-index-refresh", JSON.stringify({
+      await safeKvPut(env.ANGEL_CACHE, "price-action-last-index-refresh", JSON.stringify({
         at: new Date().toISOString(), index: selectedPair.index,
         timeframe: selectedPair.timeframe, rowsSaved: saved, outcome: "success"
       }), { expirationTtl: 86400 });
       console.log("Price Action index refreshed:", selectedPair.index, selectedPair.timeframe, saved);
     } catch (error) {
-      await env.ANGEL_CACHE.put("price-action-last-index-refresh", JSON.stringify({
+      await safeKvPut(env.ANGEL_CACHE, "price-action-last-index-refresh", JSON.stringify({
         at: new Date().toISOString(), index: selectedPair.index,
         timeframe: selectedPair.timeframe, outcome: "failed",
         reason: String(error.message || error).slice(0, 160)
@@ -1223,7 +1234,7 @@ async function runPriceActionIngestion(env) {
         return;
       }
       if (isRateLimit(error.message)) {
-        await env.ANGEL_CACHE.put(
+        await safeKvPut(env.ANGEL_CACHE, 
           "price-action-api-cooldown",
           JSON.stringify({ until: Date.now() + 120000, reason: String(error.message).slice(0, 180) }),
           { expirationTtl: 180 }
@@ -1308,7 +1319,7 @@ async function runPriceActionIngestion(env) {
     if (isRateLimit(message)) {
       await env.PAPER_DB.prepare(`UPDATE price_action_ingestion_queue
         SET status='FAILED',message=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(message, job.id).run();
-      await env.ANGEL_CACHE.put(
+      await safeKvPut(env.ANGEL_CACHE, 
         "price-action-api-cooldown",
         JSON.stringify({ until: Date.now() + 120000, reason: message.slice(0, 180) }),
         { expirationTtl: 180 }
@@ -1539,7 +1550,7 @@ export default {
               : path.endsWith("/contracts") ? 1800
               : path.endsWith("/coverage") ? 900
               : isCurrentDay ? 20 : 900;
-            await env.ANGEL_CACHE.put(cacheKey, JSON.stringify({ status: 200, body }), { expirationTtl: ttl });
+            await safeKvPut(env.ANGEL_CACHE, cacheKey, JSON.stringify({ status: 200, body }), { expirationTtl: ttl });
           }
         }
         return result;
