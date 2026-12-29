@@ -198,7 +198,9 @@ jobs:
           const base = 'https://blackswan-market-api.blackswantutorials.workers.dev';
           const indices = ['NIFTY50', 'BANKNIFTY', 'SENSEX', 'FINNIFTY', 'MIDCAPNIFTY'];
           const tradeDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
-          const results = await Promise.all(indices.map(async index => {
+          const results = [];
+          // Keep D1 reads sequential to reduce bursty free-tier row-read consumption.
+          for (const index of indices) {
             const coverageUrl = new URL(base + '/api/price-action/coverage');
             coverageUrl.searchParams.set('index', index);
             const queueUrl = new URL(base + '/api/price-action/queue-status');
@@ -208,17 +210,22 @@ jobs:
             indexUrl.searchParams.set('index', index);
             indexUrl.searchParams.set('date', tradeDate);
             indexUrl.searchParams.set('timeframe', '1m');
-            const [coverageResponse, queueResponse, indexResponse] = await Promise.all([
-              fetch(coverageUrl, { signal: AbortSignal.timeout(45000) }),
-              fetch(queueUrl, { signal: AbortSignal.timeout(45000) }),
-              fetch(indexUrl, { signal: AbortSignal.timeout(45000) })
-            ]);
-            if (!coverageResponse.ok) throw new Error(index + ' coverage HTTP ' + coverageResponse.status);
-            if (!queueResponse.ok) throw new Error(index + ' queue HTTP ' + queueResponse.status);
-            if (!indexResponse.ok) throw new Error(index + ' index candles HTTP ' + indexResponse.status);
-            const [coverage, queue, indexData] = await Promise.all([
-              coverageResponse.json(), queueResponse.json(), indexResponse.json()
-            ]);
+
+            const coverageResponse = await fetch(coverageUrl, { signal: AbortSignal.timeout(45000) });
+            const coverageText = await coverageResponse.text();
+            if (!coverageResponse.ok) throw new Error(index + ' coverage HTTP ' + coverageResponse.status + ': ' + coverageText.slice(0, 300));
+            const coverage = JSON.parse(coverageText);
+
+            const queueResponse = await fetch(queueUrl, { signal: AbortSignal.timeout(45000) });
+            const queueText = await queueResponse.text();
+            if (!queueResponse.ok) throw new Error(index + ' queue HTTP ' + queueResponse.status + ': ' + queueText.slice(0, 500));
+            const queue = JSON.parse(queueText);
+
+            const indexResponse = await fetch(indexUrl, { signal: AbortSignal.timeout(45000) });
+            const indexText = await indexResponse.text();
+            if (!indexResponse.ok) throw new Error(index + ' index candles HTTP ' + indexResponse.status + ': ' + indexText.slice(0, 300));
+            const indexData = JSON.parse(indexText);
+
             if (coverage.success !== true || !Array.isArray(coverage.coverage)) {
               throw new Error(index + ' returned invalid coverage payload');
             }
@@ -228,15 +235,15 @@ jobs:
             if (indexData.success !== true || !Array.isArray(indexData.rows)) {
               throw new Error(index + ' returned invalid index candle payload');
             }
-            return {
+            results.push({
               index,
               coverage: coverage.coverage,
               todayIndexCandles1m: indexData.count,
               todayQueue: queue.queue,
               todayFailures: queue.failures || [],
               diagnostics: queue.diagnostics || null
-            };
-          }));
+            });
+          }
           console.log(JSON.stringify({
             check: 'price-action-archive',
             tradeDate,
