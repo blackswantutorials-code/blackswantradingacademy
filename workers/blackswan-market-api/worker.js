@@ -314,12 +314,15 @@ async function optionChainApi(request, env, headers) {
     return response({ success: false, message: "Range must be ALL or between 1 and 30 strikes on each side of ATM." }, 400, headers);
   }
 
-  // Protect the linked Angel One account from repeated public refreshes.
+  // Best-effort per-edge rate limiting via Cache API; avoids a KV write
+  // on every public refresh and gracefully tolerates cache eviction.
   const clientIp = request.headers.get("CF-Connecting-IP");
-  if (clientIp) {
-    const rateKey = `option-chain-rate:${clientIp}`;
+  if (clientIp && typeof caches !== "undefined" && caches.default) {
+    const rateCache = caches.default;
+    const rateCacheKey = new Request(`https://rate-limit.blackswantutorials.in/option-chain/${encodeURIComponent(clientIp)}`);
     const now = Date.now();
-    const previousRequest = Number(await env.ANGEL_CACHE.get(rateKey));
+    const previousResponse = await rateCache.match(rateCacheKey);
+    const previousRequest = previousResponse ? Number(await previousResponse.text()) : 0;
     if (previousRequest > 0 && now - previousRequest < 5000) {
       return response({
         success: false,
@@ -327,7 +330,9 @@ async function optionChainApi(request, env, headers) {
         retryAfterSeconds: Math.ceil((5000 - (now - previousRequest)) / 1000)
       }, 429, headers);
     }
-    await safeKvPut(env.ANGEL_CACHE, rateKey, String(now), { expirationTtl: 60 });
+    await rateCache.put(rateCacheKey, new Response(String(now), {
+      headers: { "Cache-Control": "public, max-age=5" }
+    }));
   }
 
   const contracts = await getPriceActionContracts(env, index);
@@ -1530,13 +1535,17 @@ export default {
     }
 
     if (path.startsWith("/api/price-action/") && ["GET","POST"].includes(request.method)) {
-      // Cache successful read-only Price Action responses in KV so page refreshes,
-      // chart redraws and repeated selector requests do not consume D1 row reads.
-      if (request.method === "GET" && env.ANGEL_CACHE) {
-        const cacheKey = "pa-api:v2:" + path + ":" + [...url.searchParams.entries()].sort(([a],[b]) => a.localeCompare(b)).map(([k,v]) => encodeURIComponent(k) + "=" + encodeURIComponent(v)).join("&");
-        const cached = await env.ANGEL_CACHE.get(cacheKey, "json");
-        if (cached && cached.status === 200 && cached.body) {
-          return new Response(JSON.stringify(cached.body), { status: 200, headers });
+      // Cache successful read-only Price Action responses at the Cloudflare edge.
+      // This reduces repeated D1 row reads without consuming KV daily write quota.
+      if (request.method === "GET" && typeof caches !== "undefined" && caches.default) {
+        const cacheUrl = new URL(request.url);
+        cacheUrl.searchParams.sort();
+        const cacheKey = new Request(cacheUrl.toString(), request);
+        const edgeCache = caches.default;
+        const cached = await edgeCache.match(cacheKey);
+        if (cached) {
+          const body = await cached.json().catch(() => null);
+          if (body?.success === true) return new Response(JSON.stringify(body), { status: 200, headers });
         }
         const result = await priceActionApi(request, env, headers);
         if (result.status === 200) {
@@ -1550,7 +1559,10 @@ export default {
               : path.endsWith("/contracts") ? 1800
               : path.endsWith("/coverage") ? 900
               : isCurrentDay ? 20 : 900;
-            await safeKvPut(env.ANGEL_CACHE, cacheKey, JSON.stringify({ status: 200, body }), { expirationTtl: ttl });
+            await edgeCache.put(cacheKey, new Response(JSON.stringify(body), {
+              status: 200,
+              headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${ttl}` }
+            }));
           }
         }
         return result;
