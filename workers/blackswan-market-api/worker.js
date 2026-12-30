@@ -1554,11 +1554,11 @@ export default {
             const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
             const requestedDate = url.searchParams.get("date") || today;
             const isCurrentDay = requestedDate === today;
-            const ttl = path.endsWith("/queue-status") ? 5
-              : path.endsWith("/expiries") ? 120
-              : path.endsWith("/contracts") ? 1800
-              : path.endsWith("/coverage") ? 900
-              : isCurrentDay ? 20 : 900;
+            const ttl = path.endsWith("/queue-status") ? 30
+              : path.endsWith("/expiries") ? 3600
+              : path.endsWith("/contracts") ? 3600
+              : path.endsWith("/coverage") ? 3600
+              : isCurrentDay ? 30 : 86400;
             await edgeCache.put(cacheKey, new Response(JSON.stringify(body), {
               status: 200,
               headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${ttl}` }
@@ -1640,6 +1640,10 @@ export default {
         return;
       }
 
+      // Run the D1-backed ingestion once per five minutes, offset from the
+      // five-minute live snapshot tick. The Worker cron still wakes each minute,
+      // but four out of five invocations perform no D1 reads.
+      if (localMinute % 5 !== 1) return;
       try {
         await runPriceActionIngestion(env);
       } catch (error) {
