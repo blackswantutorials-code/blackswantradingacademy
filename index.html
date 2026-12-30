@@ -646,6 +646,10 @@ footer{border-top:1px solid rgba(89,203,224,.16)!important;color:#8fa6bb!importa
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
+
+/* Keep the homepage hero focused on its main message; remove AI/Price Action promo tiles and CTAs. */
+.pf-hero-layout{grid-template-columns:minmax(0,1fr)!important}
+.pf-hero-copy{width:100%;max-width:980px!important}
 </style>
 <!-- Website tracking -->
 <script>
@@ -846,21 +850,6 @@ body{background:var(--pf-ink)}
       <div class="pf-brandline"><img src="/assets/blackswan-logo.webp" alt="BLACKSWAN Trading Academy logo"><span>BLACKSWAN</span></div>
       <h1>Understand the market.<em>Build clarity. Trade with discipline.</em></h1>
       <p class="pf-intro">Explore a more structured way to learn the stock market — from core concepts and options education to price action, market tools and disciplined observation.</p>
-      <div class="pf-hero-actions">
-        <a class="pf-primary-cta" href="/ai/">Explore BLACKSWAN AI <span>↗</span></a>
-        <a class="pf-secondary-cta" href="/ai/?module=price-action">Explore Price Action <span>→</span></a>
-      </div>
-      <div class="pf-proofline"><span><b>🔥</b> Smart Search</span><span><b>↗</b> Price Action</span><span><b>✦</b> AI-Powered Market Insights</span></div>
-      
-    </div>
-    <div class="pf-hero-visual">
-      
-      <div class="pf-ai-dashboard" aria-label="BLACKSWAN AI dashboard preview">
-        <div class="pf-dashboard-head"><span class="pf-live-dot"></span><div><b>BLACKSWAN AI</b><small>SMART MARKET WORKSPACE</small></div><span class="pf-dashboard-status">PREVIEW</span></div>
-        <a class="pf-dashboard-tile" href="/ai/" aria-label="Open AI Smart Search"><span class="pf-tile-icon">⌕</span><span><b>AI SMART SEARCH</b><small>Ask market questions. Explore insights.</small></span><i>↗</i></a>
-        <a class="pf-dashboard-tile" href="/ai/?module=price-action" aria-label="Open Price Action"><span class="pf-tile-icon">↗</span><span><b>PRICE ACTION</b><small>Study charts, structure and patterns.</small></span><i>↗</i></a>
-        <div class="pf-dashboard-foot"><span>AI-POWERED LEARNING</span><span>MARKET EDUCATION</span></div>
-      </div>
     </div>
   </div>
   <div class="wrap pf-bottom-bar"><span><b>BLACKSWAN</b> · A MORE STRUCTURED WAY TO LEARN THE MARKETS</span><a href="/calendar">Explore Economic Calendar <i>↗</i></a></div>
