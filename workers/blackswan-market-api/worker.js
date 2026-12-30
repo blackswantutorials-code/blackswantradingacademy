@@ -1241,8 +1241,8 @@ async function runPriceActionIngestion(env) {
       if (isRateLimit(error.message)) {
         await safeKvPut(env.ANGEL_CACHE, 
           "price-action-api-cooldown",
-          JSON.stringify({ until: Date.now() + 120000, reason: String(error.message).slice(0, 180) }),
-          { expirationTtl: 180 }
+          JSON.stringify({ until: Date.now() + 900000, reason: String(error.message).slice(0, 180) }),
+          { expirationTtl: 960 }
         );
         return;
       }
@@ -1273,7 +1273,7 @@ async function runPriceActionIngestion(env) {
     await env.PAPER_DB.prepare(`UPDATE price_action_ingestion_queue
       SET status='PENDING', attempts=0, updated_at=CURRENT_TIMESTAMP
       WHERE status='FAILED'
-        AND updated_at <= datetime('now','-15 minutes')
+        AND updated_at <= datetime('now','-60 minutes')
         AND (LOWER(message) LIKE '%403%' OR LOWER(message) LIKE '%429%'
           OR LOWER(message) LIKE '%rate limit%' OR LOWER(message) LIKE '%access rate%'
           OR LOWER(message) LIKE '%too many requests%')`).run();
@@ -1326,8 +1326,8 @@ async function runPriceActionIngestion(env) {
         SET status='FAILED',message=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(message, job.id).run();
       await safeKvPut(env.ANGEL_CACHE, 
         "price-action-api-cooldown",
-        JSON.stringify({ until: Date.now() + 120000, reason: message.slice(0, 180) }),
-        { expirationTtl: 180 }
+        JSON.stringify({ until: Date.now() + 900000, reason: message.slice(0, 180) }),
+        { expirationTtl: 960 }
       );
     } else {
       await env.PAPER_DB.prepare(`UPDATE price_action_ingestion_queue
