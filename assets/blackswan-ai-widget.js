@@ -177,6 +177,93 @@
   `;
   document.head.appendChild(premiumStyle);
 
+  /* Responsive full-page terminal: desktop, tablet and mobile */
+  const responsiveStyle=document.createElement('style');
+  responsiveStyle.textContent=`
+    html,body{min-height:100%;margin:0}
+    body{min-height:100dvh}
+    #bsw-ai-page{width:100%;max-width:1540px;min-height:calc(100dvh - 62px);margin:0 auto;padding:clamp(10px,1.4vw,22px)}
+    #bsw-ai-page .bsw-terminal{width:100%;min-height:calc(100dvh - 102px);grid-template-columns:clamp(210px,18vw,270px) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:clamp(10px,1vw,15px)}
+    #bsw-ai-page .bsw-sidebar,#bsw-ai-page .bsw-workspace{min-height:0;height:100%}
+    #bsw-ai-page .bsw-workspace{min-width:0}
+    #bsw-ai-page .bsw-log{min-height:0;overscroll-behavior:contain}
+    #bsw-ai-page .bsw-composer-wrap{flex:0 0 auto}
+    #bsw-ai-page .bsw-compose{width:100%;min-width:0}
+    #bsw-ai-page .bsw-input{min-width:0}
+    #bsw-ai-page .bsw-price-panel{max-height:100%;min-height:0}
+    @media(min-width:851px){
+      #bsw-ai-page .bsw-terminal{height:calc(100dvh - 102px)}
+      #bsw-ai-page .bsw-tickers{grid-template-columns:repeat(3,minmax(0,1fr))}
+    }
+    @media(min-width:851px) and (max-width:1100px){
+      #bsw-ai-page{padding:12px}
+      #bsw-ai-page .bsw-terminal{grid-template-columns:205px minmax(0,1fr);gap:10px}
+      #bsw-ai-page .bsw-tickers{grid-template-columns:repeat(3,minmax(0,1fr))}
+      #bsw-ai-page .bsw-ticker{padding:10px}
+    }
+    @media(max-width:850px){
+      #bsw-ai-page{min-height:calc(100dvh - 54px);padding:10px}
+      #bsw-ai-page .bsw-terminal{height:auto;min-height:calc(100dvh - 74px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(420px,1fr);gap:9px}
+      #bsw-ai-page .bsw-tickers{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+      #bsw-ai-page .bsw-ticker{padding:9px;min-width:0}
+      #bsw-ai-page .bsw-ticker .bsw-ticker-price{font-size:clamp(15px,3vw,22px)}
+      #bsw-ai-page .bsw-sidebar{grid-column:1;grid-row:3;height:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px}
+      #bsw-ai-page .bsw-sidebar>.bsw-side-label,#bsw-ai-page .bsw-side-note{display:none}
+      #bsw-ai-page .bsw-sidebar>.bsw-side-btn{min-width:0}
+      #bsw-ai-page .bsw-side-list{display:contents}
+      #bsw-ai-page .bsw-side-list>.bsw-side-item{display:none}
+      #bsw-ai-page .bsw-workspace,#bsw-ai-page .bsw-price-panel{grid-column:1;grid-row:4;min-height:420px;height:100%}
+      #bsw-ai-page .bsw-log{min-height:160px}
+    }
+    @media(max-width:520px){
+      #bsw-ai-page{padding:6px;min-height:calc(100dvh - 48px)}
+      #bsw-ai-page .bsw-terminal{min-height:calc(100dvh - 60px);grid-template-rows:auto auto auto minmax(380px,1fr);gap:7px}
+      #bsw-ai-page .bsw-top{padding:10px 11px;border-radius:12px}
+      #bsw-ai-page .bsw-brand{gap:8px}
+      #bsw-ai-page .bsw-orb{width:34px;height:34px;border-radius:10px;font-size:16px}
+      #bsw-ai-page .bsw-brand strong{font-size:12px}
+      #bsw-ai-page .bsw-brand small{font-size:8px}
+      #bsw-ai-page .bsw-top-right{gap:6px;font-size:9px}
+      #bsw-ai-page .bsw-tickers{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+      #bsw-ai-page .bsw-ticker{padding:8px 6px;border-radius:9px}
+      #bsw-ai-page .bsw-ticker b{font-size:8px;letter-spacing:0}
+      #bsw-ai-page .bsw-ticker .bsw-ticker-price{font-size:clamp(12px,3.5vw,17px);letter-spacing:-.05em}
+      #bsw-ai-page .bsw-ticker .bsw-ticker-change{font-size:8px}
+      #bsw-ai-page .bsw-ticker .bsw-ticker-meta{font-size:7px;gap:3px;margin-top:6px}
+      #bsw-ai-page .bsw-sidebar{padding:6px;gap:6px}
+      #bsw-ai-page .bsw-side-btn{padding:9px 7px;font-size:10px;text-align:center}
+      #bsw-ai-page .bsw-workspace,#bsw-ai-page .bsw-price-panel{min-height:380px;border-radius:12px}
+      #bsw-ai-page .bsw-work-head{padding:11px 10px;gap:6px}
+      #bsw-ai-page .bsw-work-head h1{font-size:12px}
+      #bsw-ai-page .bsw-work-head p{font-size:9px;line-height:1.35}
+      #bsw-ai-page .bsw-mode-tag{font-size:8px;padding:6px 7px}
+      #bsw-ai-page .bsw-expand-btn{font-size:9px;padding:7px}
+      #bsw-ai-page .bsw-prompts{padding:8px;gap:6px}
+      #bsw-ai-page .bsw-prompt{font-size:9px;padding:7px 9px}
+      #bsw-ai-page .bsw-log{padding:10px;gap:9px;min-height:130px}
+      #bsw-ai-page .bsw-msg{max-width:100%;font-size:12px;padding:10px 11px;line-height:1.55}
+      #bsw-ai-page .bsw-status{padding:3px 10px 6px;font-size:9px}
+      #bsw-ai-page .bsw-composer-wrap{padding:8px 7px max(8px,env(safe-area-inset-bottom))}
+      #bsw-ai-page .bsw-compose{gap:6px;padding:7px}
+      #bsw-ai-page .bsw-input{flex:0 0 100%;width:100%;min-height:44px;max-height:100px;font-size:13px}
+      #bsw-ai-page .bsw-tool{width:32px;height:32px;flex-basis:32px}
+      #bsw-ai-page .bsw-compose select.bsw-tool{width:76px!important;flex-basis:76px!important}
+      #bsw-ai-page .bsw-send{height:34px;min-width:58px;padding:0 12px;font-size:11px}
+      #bsw-ai-page .bsw-foot{font-size:8px}
+    }
+    @media(orientation:landscape) and (max-height:520px) and (max-width:950px){
+      #bsw-ai-page .bsw-terminal{min-height:calc(100dvh - 60px);grid-template-rows:auto auto minmax(0,1fr);grid-template-columns:160px minmax(0,1fr)}
+      #bsw-ai-page .bsw-tickers{grid-column:1/-1}
+      #bsw-ai-page .bsw-sidebar{grid-column:1;grid-row:3;display:flex;flex-direction:column}
+      #bsw-ai-page .bsw-workspace{grid-column:2;grid-row:3;min-height:0}
+      #bsw-ai-page .bsw-side-list{display:none}
+    }
+    #bsw-ai-page{overflow-x:clip}
+    #bsw-ai-page .bsw-workspace,#bsw-ai-page .bsw-sidebar,#bsw-ai-page .bsw-price-panel{min-width:0}
+  `;
+  document.head.appendChild(responsiveStyle);
+
+
   const page=document.getElementById('bsw-ai-page');const history=[];let busy=false,think=false,attachment=null;
   const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
   const MARKET_API='https://blackswan-market-api.blackswantutorials.workers.dev/api/market/quotes';
