@@ -6,6 +6,8 @@
   :root{--bg:#06101e;--panel:#0b1a2c;--panel2:#10243b;--line:#203a59;--muted:#91a8c3;--text:#edf5ff;--blue:#287bff;--green:#20c997;--red:#ff667a}
   #bsw-ai-page{width:min(1500px,100%);margin:0 auto;padding:18px;color:var(--text);font-family:Inter,'Noto Sans Devanagari',sans-serif}
   #bsw-ai-page *{box-sizing:border-box}
+  /* Price Action: show OHLC data table only; hide all chart panels. */
+  #bsw-ai-page .bsw-pa-chart-grid{display:none!important}
   .bsw-terminal{min-height:calc(100vh - 110px);display:grid;grid-template-columns:248px minmax(0,1fr);grid-template-rows:auto auto minmax(560px,1fr);gap:12px}
   .bsw-top{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 18px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(110deg,#102744,#09182a 65%,#102b4a)}
   .bsw-brand{display:flex;align-items:center;gap:12px}.bsw-orb{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#287bff,#1746a0);box-shadow:0 0 28px #287bff55;font-size:20px}
