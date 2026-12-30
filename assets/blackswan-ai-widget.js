@@ -108,6 +108,57 @@
   @keyframes bsw-candle-pulse{0%,100%{transform:scaleY(.72);opacity:.65}50%{transform:scaleY(1.12);opacity:1}}
   @media(prefers-reduced-motion:reduce){.bsw-candle-loader .bar{animation:none}}
 `;document.head.appendChild(style);
+
+  const premiumStyle=document.createElement('style');
+  premiumStyle.textContent=`
+  #bsw-ai-shell{background:radial-gradient(ellipse at 50% -12%,#174b4544,transparent 48%),#06121a;border-color:#286052}
+  #bsw-ai-shell>.bsw-workspace{height:100%;min-height:0;margin:0;border:0;border-radius:0;display:flex;flex-direction:column;background:transparent}
+  #bsw-ai-shell .bsw-work-head{padding:17px 15px 14px;background:linear-gradient(115deg,#0d302f,#0b202b 72%);border-bottom:1px solid #28554d}
+  #bsw-ai-shell .bsw-work-head:before{content:'◈';display:grid;place-items:center;float:left;width:39px;height:39px;margin:0 11px 0 0;border-radius:12px;background:linear-gradient(145deg,#20c997,#087f67);color:#04251d;font:800 20px Sora;box-shadow:0 0 22px #20c99733}
+  #bsw-ai-shell .bsw-work-head h1{font:800 15px Sora,Inter,sans-serif;color:#f2fff9}
+  #bsw-ai-shell .bsw-work-head p{font-size:11px;line-height:1.45;color:#9bbeb3;margin-top:5px}
+  #bsw-ai-shell .bsw-mode-tag{font-size:9px;padding:6px 9px;background:#103a32;border-color:#286456;color:#9af0ce}
+  #bsw-ai-shell .bsw-expand-btn{font-size:10px;padding:7px 9px}
+  #bsw-ai-shell .bsw-prompts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:12px 13px;background:#081923;border-bottom:1px solid #1d3c3b}
+  #bsw-ai-shell .bsw-prompt{min-height:36px;text-align:left;line-height:1.35;padding:8px 10px;border-radius:10px;font-size:10px;font-weight:600;background:linear-gradient(135deg,#102e2d,#0d252a);border-color:#28554d;color:#c9f4e5;transition:transform .18s,border-color .18s,background .18s}
+  #bsw-ai-shell .bsw-prompt:hover{transform:translateY(-1px);border-color:#38c99a;background:#124037}
+  #bsw-ai-shell .bsw-log{padding:17px 15px;gap:12px;scroll-behavior:smooth}
+  #bsw-ai-shell .bsw-log>.bsw-msg.bot:first-child{max-width:100%;padding:15px 15px 15px 16px;border-radius:13px 13px 13px 4px;background:linear-gradient(125deg,#103330,#10272b);border-color:#2c6255;box-shadow:0 8px 24px #0002;font-size:13px;line-height:1.7}
+  #bsw-ai-shell .bsw-log>.bsw-msg.bot:first-child:before{content:'YOUR MARKET LEARNING ASSISTANT';display:block;margin-bottom:7px;color:#73dcb7;font:800 9px Sora,Inter,sans-serif;letter-spacing:.12em}
+  #bsw-ai-shell .bsw-status{padding:4px 15px 7px;min-height:24px;color:#9bb8ae;font-size:10px}
+  #bsw-ai-shell .bsw-composer-wrap{padding:10px 11px max(10px,env(safe-area-inset-bottom));background:linear-gradient(180deg,#091b22,#07151d);border-top:1px solid #214b43}
+  #bsw-ai-shell .bsw-compose{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:8px;border-radius:15px;background:#06151b;border-color:#2a6254;box-shadow:0 8px 24px #0003}
+  #bsw-ai-shell .bsw-input{order:0;flex:1 1 100%;min-height:40px;max-height:112px;padding:8px 7px;font-size:13px;resize:none}
+  #bsw-ai-shell .bsw-tool{width:34px;height:34px;flex:0 0 34px;border-radius:10px}
+  #bsw-ai-shell .bsw-compose select.bsw-tool{width:82px!important;flex-basis:82px!important;font-size:10px;padding:0 5px}
+  #bsw-ai-shell .bsw-send{height:35px;margin-left:auto;padding:0 17px;border-radius:10px;font-size:12px}
+  #bsw-ai-shell .bsw-foot{font-size:9px;line-height:1.45;color:#78988e;padding:7px 4px 0}
+  #bsw-ai-shell.bsw-ai-expanded>.bsw-workspace{height:100%;min-height:0;border:1px solid #28554d;border-radius:0}
+  #bsw-ai-shell.bsw-ai-expanded .bsw-log{padding:clamp(16px,3vw,34px);max-width:1100px;width:100%;margin:0 auto}
+  @media(max-width:520px){
+    #bsw-ai-shell{left:8px;bottom:84px;width:calc(100vw - 16px);height:min(650px,calc(100dvh - 100px));border-radius:17px}
+    #bsw-ai-shell .bsw-work-head{padding:13px 12px}
+    #bsw-ai-shell .bsw-work-head:before{width:34px;height:34px;margin-right:9px;font-size:17px}
+    #bsw-ai-shell .bsw-work-head h1{font-size:13px}
+    #bsw-ai-shell .bsw-work-head p{font-size:9px;max-width:190px}
+    #bsw-ai-shell .bsw-head-actions{gap:5px}
+    #bsw-ai-shell .bsw-mode-tag{font-size:8px;padding:5px 7px}
+    #bsw-ai-shell .bsw-expand-btn{font-size:9px;padding:6px 7px}
+    #bsw-ai-shell .bsw-prompts{padding:9px 10px;gap:6px}
+    #bsw-ai-shell .bsw-prompt{font-size:9px;min-height:34px;padding:7px 8px}
+    #bsw-ai-shell .bsw-log{padding:12px 11px}
+    #bsw-ai-shell .bsw-log>.bsw-msg.bot:first-child{font-size:12px;padding:12px}
+    #bsw-ai-shell .bsw-composer-wrap{padding:8px 8px max(8px,env(safe-area-inset-bottom))}
+    #bsw-ai-shell .bsw-compose{gap:6px;padding:7px}
+    #bsw-ai-shell .bsw-tool{width:32px;height:32px;flex-basis:32px}
+    #bsw-ai-shell .bsw-compose select.bsw-tool{width:75px!important;flex-basis:75px!important}
+    #bsw-ai-shell .bsw-send{height:33px;padding:0 13px}
+    #bsw-ai-shell .bsw-foot{font-size:8px}
+  }
+  @media(prefers-reduced-motion:reduce){#bsw-ai-shell .bsw-prompt{transition:none}#bsw-ai-shell .bsw-prompt:hover{transform:none}}
+  `;
+  document.head.appendChild(premiumStyle);
+
   const page=document.getElementById('bsw-ai-page');const history=[];let busy=false,think=false,attachment=null;
   const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
   const MARKET_API='https://blackswan-market-api.blackswantutorials.workers.dev/api/market/quotes';
