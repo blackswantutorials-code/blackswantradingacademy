@@ -530,6 +530,9 @@
     const date=makeField('TRADING DATE','input',[]);date.type='date';date.value=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(new Date());
     const expiry=makeField('EXPIRY DATE','select',[{value:'ALL',label:'All expiry dates'}]);
     const previousDate=makeField('PREVIOUS / AVAILABLE DATES','select',[{value:'',label:'Select available date'}]);
+    const dateFields=[date.parentElement,previousDate.parentElement];
+    const calendarButton=null;
+    const syncDateVisibility=()=>{const show=['SENSEX','NIFTY50','BANKNIFTY'].includes(index.value);dateFields.forEach(field=>{field.hidden=!show;field.style.display=show?'':'none';});if(calendarBtn)calendarBtn.hidden=!show;};
     const call=makeField('CALL TYPE','select',[{value:'CE',label:'CE'},{value:'PE',label:'PE'}]);
     const strike=makeField('STRIKE PRICE','select',[{value:'ALL',label:'All strike prices'}]);
     // Keep expiry, historical-date and strike selectors fully native.
@@ -540,7 +543,7 @@
       select.style.minHeight='38px';
     });
     const actions=el('div','bsw-price-actions');const importBtn=el('button','bsw-pa-import-btn','↑ Import Excel / CSV');importBtn.type='button';const importInput=el('input','bsw-pa-import-input');importInput.type='file';importInput.accept='.xlsx,.xls,.csv';const clearImportBtn=el('button','bsw-price-tab','Clear Import');clearImportBtn.type='button';clearImportBtn.disabled=true;const archiveBtn=el('button','bsw-price-tab','Archive selected CE / PE');archiveBtn.type='button';const archiveStatusBtn=el('button','bsw-price-tab','Check Archive Status');archiveStatusBtn.type='button';const exportBtn=el('button','bsw-price-tab','↓ Export Excel');exportBtn.type='button';const phaseExportBtn=el('button','bsw-price-tab','↓ Export 7 Phases');phaseExportBtn.type='button';actions.append(importBtn,importInput,clearImportBtn,archiveBtn,archiveStatusBtn,exportBtn,phaseExportBtn);toolbar.append(actions);panel.append(toolbar);const importNote=el('div','bsw-pa-import-note','Excel/CSV import is local to this browser session. Imported rows are marked separately and are not uploaded to D1.');panel.append(importNote);
-    const timeTabs=el('div','bsw-price-tabs');const calendarBtn=el('button','bsw-price-tab','▦ Calendar');calendarBtn.type='button';calendarBtn.addEventListener('click',()=>{date.focus();if(date.showPicker)date.showPicker();});timeTabs.append(calendarBtn);const one=el('button','bsw-price-tab active','1 Minute');const five=el('button','bsw-price-tab','5 Minutes');one.type=five.type='button';timeTabs.append(one,five);panel.append(timeTabs);
+    const timeTabs=el('div','bsw-price-tabs');const calendarBtn=el('button','bsw-price-tab','▦ Calendar');calendarBtn.type='button';calendarBtn.addEventListener('click',()=>{date.focus();if(date.showPicker)date.showPicker();});syncDateVisibility();timeTabs.append(calendarBtn);const one=el('button','bsw-price-tab active','1 Minute');const five=el('button','bsw-price-tab','5 Minutes');one.type=five.type='button';timeTabs.append(one,five);panel.append(timeTabs);
     const status=el('div','bsw-price-status','Loading expiry dates and archived Price Action data…');panel.append(status);
     let timeframe='1m',lastRows=[],importedRows=[],importedFileName='';
     const chartGrid=el('div','bsw-pa-chart-grid');
@@ -668,7 +671,7 @@
     };
     const refresh=async()=>{await fillExpiryAndDates();await load();await refreshCharts();};
     archiveStatusBtn.addEventListener('click',checkArchiveStatus);importBtn.addEventListener('click',()=>importInput.click());importInput.addEventListener('change',async()=>{try{await importExcelFile(importInput.files?.[0]);}catch(e){status.textContent='Excel import failed: '+e.message;}finally{importInput.value='';}});clearImportBtn.addEventListener('click',async()=>{importedRows=[];importedFileName='';lastRows=[];clearImportBtn.disabled=true;importNote.textContent='Excel/CSV import is local to this browser session. Imported rows are marked separately and are not uploaded to D1.';await load();await refreshCharts();});
-    index.addEventListener('change',refresh);
+    index.addEventListener('change',()=>{syncDateVisibility();refresh();});
     expiry.addEventListener('change',async()=>{await fillExpiryAndDates();await load();await refreshCharts();});
     date.addEventListener('change',async()=>{previousDate.value=date.value;await load();await refreshCharts();});
     previousDate.addEventListener('change',async()=>{if(previousDate.value){date.value=previousDate.value;await load();await refreshCharts();}});
