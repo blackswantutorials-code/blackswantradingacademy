@@ -155,6 +155,24 @@
     #bsw-ai-shell .bsw-send{height:33px;padding:0 13px}
     #bsw-ai-shell .bsw-foot{font-size:8px}
   }
+  /* Mobile chat composer visibility and stable layout */
+  #bsw-ai-shell>.bsw-workspace{min-height:0;min-width:0}
+  #bsw-ai-shell .bsw-log{flex:1 1 auto;min-height:0;overscroll-behavior:contain}
+  #bsw-ai-shell .bsw-composer-wrap{flex:0 0 auto;position:relative;z-index:2}
+  #bsw-ai-shell .bsw-compose{width:100%;min-width:0}
+  #bsw-ai-shell .bsw-input{display:block;width:100%;min-width:0;flex:1 1 100%;order:-1;min-height:44px;max-height:96px;line-height:1.45}
+  #bsw-ai-shell .bsw-send{flex:0 0 auto;min-width:62px}
+  @media(max-width:520px){
+    #bsw-ai-shell{left:6px;right:6px;bottom:max(6px,env(safe-area-inset-bottom));width:auto;height:calc(100dvh - 12px - env(safe-area-inset-bottom));max-height:none}
+    #bsw-ai-shell .bsw-workspace{height:100%;min-height:0}
+    #bsw-ai-shell .bsw-log{min-height:0;padding-bottom:14px}
+    #bsw-ai-shell .bsw-composer-wrap{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+    #bsw-ai-shell .bsw-compose{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+    #bsw-ai-shell .bsw-input{flex:0 0 100%;width:100%;min-height:46px;max-height:100px;padding:10px 8px}
+    #bsw-ai-shell .bsw-tool{flex:0 0 34px;width:34px;height:34px}
+    #bsw-ai-shell .bsw-compose select.bsw-tool{flex:0 0 78px!important;width:78px!important}
+    #bsw-ai-shell .bsw-send{height:36px;min-width:66px;margin-left:auto}
+  }
   @media(prefers-reduced-motion:reduce){#bsw-ai-shell .bsw-prompt{transition:none}#bsw-ai-shell .bsw-prompt:hover{transform:none}}
   `;
   document.head.appendChild(premiumStyle);
