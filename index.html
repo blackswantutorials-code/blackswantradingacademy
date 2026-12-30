@@ -848,6 +848,31 @@ body{background:var(--pf-ink)}
       <h1>Understand the market.<em>Build clarity. Trade with discipline.</em></h1>
       <p class="pf-intro">Explore a more structured way to learn the stock market — from core concepts and options education to price action, market tools and disciplined observation.</p>
     </div>
+    <div class="pf-hero-visual pf-motion-stage" aria-label="Animated stock market chart beside a moving smartphone mockup">
+      <div class="pf-chart-window">
+        <div class="pf-chart-top"><span><i></i> MARKET PULSE</span><small>LIVE-STYLE DEMO</small></div>
+        <div class="pf-chart-metrics"><div><small>NIFTY 50</small><b>25,278.20</b><em>+0.42%</em></div><div><small>MARKET TREND</small><b class="pf-trend-up">BULLISH ↗</b><em>Momentum building</em></div></div>
+        <svg class="pf-animated-chart" viewBox="0 0 520 190" role="img" aria-label="Decorative animated rising market chart">
+          <defs><linearGradient id="pfChartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#36d5e5" stop-opacity=".34"/><stop offset="1" stop-color="#36d5e5" stop-opacity="0"/></linearGradient></defs>
+          <path class="pf-chart-area" d="M0 151 L35 140 66 148 100 115 130 124 166 91 198 105 232 75 266 91 302 60 335 72 370 45 402 57 438 25 475 39 520 12 L520 190 L0 190 Z"/>
+          <path class="pf-chart-line" d="M0 151 L35 140 66 148 100 115 130 124 166 91 198 105 232 75 266 91 302 60 335 72 370 45 402 57 438 25 475 39 520 12"/>
+          <circle class="pf-chart-pulse" cx="520" cy="12" r="5"/>
+          <path class="pf-chart-gridline" d="M0 45H520 M0 95H520 M0 145H520"/>
+        </svg>
+        <div class="pf-chart-bottom"><span>09:15</span><span>11:30</span><span>13:45</span><span>15:30</span></div>
+      </div>
+      <div class="pf-phone-float">
+        <div class="pf-phone-frame"><div class="pf-phone-notch"></div><div class="pf-phone-screen">
+          <div class="pf-phone-brand"><span class="pf-phone-logo">B</span><span>BLACKSWAN<small>MARKET WATCH</small></span><i></i></div>
+          <div class="pf-phone-greeting">Market overview</div><div class="pf-phone-index"><small>NIFTY 50</small><b>25,278.20</b><em>+105.60 (+0.42%)</em></div>
+          <svg class="pf-phone-spark" viewBox="0 0 180 62" aria-hidden="true"><path d="M2 49 L20 43 35 47 51 29 68 35 82 21 100 28 116 12 133 19 151 8 178 3"/></svg>
+          <div class="pf-phone-row"><span>BANK NIFTY</span><b>62,910 <em>+0.31%</em></b></div><div class="pf-phone-row"><span>SENSEX</span><b>82,263 <em>+0.18%</em></b></div>
+          <div class="pf-phone-action">Explore market insights <span>↗</span></div>
+        </div></div>
+      </div>
+      <div class="pf-float-chip pf-chip-one"><span>↗</span> PRICE ACTION</div>
+      <div class="pf-float-chip pf-chip-two"><span>✦</span> SMART ANALYSIS</div>
+    </div>
   </div>
   <div class="wrap pf-bottom-bar"><span><b>BLACKSWAN</b> · A MORE STRUCTURED WAY TO LEARN THE MARKETS</span><a href="/calendar">Explore Economic Calendar <i>↗</i></a></div>
 </section><section id="about"><div class="wrap about"><div><div class="eyebrow">About us</div><div class="sectionhead"><h2>Learn the market with clarity and discipline.</h2><p>BLACKSWAN TUTORIALS is an Amravati-based learning centre focused on stock market education. Our aim is to help learners understand market concepts, risk and trading decisions through a structured learning approach.</p></div><a class="btn secondary" href="#contact">Visit Our Centre</a></div><div class="featurelist"><div class="feature"><span class="tick">✓</span><div><b>Concept-focused learning</b><span>Build a foundation in market terminology and core concepts.</span></div></div><div class="feature"><span class="tick">✓</span><div><b>Options trading education</b><span>Learn the basics of options, premiums and risk management.</span></div></div><div class="feature"><span class="tick">✓</span><div><b>Practical market learning</b><span>Connect classroom concepts with live market observation.</span></div></div><div class="feature"><span class="tick">✓</span><div><b>Learning support</b><span>Ask about available post-course support and current batch details.</span></div></div></div></div></section>
@@ -1036,6 +1061,54 @@ body{background:var(--pf-ink)}
 .nav .tools-group>a small{display:block;color:#9aabba;font-size:11px;font-weight:400;margin-top:3px}
 @media(max-width:900px){.nav .tools-menu{display:block;width:100%}.nav .tools-menu>summary{width:100%;justify-content:space-between}.nav .tools-panel{position:static;transform:none;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));margin:8px 0 12px;box-shadow:none;padding:12px;gap:8px}.nav .tools-group>a{font-size:12px}}
 @media(max-width:420px){.nav .tools-panel{grid-template-columns:1fr}}
+
+/* Animated BLACKSWAN hero visual */
+.pf-hero .pf-hero-layout{grid-template-columns:minmax(0,1.02fr) minmax(380px,.98fr)!important;align-items:center!important;gap:clamp(24px,4vw,62px)!important}
+.pf-hero .pf-hero-copy{align-items:flex-start!important;text-align:left!important}
+.pf-hero .pf-brandline,.pf-hero h1,.pf-hero .pf-intro{margin-left:0!important;margin-right:0!important;text-align:left!important}
+.pf-hero .pf-hero-visual.pf-motion-stage{display:block!important;position:relative!important;width:100%!important;max-width:650px!important;min-height:440px!important;margin:0!important;padding:26px 10px!important;overflow:visible!important;isolation:isolate}
+.pf-motion-stage:before{content:"";display:block!important;position:absolute;inset:9% 2%;z-index:-1;border-radius:50%;background:radial-gradient(ellipse,rgba(39,196,218,.2),transparent 68%);filter:blur(10px)}
+.pf-chart-window{position:absolute;left:0;top:50%;width:78%;padding:20px 20px 14px;transform:translateY(-50%);border:1px solid rgba(83,211,228,.3);border-radius:18px;background:linear-gradient(145deg,rgba(12,37,57,.98),rgba(5,17,31,.98));box-shadow:0 28px 70px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.06);animation:pfChartHover 6s ease-in-out infinite}
+.pf-chart-top,.pf-chart-metrics,.pf-chart-bottom{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.pf-chart-top{font-size:10px;letter-spacing:.13em;color:#dffaff;font-weight:800}
+.pf-chart-top i,.pf-phone-brand i{display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:#50e0ad;box-shadow:0 0 12px #50e0ad}
+.pf-chart-top small{color:#7898ad;font-size:8px}
+.pf-chart-metrics{justify-content:flex-start;gap:34px;margin-top:23px}
+.pf-chart-metrics div{display:grid;gap:5px}
+.pf-chart-metrics small{color:#8aa5bb;font-size:8px;letter-spacing:.1em}
+.pf-chart-metrics b{color:#f2fbff;font-size:19px}
+.pf-chart-metrics em{font-style:normal;color:#4de0b0;font-size:10px}
+.pf-chart-metrics .pf-trend-up{font-size:13px;color:#4de0b0}
+.pf-animated-chart{display:block;width:100%;height:auto;margin-top:10px;overflow:visible}
+.pf-chart-gridline{fill:none;stroke:rgba(127,170,193,.12);stroke-width:1;stroke-dasharray:3 7}
+.pf-chart-area{fill:url(#pfChartFill)}
+.pf-chart-line{fill:none;stroke:#4bd7e7;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:900;stroke-dashoffset:900;animation:pfDrawLine 4.5s ease-in-out infinite alternate;filter:drop-shadow(0 0 5px rgba(75,215,231,.4))}
+.pf-chart-pulse{fill:#8af5f4;stroke:#1a8497;stroke-width:4;animation:pfPulse 1.8s ease-in-out infinite}
+.pf-chart-bottom{color:#66839b;font-size:8px;padding:0 2px}
+.pf-phone-float{position:absolute;z-index:3;right:5%;top:50%;transform:translateY(-48%);animation:pfPhoneFloat 5s ease-in-out infinite}
+.pf-phone-frame{width:190px;padding:7px;border:2px solid #5d8196;border-radius:29px;background:linear-gradient(145deg,#263f51,#07121e 65%);box-shadow:0 25px 55px rgba(0,0,0,.5),0 0 35px rgba(44,203,220,.14)}
+.pf-phone-notch{position:relative;z-index:2;width:62px;height:13px;margin:0 auto -5px;border-radius:0 0 10px 10px;background:#020810}
+.pf-phone-screen{min-height:300px;padding:19px 12px 13px;border-radius:22px;background:linear-gradient(160deg,#0d2a40,#071625);overflow:hidden}
+.pf-phone-brand{display:flex;align-items:center;gap:6px;color:#effaff;font-size:8px;font-weight:900;letter-spacing:.05em}
+.pf-phone-brand small{display:block;margin-top:2px;color:#7fa1b8;font-size:6px;letter-spacing:.14em}
+.pf-phone-logo{display:grid;place-items:center;width:23px;height:23px;border-radius:7px;background:#eaffff;color:#08798b;font-size:14px}
+.pf-phone-brand i{margin-left:auto;width:6px;height:6px}
+.pf-phone-greeting{margin-top:19px;color:#dceefa;font-size:12px;font-weight:800}
+.pf-phone-index{display:grid;gap:5px;margin-top:12px;padding:11px;border:1px solid rgba(78,203,222,.18);border-radius:10px;background:rgba(255,255,255,.035)}
+.pf-phone-index small{color:#8ca8bb;font-size:8px}.pf-phone-index b{color:#f5fbff;font-size:20px}.pf-phone-index em{color:#4ce0ae;font-size:8px;font-style:normal}
+.pf-phone-spark{width:100%;height:55px;margin-top:10px;overflow:visible}.pf-phone-spark path{fill:none;stroke:#49d8e8;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:320;stroke-dashoffset:320;animation:pfDrawLine 4s ease-in-out infinite alternate}
+.pf-phone-row{display:flex;justify-content:space-between;gap:4px;padding:8px 1px;border-top:1px solid rgba(137,183,206,.13);color:#8ba8bd;font-size:7px}.pf-phone-row b{color:#eaf8ff;font-size:7px}.pf-phone-row em{color:#4ce0ae;font-style:normal}
+.pf-phone-action{display:flex;justify-content:space-between;margin-top:10px;padding:9px;border-radius:8px;background:linear-gradient(100deg,#35c8dc,#7be9e9);color:#06202d;font-size:8px;font-weight:900}
+.pf-float-chip{position:absolute;z-index:4;padding:10px 13px;border:1px solid rgba(92,216,230,.32);border-radius:10px;background:rgba(7,27,43,.94);box-shadow:0 10px 30px rgba(0,0,0,.25);color:#dffaff;font-size:9px;font-weight:800;letter-spacing:.07em;backdrop-filter:blur(12px)}
+.pf-float-chip span{color:#50dce8;margin-right:5px}.pf-chip-one{left:4%;bottom:7%;animation:pfChipBob 4.5s ease-in-out infinite}.pf-chip-two{right:0;top:8%;animation:pfChipBob 5s ease-in-out -1.5s infinite}
+@keyframes pfPhoneFloat{0%,100%{transform:translate3d(0,-48%,0) rotate(3deg)}50%{transform:translate3d(0,-54%,0) rotate(-2deg)}}
+@keyframes pfChartHover{0%,100%{translate:0 0}50%{translate:0 -9px}}
+@keyframes pfDrawLine{0%{stroke-dashoffset:900}100%{stroke-dashoffset:0}}
+@keyframes pfPulse{0%,100%{opacity:.65;r:4}50%{opacity:1;r:7}}
+@keyframes pfChipBob{0%,100%{translate:0 0}50%{translate:0 -8px}}
+@media(max-width:900px){.pf-hero .pf-hero-layout{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}.pf-hero .pf-hero-copy{align-items:center!important;text-align:center!important}.pf-hero .pf-brandline,.pf-hero h1,.pf-hero .pf-intro{text-align:center!important;margin-left:auto!important;margin-right:auto!important}.pf-hero .pf-hero-visual.pf-motion-stage{min-height:380px!important;width:min(100%,620px)!important;margin:0 auto!important}}
+@media(max-width:600px){.pf-hero{padding:28px 0 14px!important}.pf-hero .pf-hero-layout{width:calc(100% - 30px)!important;gap:4px!important}.pf-hero .pf-brandline{font-size:clamp(35px,10vw,48px)!important}.pf-hero h1{font-size:clamp(28px,7.7vw,38px)!important}.pf-hero .pf-intro{font-size:13px!important;line-height:1.6!important}.pf-hero .pf-hero-visual.pf-motion-stage{min-height:320px!important;max-width:440px!important;margin-top:0!important;padding:8px 0!important}.pf-chart-window{left:0;top:52%;width:77%;padding:13px 12px 10px;border-radius:13px}.pf-chart-metrics{gap:13px;margin-top:15px}.pf-chart-metrics b{font-size:14px}.pf-chart-metrics .pf-trend-up{font-size:10px}.pf-chart-top{font-size:8px}.pf-chart-top small{font-size:6px}.pf-phone-float{right:2%;top:52%}.pf-phone-frame{width:clamp(132px,36vw,160px);padding:5px;border-radius:23px}.pf-phone-screen{min-height:245px;padding:16px 9px 10px;border-radius:18px}.pf-phone-index b{font-size:16px}.pf-phone-greeting{margin-top:14px}.pf-phone-spark{height:43px}.pf-phone-row{font-size:6px;padding:6px 0}.pf-phone-row b{font-size:6px}.pf-phone-action{font-size:6px;padding:7px}.pf-float-chip{font-size:7px;padding:7px 8px}.pf-chip-one{left:1%;bottom:3%}.pf-chip-two{right:0;top:2%}}
+@media(prefers-reduced-motion:reduce){.pf-phone-float,.pf-chart-window,.pf-chart-line,.pf-chart-pulse,.pf-phone-spark path,.pf-float-chip{animation:none!important}.pf-chart-line,.pf-phone-spark path{stroke-dashoffset:0!important}}
 </style>
 <script>
 document.addEventListener('click',function(e){document.querySelectorAll('.nav .tools-menu[open]').forEach(function(menu){if(!menu.contains(e.target))menu.removeAttribute('open')})});
