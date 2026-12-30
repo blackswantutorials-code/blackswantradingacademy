@@ -1249,14 +1249,32 @@ async function runPriceActionIngestion(env) {
     }
   }
 
-  // Seed phase selections for one underlying per run, not all six on every minute.
-  // Rotate phase seeding using the IST clock rather than a per-minute KV counter.
+  // Seed the selected underlying's ATM CE and PE contracts for both timeframes.
+  // This function previously existed but was never called, leaving scheduled
+  // ingestion without an initial option-candle queue.
+  // Rotate one underlying per cron tick to stay within Angel One and D1 free-tier limits.
   const phaseCursor = minuteOfDay % indices.length;
   const phaseIndex = indices[phaseCursor];
+  try {
+    const seeded = await seedPriceActionQueue(env, phaseIndex, tradeDate);
+    if (seeded > 0) {
+      console.log("Price Action ATM option queue seeded:", phaseIndex, seeded);
+    }
+  } catch (error) {
+    console.log("Price Action ATM option queue seed failed:", phaseIndex, error.message || error);
+    if (isD1WriteLimit(error.message)) {
+      await pausePriceActionUntilD1Reset(env, error.message);
+      return;
+    }
+  }
   try {
     await seedPriceActionPhaseQueue(env, phaseIndex, tradeDate);
   } catch (error) {
     console.log("Price Action phase queue seed failed:", phaseIndex, error.message || error);
+    if (isD1WriteLimit(error.message)) {
+      await pausePriceActionUntilD1Reset(env, error.message);
+      return;
+    }
   }
 
   // Run queue maintenance periodically instead of issuing two UPDATE statements
