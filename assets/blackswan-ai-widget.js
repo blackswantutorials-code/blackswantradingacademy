@@ -676,13 +676,20 @@
     date.addEventListener('change',async()=>{previousDate.value=date.value;await load();await refreshCharts();});
     previousDate.addEventListener('change',async()=>{if(previousDate.value){date.value=previousDate.value;await load();await refreshCharts();}});
     const queueSelectedArchive=async()=>{
-      const ceStrike=ceChart.strikeSelect?.value,peStrike=peChart.strikeSelect?.value;
-      if(!expiry.value||expiry.value==='ALL'||!ceStrike||!peStrike){status.textContent='Archive queue: select one expiry and both CE / PE strikes first.';return;}
+      const ceStrike=ceChart.strikeSelect?.value||'',peStrike=peChart.strikeSelect?.value||'';
+      if(!expiry.value||expiry.value==='ALL'){status.textContent='Archive queue: select one expiry first.';return;}
+      if(!ceStrike&&!peStrike)return;
       try{
-        const r=await fetch(api+'/api/price-action/archive-selection',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({index:index.value,date:date.value,expiry:expiry.value,ceStrike,peStrike})});
+        const r=await fetch(api+'/api/price-action/archive-selection',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({index:index.value,date:date.value,expiry:expiry.value,ceStrike:ceStrike||null,peStrike:peStrike||null})});
         const d=await parseApiResponse(r,'Archive selection API');
-        if(!r.ok||!d.success)throw new Error(d.message||'Selected strikes could not be queued');
-        status.textContent='Selected CE '+ceStrike+' and PE '+peStrike+' queued for permanent 1m / 5m archive. '+d.queued+' series. The scheduled Worker must process the queue before candles appear.';await checkArchiveStatus();
+        if(!r.ok||!d.success)throw new Error(d.message||'Selected strike could not be queued');
+        const selected=[ceStrike?'CE '+ceStrike:'',peStrike?'PE '+peStrike:''].filter(Boolean).join(' and ');
+        status.textContent=selected+' queued for permanent 1m / 5m archive ('+d.queued+' series). Waiting for scheduled ingestion…';await checkArchiveStatus();
+        for(let attempt=0;attempt<6;attempt++){
+          await new Promise(resolve=>setTimeout(resolve,15000));
+          await refreshCharts();
+          await checkArchiveStatus();
+        }
       }catch(e){status.textContent='Archive queue unavailable: '+e.message;}
     };
     archiveBtn.addEventListener('click',queueSelectedArchive);
