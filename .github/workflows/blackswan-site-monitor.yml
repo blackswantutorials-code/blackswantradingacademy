@@ -235,9 +235,28 @@ jobs:
             if (indexData.success !== true || !Array.isArray(indexData.rows)) {
               throw new Error(index + ' returned invalid index candle payload');
             }
+
+            // A successful JSON response is not proof that the archive contains data.
+            // Require real option-candle rows for both supported timeframes.
+            const missingOptionTimeframes = ['1m', '5m'].filter(timeframe =>
+              !coverage.coverage.some(row =>
+                row.timeframe === timeframe && Number(row.candle_count || 0) > 0
+              )
+            );
+            if (missingOptionTimeframes.length) {
+              throw new Error(index + ' option archive has no stored candles for timeframe(s): ' +
+                missingOptionTimeframes.join(', ') + '. API payload was valid but archive is incomplete.');
+            }
+
             results.push({
               index,
-              coverage: coverage.coverage,
+              optionArchiveCoverage: coverage.coverage.map(row => ({
+                timeframe: row.timeframe,
+                candleCount: Number(row.candle_count || 0),
+                firstDate: row.first_date,
+                lastDate: row.last_date,
+                expiryCount: Number(row.expiry_count || 0)
+              })),
               todayIndexCandles1m: indexData.count,
               todayQueue: queue.queue,
               todayFailures: queue.failures || [],
