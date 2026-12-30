@@ -651,6 +651,7 @@
         addExpiryGroup('PREVIOUS WEEKLY EXPIRIES',previousDates.filter(x=>d.expiryTypes?.[x]==='WEEKLY'));
         addExpiryGroup('PREVIOUS MONTHLY EXPIRIES',previousDates.filter(x=>d.expiryTypes?.[x]==='MONTHLY'));
         if(selectedExpiry!=='ALL'&&expiryDates.includes(selectedExpiry))expiry.value=selectedExpiry;
+        else if(currentExpiry&&expiryDates.includes(currentExpiry))expiry.value=currentExpiry;
         if(d.expirySchedule){const s=d.expirySchedule;status.textContent=index.options[index.selectedIndex].text+' • Current: '+(currentExpiry||'Not listed')+' • '+(s.weeklyAvailable?'Weekly: '+s.weeklyDay+' • ':'Monthly-only series • ')+'Monthly: '+s.monthlyDay+' • '+s.exchange+' • Previous archived expiries: '+(d.previousExpiryCount||0);}
         (d.tradeDates||[]).forEach(x=>previousDate.append(new Option(x,x)));
         if((d.tradeDates||[]).includes(date.value))previousDate.value=date.value;
@@ -675,10 +676,15 @@
     expiry.addEventListener('change',async()=>{await fillExpiryAndDates();await load();await refreshCharts();});
     date.addEventListener('change',async()=>{previousDate.value=date.value;await load();await refreshCharts();});
     previousDate.addEventListener('change',async()=>{if(previousDate.value){date.value=previousDate.value;await load();await refreshCharts();}});
-    const queueSelectedArchive=async()=>{
-      const ceStrike=ceChart.strikeSelect?.value||'',peStrike=peChart.strikeSelect?.value||'';
-      if(!expiry.value||expiry.value==='ALL'){status.textContent='Archive queue: select one expiry first.';return;}
-      if(!ceStrike&&!peStrike)return;
+    const queueSelectedArchive=async(source='charts')=>{
+      let ceStrike=source==='table'&&call.value==='CE'?strike.value:ceChart.strikeSelect?.value||'';
+      let peStrike=source==='table'&&call.value==='PE'?strike.value:peChart.strikeSelect?.value||'';
+      if(!expiry.value||expiry.value==='ALL'){
+        const firstExpiry=[...expiry.options].find(option=>option.value&&option.value!=='ALL');
+        if(firstExpiry)expiry.value=firstExpiry.value;
+      }
+      if(!expiry.value||expiry.value==='ALL'){status.textContent='Archive queue: no valid expiry is available for this index.';return;}
+      if((source==='table'&&strike.value==='ALL')||(!ceStrike&&!peStrike))return;
       try{
         const r=await fetch(api+'/api/price-action/archive-selection',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({index:index.value,date:date.value,expiry:expiry.value,ceStrike:ceStrike||null,peStrike:peStrike||null})});
         const d=await parseApiResponse(r,'Archive selection API');
@@ -692,8 +698,8 @@
         }
       }catch(e){status.textContent='Archive queue unavailable: '+e.message;}
     };
-    archiveBtn.addEventListener('click',queueSelectedArchive);
-    call.addEventListener('change',load);strike.addEventListener('change',async()=>{await load();await refreshCharts();});[ceChart,peChart].forEach(target=>target.strikeSelect?.addEventListener('change',async()=>{await refreshCharts();await queueSelectedArchive();}));
+    archiveBtn.addEventListener('click',()=>queueSelectedArchive('charts'));
+    call.addEventListener('change',load);strike.addEventListener('change',async()=>{await load();await refreshCharts();if(strike.value!=='ALL')await queueSelectedArchive('table');});[ceChart,peChart].forEach(target=>target.strikeSelect?.addEventListener('change',async()=>{await refreshCharts();await queueSelectedArchive();}));
     one.addEventListener('click',async()=>{timeframe='1m';one.classList.add('active');five.classList.remove('active');await load();await refreshCharts();});five.addEventListener('click',async()=>{timeframe='5m';five.classList.add('active');one.classList.remove('active');await load();await refreshCharts();});
     exportBtn.addEventListener('click',()=>{
       if(!lastRows.length){status.textContent='No rows to export. Select a date/expiry with archived data first.';return;}
