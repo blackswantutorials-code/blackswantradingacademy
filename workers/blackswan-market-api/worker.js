@@ -1415,6 +1415,16 @@ async function priceActionApi(request, env, headers) {
         if (!contract) return response({success:false,message:type+" contract is not available in the current Angel One instrument master"},404,headers);
         queuedStrikes[type] = Number(contract.strike);
         for (const tf of ["1m","5m"]) {
+          if (autoQueue) {
+            // Re-open stale automatic jobs that completed without saving candles,
+            // or failed earlier. Preserve successful DONE jobs and active jobs.
+            statements.push(env.PAPER_DB.prepare(`UPDATE price_action_ingestion_queue
+              SET status='PENDING',attempts=0,rows_saved=0,message='AUTO',updated_at=CURRENT_TIMESTAMP
+              WHERE underlying=? AND expiry_date=? AND trade_date=? AND timeframe=?
+                AND option_type=? AND strike_price=?
+                AND (status='FAILED' OR (status='DONE' AND COALESCE(rows_saved,0)=0))`)
+              .bind(selectedIndex,selectedExpiry,tradeDate,tf,type,contract.strike));
+          }
           statements.push(env.PAPER_DB.prepare(`INSERT OR IGNORE INTO price_action_ingestion_queue
             (underlying,expiry_date,trade_date,timeframe,option_type,strike_price,contract_symbol,exchange,symbol_token,status,message)
             VALUES (?,?,?,?,?,?,?,?,?,'PENDING',?)`)
