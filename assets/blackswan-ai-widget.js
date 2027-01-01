@@ -544,7 +544,7 @@
       select.title='Open to browse available options';
       select.style.minHeight='38px';
     });
-    const actions=el('div','bsw-price-actions');const importBtn=el('button','bsw-pa-import-btn','↑ Import Excel / CSV');importBtn.type='button';const importInput=el('input','bsw-pa-import-input');importInput.type='file';importInput.accept='.xlsx,.xls,.csv';const clearImportBtn=el('button','bsw-price-tab','Clear Import');clearImportBtn.type='button';clearImportBtn.disabled=true;const archiveBtn=el('button','bsw-price-tab','Archive selected CE / PE');archiveBtn.type='button';const archiveStatusBtn=el('button','bsw-price-tab','Check Archive Status');archiveStatusBtn.type='button';const exportBtn=el('button','bsw-price-tab','↓ Export Excel');exportBtn.type='button';const phaseExportBtn=el('button','bsw-price-tab','↓ Export 7 Phases');phaseExportBtn.type='button';actions.append(importBtn,importInput,clearImportBtn,archiveBtn,archiveStatusBtn,exportBtn,phaseExportBtn);toolbar.append(actions);panel.append(toolbar);const importNote=el('div','bsw-pa-import-note','Excel/CSV import is local to this browser session. Imported rows are marked separately and are not uploaded to D1.');panel.append(importNote);
+    const actions=el('div','bsw-price-actions');const importBtn=el('button','bsw-pa-import-btn','↑ Import Excel / CSV');importBtn.type='button';const importInput=el('input','bsw-pa-import-input');importInput.type='file';importInput.accept='.xlsx,.xls,.csv';const clearImportBtn=el('button','bsw-price-tab','Clear Import');clearImportBtn.type='button';clearImportBtn.disabled=true;const exportBtn=el('button','bsw-price-tab','↓ Export Excel');exportBtn.type='button';const phaseExportBtn=el('button','bsw-price-tab','↓ Export 7 Phases');phaseExportBtn.type='button';actions.append(importBtn,importInput,clearImportBtn,exportBtn,phaseExportBtn);toolbar.append(actions);panel.append(toolbar);const importNote=el('div','bsw-pa-import-note','Excel/CSV import is local to this browser session. Imported rows are marked separately and are not uploaded to D1.');panel.append(importNote);
     const timeTabs=el('div','bsw-price-tabs');const calendarBtn=el('button','bsw-price-tab','▦ Calendar');calendarBtn.type='button';calendarBtn.addEventListener('click',()=>{date.focus();if(date.showPicker)date.showPicker();});syncDateVisibility();timeTabs.append(calendarBtn);const one=el('button','bsw-price-tab active','1 Minute');const five=el('button','bsw-price-tab','5 Minutes');one.type=five.type='button';timeTabs.append(one,five);panel.append(timeTabs);
     const status=el('div','bsw-price-status','Loading expiry dates and archived Price Action data…');panel.append(status);
     let timeframe='1m',lastRows=[],importedRows=[],importedFileName='';
@@ -637,7 +637,6 @@
       importNote.textContent='Imported '+importedRows.length+' real OHLC rows from '+file.name+' • '+strikes.length+' distinct strikes • '+[...new Set(importedRows.map(x=>x.phase_sheet).filter(Boolean))].length+' phase-grid worksheet(s) • local browser session';
       await load();await refreshCharts();
     };
-    const checkArchiveStatus=async()=>{status.textContent='Checking live D1 archive and ingestion queue…';try{const qUrl=new URL(api+'/api/price-action/queue-status');qUrl.searchParams.set('index',index.value);qUrl.searchParams.set('date',date.value);const cUrl=new URL(api+'/api/price-action/coverage');cUrl.searchParams.set('index',index.value);const [qr,cr]=await Promise.all([fetch(qUrl,{headers:{Accept:'application/json'},cache:'no-store'}),fetch(cUrl,{headers:{Accept:'application/json'},cache:'no-store'})]);const [q,c]=await Promise.all([parseApiResponse(qr,'Queue status API'),parseApiResponse(cr,'Archive coverage API')]);if(!qr.ok||!q.success)throw new Error(q.message||'Queue status unavailable');if(!cr.ok||!c.success)throw new Error(c.message||'Archive coverage unavailable');const queue=(q.queue||[]).map(x=>x.status+': '+x.jobs+' jobs / '+x.rows_saved+' rows').join(' • ')||'No queue jobs for selected date';const coverage=(c.coverage||[]).map(x=>x.timeframe+': '+x.candle_count+' candles ('+x.first_date+' to '+x.last_date+')').join(' • ')||'No option candles saved in D1';const failure=(q.failures||[]).slice(0,2).map(x=>x.contract_symbol+' '+x.timeframe+': '+x.message).join(' | ');const diag=q.diagnostics||{};const limits=diag.d1WriteLimitActive?'D1 daily write limit active':diag.cooldownActive?'Angel One API cooldown active':'';status.textContent='D1 queue • '+queue+' | Option archive • '+coverage+(limits?' | '+limits:'')+(failure?' | Latest failure: '+failure:'');}catch(e){status.textContent='Archive status unavailable: '+e.message;}};
     const fillExpiryAndDates=async()=>{
       const selectedExpiry=expiry.value||'ALL';
       expiry.replaceChildren(new Option('Current + Previous Historical Expiries','ALL'));
@@ -673,34 +672,24 @@
       }catch(e){status.textContent='Data unavailable: '+e.message;lastRows=[];}
     };
     const refresh=async()=>{await fillExpiryAndDates();await load();await refreshCharts();};
-    archiveStatusBtn.addEventListener('click',checkArchiveStatus);importBtn.addEventListener('click',()=>importInput.click());importInput.addEventListener('change',async()=>{try{await importExcelFile(importInput.files?.[0]);}catch(e){status.textContent='Excel import failed: '+e.message;}finally{importInput.value='';}});clearImportBtn.addEventListener('click',async()=>{importedRows=[];importedFileName='';lastRows=[];clearImportBtn.disabled=true;importNote.textContent='Excel/CSV import is local to this browser session. Imported rows are marked separately and are not uploaded to D1.';await load();await refreshCharts();});
+    importBtn.addEventListener('click',()=>importInput.click());importInput.addEventListener('change',async()=>{try{await importExcelFile(importInput.files?.[0]);}catch(e){status.textContent='Excel import failed: '+e.message;}finally{importInput.value='';}});clearImportBtn.addEventListener('click',async()=>{importedRows=[];importedFileName='';lastRows=[];clearImportBtn.disabled=true;importNote.textContent='Excel/CSV import is local to this browser session. Imported rows are marked separately and are not uploaded to D1.';await load();await refreshCharts();});
     index.addEventListener('change',()=>{syncDateVisibility();refresh();});
     expiry.addEventListener('change',async()=>{await fillExpiryAndDates();await load();await refreshCharts();});
     date.addEventListener('change',async()=>{previousDate.value=date.value;await load();await refreshCharts();});
     previousDate.addEventListener('change',async()=>{if(previousDate.value){date.value=previousDate.value;await load();await refreshCharts();}});
     const queueSelectedArchive=async(source='charts')=>{
-      let ceStrike=source==='table'&&call.value==='CE'?strike.value:ceChart.strikeSelect?.value||'';
-      let peStrike=source==='table'&&call.value==='PE'?strike.value:peChart.strikeSelect?.value||'';
-      if(!expiry.value||expiry.value==='ALL'){
-        const firstExpiry=[...expiry.options].find(option=>option.value&&option.value!=='ALL');
-        if(firstExpiry)expiry.value=firstExpiry.value;
-      }
-      if(!expiry.value||expiry.value==='ALL'){status.textContent='Archive queue: no valid expiry is available for this index.';return;}
-      if((source==='table'&&strike.value==='ALL')||(!ceStrike&&!peStrike)){status.textContent='Choose a specific strike price (not “All strike prices”) to queue its permanent 1m / 5m archive. The strike list comes from Angel One contracts; it does not mean candles are already archived.';return;}
+      const ceStrike=source==='table'&&call.value==='CE'?strike.value:ceChart.strikeSelect?.value||'';
+      const peStrike=source==='table'&&call.value==='PE'?strike.value:peChart.strikeSelect?.value||'';
+      if(!expiry.value||expiry.value==='ALL'){status.textContent='Please choose an expiry date first.';return;}
+      if((source==='table'&&strike.value==='ALL')||(!ceStrike&&!peStrike)){status.textContent='Select one strike price. It will be archived automatically.';return;}
       try{
         const r=await fetch(api+'/api/price-action/archive-selection',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({index:index.value,date:date.value,expiry:expiry.value,ceStrike:ceStrike||null,peStrike:peStrike||null})});
         const d=await parseApiResponse(r,'Archive selection API');
-        if(!r.ok||!d.success)throw new Error(d.message||'Selected strike could not be queued');
+        if(!r.ok||!d.success)throw new Error(d.message||'Could not save selected strike');
         const selected=[ceStrike?'CE '+ceStrike:'',peStrike?'PE '+peStrike:''].filter(Boolean).join(' and ');
-        status.textContent=selected+' queued for permanent 1m / 5m archive ('+d.queued+' series). Waiting for scheduled ingestion…';await checkArchiveStatus();
-        for(let attempt=0;attempt<6;attempt++){
-          await new Promise(resolve=>setTimeout(resolve,15000));
-          await refreshCharts();
-          await checkArchiveStatus();
-        }
-      }catch(e){status.textContent='Archive queue unavailable: '+e.message;}
+        status.textContent=selected+' selected. 1m and 5m candles will appear automatically when data is collected.';
+      }catch(e){status.textContent='Could not save selected strike: '+e.message;}
     };
-    archiveBtn.addEventListener('click',()=>queueSelectedArchive('charts'));
     call.addEventListener('change',load);strike.addEventListener('change',async()=>{await load();await refreshCharts();if(strike.value!=='ALL')await queueSelectedArchive('table');});[ceChart,peChart].forEach(target=>target.strikeSelect?.addEventListener('change',async()=>{await refreshCharts();await queueSelectedArchive();}));
     one.addEventListener('click',async()=>{timeframe='1m';one.classList.add('active');five.classList.remove('active');await load();await refreshCharts();});five.addEventListener('click',async()=>{timeframe='5m';five.classList.add('active');one.classList.remove('active');await load();await refreshCharts();});
     exportBtn.addEventListener('click',()=>{
