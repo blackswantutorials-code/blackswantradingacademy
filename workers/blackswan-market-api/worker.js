@@ -1147,7 +1147,7 @@ async function runPriceActionIngestion(env) {
   if (!env.PAPER_DB || !env.ANGEL_CACHE) return;
   const request = new Request("https://blackswan-market-api.blackswantutorials.workers.dev/");
   const tradeDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
-  const indices = ["NIFTY50", "BANKNIFTY", "SENSEX", "BANKEX", "FINNIFTY", "MIDCAPNIFTY"];
+  const indices = ["NIFTY50", "SENSEX"];
   const isRateLimit = message => /HTTP 403|HTTP 429|rate.?limit|access rate|too many requests|exceeding access rate/i.test(String(message || ""));
 
   // Respect Angel One cooldown before doing any D1 or historical API work.
@@ -1354,7 +1354,7 @@ async function runPriceActionIngestion(env) {
     }
   }
 }
-const PRICE_ACTION_INDICES = new Set(["NIFTY50","BANKNIFTY","SENSEX","BANKEX","FINNIFTY","MIDCAPNIFTY"]);
+const PRICE_ACTION_INDICES = new Set(["NIFTY50","SENSEX"]);
 async function priceActionApi(request, env, headers) {
   if (!env.PAPER_DB) return response({success:false,message:"PAPER_DB D1 binding missing"},500,headers);
   const url = new URL(request.url);
