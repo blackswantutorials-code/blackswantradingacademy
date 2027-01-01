@@ -528,13 +528,13 @@
     const head=el('div','bsw-work-head');const hg=el('div');hg.append(el('h1','','PRICE ACTION • OPTIONS OHLC'),el('p','','1-minute & 5-minute candles • Expiry-wise archive and previous trading dates'));const back=el('button','bsw-price-tab','← Back to AI');back.type='button';head.append(hg,back);panel.append(head);
     const toolbar=el('div','bsw-price-toolbar');
     const makeField=(label,tag,options)=>{const box=el('label','bsw-price-field',label);const input=document.createElement(tag);if(tag==='select'){options.forEach(o=>input.append(new Option(o.label,o.value)));}box.append(input);toolbar.append(box);return input;};
-    const index=makeField('INDEX','select',[['NIFTY50','NIFTY 50'],['BANKNIFTY','BANK NIFTY'],['SENSEX','SENSEX'],['BANKEX','BANKEX'],['FINNIFTY','FIN NIFTY'],['MIDCAPNIFTY','MIDCAP NIFTY']].map(x=>({value:x[0],label:x[1]})));
+    const index=makeField('INDEX','select',[['NIFTY50','NIFTY 50'],['SENSEX','SENSEX']].map(x=>({value:x[0],label:x[1]})));
     const date=makeField('TRADING DATE','input',[]);date.type='date';date.value=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(new Date());
     const expiry=makeField('EXPIRY DATE','select',[{value:'ALL',label:'All expiry dates'}]);
     const previousDate=makeField('PREVIOUS / AVAILABLE DATES','select',[{value:'',label:'Select available date'}]);
     const dateFields=[date.parentElement,previousDate.parentElement];
     const calendarButton=null;
-    const syncDateVisibility=()=>{const show=['SENSEX','NIFTY50','BANKNIFTY'].includes(index.value);dateFields.forEach(field=>{field.hidden=!show;field.style.display=show?'':'none';});if(calendarBtn)calendarBtn.hidden=!show;};
+    const syncDateVisibility=()=>{const show=['SENSEX','NIFTY50'].includes(index.value);dateFields.forEach(field=>{field.hidden=!show;field.style.display=show?'':'none';});if(calendarBtn)calendarBtn.hidden=!show;};
     const call=makeField('CALL TYPE','select',[{value:'CE',label:'CE'},{value:'PE',label:'PE'}]);
     const strike=makeField('STRIKE PRICE','select',[{value:'ALL',label:'All strike prices'}]);
     // Keep expiry, historical-date and strike selectors fully native.
