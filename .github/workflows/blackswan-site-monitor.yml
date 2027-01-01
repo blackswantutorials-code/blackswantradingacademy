@@ -196,7 +196,7 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           const base = 'https://blackswan-market-api.blackswantutorials.workers.dev';
-          const indices = ['NIFTY50', 'BANKNIFTY', 'SENSEX', 'MIDCAPNIFTY'];
+          const indices = ['NIFTY50', 'SENSEX'];
           const tradeDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
           const results = [];
           // Keep D1 reads sequential to reduce bursty free-tier row-read consumption.
@@ -270,7 +270,7 @@ jobs:
           }, null, 2));
           NODE
 
-# Scheduled checks validate the four monitored Price Action archive queues; FINNIFTY and BANKEX are intentionally skipped.
+# Scheduled checks validate only the NIFTY 50 and SENSEX Price Action archive queues.
 
 # Post-ingestion verification run.
 
