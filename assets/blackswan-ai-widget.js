@@ -657,6 +657,7 @@
         if((d.tradeDates||[]).includes(date.value))previousDate.value=date.value;
       }catch(e){status.textContent='Expiry/date list unavailable: '+e.message;}
     };
+    const autoArchiveAttempts=new Set();
     const load=async()=>{
       status.textContent='Fetching archived candles and all matching strike prices…';tbody.replaceChildren();
       const localCandidates=importedRows.filter(x=>x.underlying===index.value&&x.trade_date===date.value&&x.timeframe===timeframe&&(!x.expiry_date||expiry.value==='ALL'||x.expiry_date===expiry.value)&&x.option_type===call.value);const chosenStrike=strike.value;strike.replaceChildren(new Option('All strike prices','ALL'));[...new Set(localCandidates.map(x=>x.strike_price).filter(v=>Number(v)>0))].sort((a,b)=>a-b).forEach(v=>strike.append(new Option(Number(v).toLocaleString('en-IN'),String(v))));strike.value=[...strike.options].some(o=>o.value===chosenStrike)?chosenStrike:'ALL';const localRows=importedFor(call.value,strike.value);const localIndex=importedIndexRows();if(localRows.length||localIndex.length){lastRows=localRows.length?localRows:localIndex;renderPriceRows(lastRows);status.textContent=lastRows.length+' Excel rows loaded • '+importedFileName+' • '+index.value+' • '+date.value+' • '+timeframe+' • '+new Set(importedRows.map(x=>x.strike_price).filter(Boolean)).size+' strikes in local import';return;}
@@ -665,7 +666,23 @@
         const r=await fetch(u,{headers:{Accept:'application/json'},cache:'no-store'});const d=await parseApiResponse(r,'Price Action API');if(!r.ok||!d.success)throw new Error(d.message||'Price Action API unavailable');
         lastRows=d.rows||[];
         const chosen=strike.value;strike.replaceChildren(new Option('All strike prices','ALL'));(d.strikes||[]).forEach(x=>strike.append(new Option(Number(x).toLocaleString('en-IN'),String(x))));strike.value=(d.strikes||[]).map(String).includes(chosen)?chosen:'ALL';
-        if(!lastRows.length){status.textContent='Candles are not available for this selection yet.';const er=document.createElement('tr');const empty=el('td','bsw-price-empty','No candle data available for this selection.');empty.colSpan=11;er.append(empty);tbody.append(er);return;}
+        if(!lastRows.length){
+          const autoKey=[index.value,date.value,expiry.value].join('|');
+          if(strike.value==='ALL'&&expiry.value!=='ALL'&&!autoArchiveAttempts.has(autoKey)){
+            autoArchiveAttempts.add(autoKey);
+            try{
+              const queued=await fetch(api+'/api/price-action/archive-selection',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({index:index.value,date:date.value,expiry:expiry.value,auto:true})});
+              const result=await parseApiResponse(queued,'Automatic archive request');
+              if(!queued.ok||!result.success)throw new Error(result.message||'Automatic archive request failed');
+              status.textContent='No saved candles yet. ATM CE '+Number(result.strikes?.CE||0).toLocaleString('en-IN')+' and PE '+Number(result.strikes?.PE||0).toLocaleString('en-IN')+' are queued for 1m and 5m. Data will appear after collection.';
+            }catch(error){
+              status.textContent=error.message||'Automatic archive is unavailable for this expiry.';
+            }
+          }else{
+            status.textContent='Candles are not available for this selection yet.';
+          }
+          const er=document.createElement('tr');const empty=el('td','bsw-price-empty','No candle data available for this selection.');empty.colSpan=11;er.append(empty);tbody.append(er);return;
+        }
         lastRows.forEach(x=>{const row=document.createElement('tr');[x.underlying,x.expiry_date,x.trade_date,x.option_type,x.strike_price,x.candle_time,x.open,x.high,x.low,x.close,x.volume].forEach(v=>row.append(el('td','',String(v??'—'))));tbody.append(row);});
         status.textContent=lastRows.length+' candles loaded • '+d.index+' • '+d.date+' • '+d.timeframe+' • '+(d.strikes||[]).length+' available strikes • '+d.source;
       }catch(e){status.textContent='Data unavailable: '+e.message;lastRows=[];}
