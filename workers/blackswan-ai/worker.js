@@ -130,7 +130,7 @@ export default {
       const result = await env.AI.run(MODEL, {
         messages,
         max_tokens: body.think === true ? 1200 : 800,
-        temperature: 0.55,
+        temperature: 0.35,
         top_p: 0.9
       });
       const reply = result?.response || result?.result || "";
