@@ -1298,60 +1298,70 @@ async function runPriceActionIngestion(env) {
   }
 
   // Drain oldest pending dates first; yesterday's work is never skipped when the date rolls over.
-  const job = await env.PAPER_DB.prepare(`SELECT id,underlying,expiry_date,trade_date,timeframe,
-      option_type,strike_price,contract_symbol,exchange,symbol_token
-    FROM price_action_ingestion_queue
-    WHERE status='PENDING'
-    ORDER BY CASE WHEN message='MANUAL' THEN 0 ELSE 1 END, trade_date ASC, id ASC
-    LIMIT 1`).first();
-  if (!job) return;
+  // Drain a small batch of manual selections per scheduled tick. A CE+PE
+  // selection creates four jobs (1m/5m); processing one job per five-minute
+  // cron made a single selection take ~20 minutes. Keep requests sequential
+  // and spaced to stay conservative with Angel One historical API limits.
+  for (let batchIndex = 0; batchIndex < 4; batchIndex++) {
+    const job = await env.PAPER_DB.prepare(`SELECT id,underlying,expiry_date,trade_date,timeframe,
+        option_type,strike_price,contract_symbol,exchange,symbol_token
+      FROM price_action_ingestion_queue
+      WHERE status='PENDING'
+      ORDER BY CASE WHEN message='MANUAL' THEN 0 ELSE 1 END, trade_date ASC, id ASC
+      LIMIT 1`).first();
+    if (!job) break;
 
-  await env.PAPER_DB.prepare(`UPDATE price_action_ingestion_queue
-    SET status='PROCESSING',attempts=attempts+1,updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(job.id).run();
-
-  try {
-    let exchange = job.exchange;
-    let token = job.symbol_token;
-
-    // Legacy rows may not have identifiers. Recover them while the contract is still in Angel One's master.
-    if (!exchange || !token) {
-      const contracts = await getPriceActionContracts(env, job.underlying);
-      const contract = contracts.find(x => x.symbol === job.contract_symbol && x.expiry === job.expiry_date);
-      if (!contract) throw new Error("Contract token was not archived before expiry; Angel One no longer lists this queued contract.");
-      exchange = contract.exchange;
-      token = contract.token;
-      await env.PAPER_DB.prepare(`UPDATE price_action_ingestion_queue
-        SET exchange=?,symbol_token=? WHERE id=?`).bind(exchange, token, job.id).run();
-    }
-
-    const contract = {
-      exchange, token, symbol: job.contract_symbol, expiry: job.expiry_date,
-      strike: Number(job.strike_price), optionType: job.option_type
-    };
-    const saved = await ingestPriceActionContract(env, request, contract, job.underlying, job.trade_date, job.timeframe);
     await env.PAPER_DB.prepare(`UPDATE price_action_ingestion_queue
-      SET status='DONE',rows_saved=?,message=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(saved, job.id).run();
-    console.log("Price Action option candles archived:", job.underlying, job.trade_date, job.expiry_date, job.option_type, job.strike_price, job.timeframe, saved);
-  } catch (error) {
-    const message = String(error.message || error).slice(0, 500);
-    if (isD1WriteLimit(message)) {
-      await pausePriceActionUntilD1Reset(env, message);
-      console.log("Price Action ingestion paused until D1 daily reset:", message.slice(0, 160));
-      return;
-    }
-    if (isRateLimit(message)) {
+      SET status='PROCESSING',attempts=attempts+1,updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(job.id).run();
+
+    try {
+      let exchange = job.exchange;
+      let token = job.symbol_token;
+
+      // Legacy rows may not have identifiers. Recover them while the contract is still in Angel One's master.
+      if (!exchange || !token) {
+        const contracts = await getPriceActionContracts(env, job.underlying);
+        const found = contracts.find(x => x.symbol === job.contract_symbol && x.expiry === job.expiry_date);
+        if (!found) throw new Error("Contract token was not archived before expiry; Angel One no longer lists this queued contract.");
+        exchange = found.exchange;
+        token = found.token;
+        await env.PAPER_DB.prepare(`UPDATE price_action_ingestion_queue
+          SET exchange=?,symbol_token=? WHERE id=?`).bind(exchange, token, job.id).run();
+      }
+
+      const contract = {
+        exchange, token, symbol: job.contract_symbol, expiry: job.expiry_date,
+        strike: Number(job.strike_price), optionType: job.option_type
+      };
+      const saved = await ingestPriceActionContract(env, request, contract, job.underlying, job.trade_date, job.timeframe);
       await env.PAPER_DB.prepare(`UPDATE price_action_ingestion_queue
-        SET status='FAILED',message=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(message, job.id).run();
-      await safeKvPut(env.ANGEL_CACHE, 
-        "price-action-api-cooldown",
-        JSON.stringify({ until: Date.now() + 900000, reason: message.slice(0, 180) }),
-        { expirationTtl: 960 }
-      );
-    } else {
+        SET status='DONE',rows_saved=?,message=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(saved, job.id).run();
+      console.log("Price Action option candles archived:", job.underlying, job.trade_date, job.expiry_date, job.option_type, job.strike_price, job.timeframe, saved);
+    } catch (error) {
+      const message = String(error.message || error).slice(0, 500);
+      if (isD1WriteLimit(message)) {
+        await pausePriceActionUntilD1Reset(env, message);
+        console.log("Price Action ingestion paused until D1 daily reset:", message.slice(0, 160));
+        return;
+      }
+      if (isRateLimit(message)) {
+        await env.PAPER_DB.prepare(`UPDATE price_action_ingestion_queue
+          SET status='FAILED',message=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(message, job.id).run();
+        await safeKvPut(env.ANGEL_CACHE,
+          "price-action-api-cooldown",
+          JSON.stringify({ until: Date.now() + 900000, reason: message.slice(0, 180) }),
+          { expirationTtl: 960 }
+        );
+        return;
+      }
       await env.PAPER_DB.prepare(`UPDATE price_action_ingestion_queue
         SET status=CASE WHEN attempts>=3 THEN 'FAILED' ELSE 'PENDING' END,
             message=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(message, job.id).run();
+      // Avoid retrying the same transiently failing job four times in one tick.
+      break;
     }
+
+    if (batchIndex < 3) await new Promise(resolve => setTimeout(resolve, 1100));
   }
 }
 const PRICE_ACTION_INDICES = new Set(["NIFTY50","SENSEX"]);
