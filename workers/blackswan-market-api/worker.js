@@ -1683,6 +1683,13 @@ export default {
     const snapshotTick = localMinute % 5 === 0;
 
     ctx.waitUntil((async () => {
+      const firedAt = new Date().toISOString();
+      if (env.ANGEL_CACHE) {
+        await safeKvPut(env.ANGEL_CACHE, "price-action-cron-last-fired", JSON.stringify({
+          at: firedAt, cron: controller?.cron || null, scheduledTime: controller?.scheduledTime || null,
+          paperDbBound: Boolean(env.PAPER_DB), angelCacheBound: true
+        }), { expirationTtl: 604800 });
+      }
       if (snapshotTick) {
         try {
           await runScheduledSnapshots(env);
@@ -1696,9 +1703,28 @@ export default {
       // five-minute live snapshot tick. The Worker cron still wakes each minute,
       // but four out of five invocations perform no D1 reads.
       if (localMinute % 5 !== 1) return;
+      const startedAt = new Date().toISOString();
+      if (env.ANGEL_CACHE) {
+        await safeKvPut(env.ANGEL_CACHE, "price-action-last-ingestion-run", JSON.stringify({
+          startedAt, status: "running", paperDbBound: Boolean(env.PAPER_DB), angelCacheBound: true
+        }), { expirationTtl: 604800 });
+      }
       try {
         await runPriceActionIngestion(env);
+        if (env.ANGEL_CACHE) {
+          await safeKvPut(env.ANGEL_CACHE, "price-action-last-ingestion-run", JSON.stringify({
+            startedAt, finishedAt: new Date().toISOString(), status: "completed",
+            paperDbBound: Boolean(env.PAPER_DB), angelCacheBound: true
+          }), { expirationTtl: 604800 });
+        }
       } catch (error) {
+        if (env.ANGEL_CACHE) {
+          await safeKvPut(env.ANGEL_CACHE, "price-action-last-ingestion-run", JSON.stringify({
+            startedAt, finishedAt: new Date().toISOString(), status: "failed",
+            error: String(error?.message || error).slice(0, 180),
+            paperDbBound: Boolean(env.PAPER_DB), angelCacheBound: true
+          }), { expirationTtl: 604800 });
+        }
         console.log("Price Action scheduled ingestion failed:", error.message || error);
       }
     })());
