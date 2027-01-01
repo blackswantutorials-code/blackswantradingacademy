@@ -1390,26 +1390,39 @@ async function priceActionApi(request, env, headers) {
     }
     const today = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date());
     if (tradeDate > today || selectedExpiry < tradeDate) return response({success:false,message:"Trading date or expiry is invalid"},400,headers);
+    const autoQueue = body.auto === true;
     const strikes = { CE:Number(body.ceStrike), PE:Number(body.peStrike) };
-    const selectedTypes = ["CE","PE"].filter(type => body[type === "CE" ? "ceStrike" : "peStrike"] !== undefined && body[type === "CE" ? "ceStrike" : "peStrike"] !== null && body[type === "CE" ? "ceStrike" : "peStrike"] !== "");
-    if (!selectedTypes.length || selectedTypes.some(type => !Number.isFinite(strikes[type]) || strikes[type] <= 0)) {
+    let selectedTypes = ["CE","PE"].filter(type => body[type === "CE" ? "ceStrike" : "peStrike"] !== undefined && body[type === "CE" ? "ceStrike" : "peStrike"] !== null && body[type === "CE" ? "ceStrike" : "peStrike"] !== "");
+    if (!autoQueue && (!selectedTypes.length || selectedTypes.some(type => !Number.isFinite(strikes[type]) || strikes[type] <= 0))) {
       return response({success:false,message:"Choose at least one valid CE or PE strike price"},400,headers);
     }
     try {
       const contracts = await getPriceActionContracts(env,selectedIndex);
+      if (autoQueue) {
+        const expiryContracts = contracts.filter(x=>x.expiry===selectedExpiry);
+        const availableStrikes = [...new Set(expiryContracts.map(x=>Number(x.strike)).filter(x=>Number.isFinite(x)&&x>0))].sort((a,b)=>a-b);
+        if (!availableStrikes.length) return response({success:false,message:"This expiry is no longer available in Angel One's instrument master. Only previously archived candles can be shown."},404,headers);
+        const indexReference = await env.PAPER_DB.prepare("SELECT close FROM price_action_index_candles WHERE underlying=? AND trade_date=? AND timeframe='1m' ORDER BY candle_time DESC LIMIT 1").bind(selectedIndex,tradeDate).first();
+        const reference = Number(indexReference?.close)||0;
+        let atmStrike = availableStrikes[Math.floor(availableStrikes.length/2)];
+        if (reference>0) atmStrike = availableStrikes.reduce((best,value)=>Math.abs(value-reference)<Math.abs(best-reference)?value:best,atmStrike);
+        strikes.CE = atmStrike; strikes.PE = atmStrike; selectedTypes = ["CE","PE"];
+      }
       const statements = [];
+      const queuedStrikes = {};
       for (const type of selectedTypes) {
         const contract = contracts.find(x=>x.expiry===selectedExpiry && x.optionType===type && Number(x.strike)===strikes[type]);
         if (!contract) return response({success:false,message:type+" contract is not available in the current Angel One instrument master"},404,headers);
+        queuedStrikes[type] = Number(contract.strike);
         for (const tf of ["1m","5m"]) {
           statements.push(env.PAPER_DB.prepare(`INSERT OR IGNORE INTO price_action_ingestion_queue
             (underlying,expiry_date,trade_date,timeframe,option_type,strike_price,contract_symbol,exchange,symbol_token,status,message)
-            VALUES (?,?,?,?,?,?,?,?,?,'PENDING','MANUAL')`)
-            .bind(selectedIndex,selectedExpiry,tradeDate,tf,type,contract.strike,contract.symbol,contract.exchange,contract.token));
+            VALUES (?,?,?,?,?,?,?,?,?,'PENDING',?)`)
+            .bind(selectedIndex,selectedExpiry,tradeDate,tf,type,contract.strike,contract.symbol,contract.exchange,contract.token,autoQueue?"AUTO":"MANUAL"));
         }
       }
       await env.PAPER_DB.batch(statements);
-      return response({success:true,message:"Selected "+selectedTypes.join(" and ")+" contract(s) queued for 1m and 5m historical archiving",queued:statements.length,index:selectedIndex,date:tradeDate,expiry:selectedExpiry,strikes:Object.fromEntries(selectedTypes.map(type=>[type,strikes[type]]))},200,headers);
+      return response({success:true,message:autoQueue?"ATM CE and PE contracts queued for 1m and 5m historical archiving":"Selected "+selectedTypes.join(" and ")+" contract(s) queued for 1m and 5m historical archiving",queued:statements.length,index:selectedIndex,date:tradeDate,expiry:selectedExpiry,strikes:queuedStrikes,automatic:autoQueue},200,headers);
     } catch(error) {
       return response({success:false,message:error.message||"Could not queue selected contracts"},500,headers);
     }
